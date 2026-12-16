@@ -6,7 +6,7 @@
     <ProjectGuid>{6814A25F-BFF3-44D4-B7AE-C713FD36EA4D}</ProjectGuid>
     <OutputType>WinExe</OutputType>
     <RootNamespace>TobiDesk</RootNamespace>
-    <AssemblyName>Tobi-Ofis</AssemblyName>
+    <AssemblyName>tobi</AssemblyName>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>

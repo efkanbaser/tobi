@@ -27,7 +27,7 @@ namespace TobiDesk {
             form.AutoScaleDimensions=new SizeF(96,96);
             form.AutoScaleMode=AutoScaleMode.Dpi;
             form.AutoScroll=true;
-            form.Text="Tobi • Ofis";
+            form.Text="tobi";
             form.Icon=tray.Icon;
             form.BackColor=StudioIvory;
             form.ClientSize=new Size(614,665);
@@ -78,8 +78,8 @@ namespace TobiDesk {
                     g.DrawImage(portrait,new Rectangle(315,-67,320,231));
                 }
             };
-            label(hero,"Tobi",new Rectangle(19,12,245,53),titleFont,StudioGreen);
-            label(hero,"Ofis  /  Altı raf",new Rectangle(22,65,287,25),bodyFont,StudioMuted);
+            label(hero,"tobi",new Rectangle(19,12,245,53),titleFont,StudioGreen);
+            label(hero,"Masaüstü arkadaşın",new Rectangle(22,65,287,25),bodyFont,StudioMuted);
 
             var start=button("Tobi toplasın","spark",new Rectangle(410,139,182,47),()=>{
                 message=null;
@@ -93,7 +93,7 @@ namespace TobiDesk {
                     StopWalk();Clear();message=Office.Apply();Wake();arranged=Now;
                 }catch(Exception ex){
                     message="Düzen uygulanamadı.";
-                    MessageBox.Show(form,ex.Message,"Tobi • Ofis",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                    MessageBox.Show(form,ex.Message,"tobi",MessageBoxButtons.OK,MessageBoxIcon.Information);
                 }finally{busy=false;refreshLayouts();form.Activate();}
             });
             setup.Font=primaryFont;
@@ -112,7 +112,7 @@ namespace TobiDesk {
                     StopWalk();Clear();message=Office.PlaceComputer();Wake();arranged=Now;
                 }catch(Exception ex){
                     message="Windows masaüstünü kontrol et.";
-                    MessageBox.Show(form,ex.Message,"Tobi • Ofis",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                    MessageBox.Show(form,ex.Message,"tobi",MessageBoxButtons.OK,MessageBoxIcon.Information);
                 }finally{busy=false;refreshLayouts();form.Activate();}
             });
             var roomActions=new List<StudioButton>();

@@ -23,13 +23,13 @@ interface IWall {
             string path=Path.Combine(Application.StartupPath,"Tobi-Masa.png");
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("office.png")){
                 if(File.Exists(path)&&new FileInfo(path).Length==stream.Length)return path;
-                string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TobiDesk","Ofis");
+                string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TobiDesk","Wallpaper");
                 Directory.CreateDirectory(dir);
                 path=Path.Combine(dir,"Tobi-Masa.png");
                 if(!File.Exists(path)){
                     using(var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write))stream.CopyTo(output);
                 }
-                if(new FileInfo(path).Length!=stream.Length)throw new IOException("Ofis duvar kâğıdını kontrol et.");
+                if(new FileInfo(path).Length!=stream.Length)throw new IOException("Tobi duvar kâğıdını kontrol et.");
                 return path;
             }
         }

@@ -1,4 +1,4 @@
-# Tobi Ofis
+# tobi
 
 Tobi, Windows masaüstünde dolaşan, pencere kenarlarına zıplayan ve simgeleri raflara taşıyan bir masaüstü kedisi. Uygulama C# ve Windows Forms ile yazıldı. .NET Framework 4.8 kullanır.
 
@@ -6,18 +6,18 @@ Tobi, Windows masaüstünde dolaşan, pencere kenarlarına zıplayan ve simgeler
 
 Visual Studio 2022 için **.NET masaüstü geliştirme** bileşeni ve **.NET Framework 4.8** hedefleme paketi gerekir. NuGet bağımlılığı yoktur.
 
-1. [Tobi-Ofis.csproj](Tobi-Ofis.csproj) dosyasını aç.
+1. [tobi.csproj](tobi.csproj) dosyasını aç.
 2. **Release** ve **Any CPU** seçerek projeyi derle.
-3. Çalışan başka bir Tobi varsa panelinden çık. Ardından bin\Release\Tobi-Ofis.exe dosyasını aç.
+3. Çalışan başka bir Tobi varsa panelinden çık. Ardından bin\Release\tobi.exe dosyasını aç.
 
-Görseller, sesler ve duvar kâğıdı EXE içine gömülür. Alternatif olarak [build.ps1](Kaynak/build.ps1) betiği Windows ile gelen C# derleyicisini kullanır ve proje köküne Tobi-Ofis.exe yazar.
+Görseller, sesler ve duvar kâğıdı EXE içine gömülür. Alternatif olarak [build.ps1](Kaynak/build.ps1) betiği Windows ile gelen C# derleyicisini kullanır ve proje köküne tobi.exe yazar.
 
 ## Hızlı test
 
 Derledikten sonra proje kökünde PowerShell ile çalıştır. Test başarıyla tamamlandığında çıkış kodu 0 olur.
 
 ~~~powershell
-$test = Start-Process -FilePath .\bin\Release\Tobi-Ofis.exe -ArgumentList '--test' -Wait -PassThru
+$test = Start-Process -FilePath .\bin\Release\tobi.exe -ArgumentList '--test' -Wait -PassThru
 $test.ExitCode
 ~~~
 
