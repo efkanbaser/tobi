@@ -1,0 +1,16 @@
+﻿Tobi • Ofis
+
+Tobi-Ofis.exe dosyasını aç. Çalışan başka bir Tobi sürümü varsa önce o sürümün panelindeki “Tobi’den çık” düğmesine bas.
+
+“Odayı sığdır ve raflara diz” geniş görseli Doldur ayarıyla iki ekrana uygular ve simgeleri ana ekranın altı rafına yerleştirir. Simgelerin otomatik sıralanmasını ve ızgaraya hizalanmasını kapatır. Dosyaların konumları ve içerikleri değişmez. İki Full HD ekran ve 32 veya 48 piksellik simgeler için tasarlandı. Raf kapasitesi 42 simgedir.
+
+“Tobi toplasın” aynı dizilimi animasyonla uygular. “Son düzeni geri al” simge konumlarını ve hizalama tercihlerini geri getirir. Duvar kâğıdı ayrı olarak Windows Kişiselleştirme ayarlarından değiştirilir.
+
+Paneli açmak için Tobi’ye çift tıkla. Paneli gizlediğinde Tobi çalışmayı sürdürür.
+Kaynak klasöründe C# dosyaları, tüm resimler, sesler ve .NET Framework derleyicisini kullanan build.ps1 bulunur. Derlemeden önce Tobi Ofis’i kapat.
+
+Tobi-Masa.png, eski wpResized.jpg çiziminin iki yana uzatılmış ve altı genişletilmiş sürümüdür.
+https://blog.miragestudio7.com/autocad-wallpaper-to-get-you-organized/3456/
+
+
+“Bu Bilgisayar’ı masaya koy” Windows’un yerleşik simgesini etkinleştirir ve odayı düzenler. Bu Bilgisayar masaya, Geri Dönüşüm Kutusu masanın sağına yerleşir. Simgeyi tekrar gizlemek için Windows Ayarları > Kişiselleştirme > Temalar > Masaüstü simge ayarları bölümünü kullan.

@@ -1,0 +1,73 @@
+﻿<Project ToolsVersion="Current" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildToolsPath)\Microsoft.Common.props" Condition="Exists('$(MSBuildToolsPath)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <ProjectGuid>{6814A25F-BFF3-44D4-B7AE-C713FD36EA4D}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>TobiDesk</RootNamespace>
+    <AssemblyName>Tobi-Ofis</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationIcon>Kaynak\Tobi.ico</ApplicationIcon>
+    <CodePage>65001</CodePage>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="PresentationCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Beni-Oku.txt" />
+    <None Include="Kaynak\build.ps1" />
+    <None Include="Kaynak\Tobi.ico" />
+    <EmbeddedResource Include="Tobi-Masa.png"><LogicalName>office.png</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Kaynak\answer.wav"><LogicalName>answer.wav</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Art.cs" />
+    <Compile Include="Kaynak\Behavior.cs" />
+    <EmbeddedResource Include="Kaynak\call.wav"><LogicalName>call.wav</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Carry.cs" />
+    <EmbeddedResource Include="Kaynak\chirp.wav"><LogicalName>chirp.wav</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\DragImage.cs" />
+    <EmbeddedResource Include="Kaynak\gait.png"><LogicalName>gait.png</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Ledges.cs" />
+    <EmbeddedResource Include="Kaynak\little.wav"><LogicalName>little.wav</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Kaynak\meow.wav"><LogicalName>meow.wav</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Kaynak\moves.png"><LogicalName>moves.png</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Office.cs" />
+    <Compile Include="Kaynak\Overlay.cs" />
+    <Compile Include="Kaynak\Paw.cs" />
+    <Compile Include="Kaynak\Poses.cs" />
+    <EmbeddedResource Include="Kaynak\purr.wav"><LogicalName>purr.wav</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Kaynak\rest.png"><LogicalName>rest.png</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Room.cs" />
+    <EmbeddedResource Include="Kaynak\sheet4.png"><LogicalName>sheet4.png</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Shell.cs" />
+    <Compile Include="Kaynak\Shelves.cs" />
+    <EmbeddedResource Include="Kaynak\soft.wav"><LogicalName>soft.wav</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\StudioPanel.cs" />
+    <Compile Include="Kaynak\Tobi.cs" />
+    <EmbeddedResource Include="Kaynak\tobi.png"><LogicalName>cat.png</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="Kaynak\trill.wav"><LogicalName>trill.wav</LogicalName></EmbeddedResource>
+    <Compile Include="Kaynak\Variety.cs" />
+    <Compile Include="Kaynak\Walk.cs" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

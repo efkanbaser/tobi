@@ -1,0 +1,20 @@
+# Build and IDE output
+.vs/
+[Bb]in/
+[Oo]bj/
+*.exe
+*.pdb
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.zip
+*.bundle
+
+# Local layouts, captures and old wallpapers
+*.layout
+*.log
+/Tobi-Oda.png
+/wpResized.jpg
+Thumbs.db
+Desktop.ini
