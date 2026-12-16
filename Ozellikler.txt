@@ -1,0 +1,196 @@
+﻿TOBİ ÖZELLİKLERİ
+================
+
+Bu dosya Tobi'nin şu anki davranışlarının listesi.
+Bir satırı değiştir, sil ya da ilgili bölüme yeni satır ekle (numara vermen gerekmez).
+Sonra "Ozellikler.txt'ye göre güncelle" de, kodu buna göre değiştireyim.
+
+Px değerleri varsayılan boyut (150 px) içindir. Boyut değişince aynı oranda büyür veya küçülür.
+Süreler boyuttan bağımsızdır.
+Tobi hareket ederken ekran 15 ms'de bir çizilir (saniyede yaklaşık 64 kare).
+Otururken 45 ms'de, uyurken 130 ms'de, gizliyken 250 ms'de bir güncellenir.
+
+
+1. AÇILIŞ VE GENEL
+1.1  tobi.exe açılınca Tobi ana ekranın sol alt köşesinde, görev çubuğunun üstünde oturur (sol kenardan 103 px içeride).
+1.2  Açılışta panel kendiliğinden açılır. Sistem tepsisinde Tobi simgesi olur, tıklayınca panel açılır.
+1.3  Tobi çalışırken tobi.exe tekrar açılırsa ikinci Tobi açılmaz, mevcut Tobi'nin paneli öne gelir.
+1.4  Tobi'ye çift tıklayınca panel açılır.
+1.5  Panelin X'i ve küçültme düğmesi paneli kapatmaz, tepsiye gizler. Tobi çalışmaya devam eder.
+1.6  Tercihler (boyut, Serbest dolaş, Pati izi, Yazarken eşlik) %LOCALAPPDATA%\TobiDesk\studio.txt dosyasında, ses tercihleri purr.txt dosyasında saklanır.
+1.7  tobi.exe masaüstünden çalışıyorsa ve oda duvar kâğıdı takılıysa, ilk açılışta kendi simgesini raftaki yerine bir kez taşır.
+
+2. BOYUT
+2.1  Boyut seçenekleri: 100, 125, 150, 190, 235 px. Varsayılan 150 px.
+2.2  Panelde − ve + ile bir alt veya üst boyuta geçer. Seçilen boyut kaydedilir.
+
+3. BOŞTAYKEN RASTGELE DAVRANIŞ
+3.1  Tobi boşta otururken 9.5-19.5 saniyede bir rastgele bir şey yapar. İlki açılıştan 6.6 sn sonra.
+3.2  Olasılıklar: %33 oturuş değiştirir, %33 patisini yalar, %17 gerinir, %17 yuvarlanır.
+3.3  Aktiviteye başlarken yüzünü ekranın ortasına doğru çevirir.
+3.4  Son tuş vuruşundan sonraki 2.5 sn içinde, fareye pati attıktan ya da sevildikten sonraki 1.5 sn içinde rastgele davranış başlamaz.
+3.5  Atla ve Pati ver rastgele gelmez, sadece butonla olur.
+3.6  Bunlardan ayrı olarak Serbest dolaş açıksa 18-34 saniyede bir gezintiye çıkar (bölüm 5).
+
+4. OTURUŞLAR
+4.1  Dört oturuş var: Dik oturuyor, Ekmek oldu, Tek patisini uzattı, Merakla sana bakıyor.
+4.2  Oturuş değişirken iki geçiş karesi oynar (0-0.2 sn ve 0.2-0.5 sn), sonra yeni oturuşta kalır.
+4.3  Oturuşlar karışık sırayla gelir: dördü de bir kez gelmeden biri tekrar gelmez, aynısı art arda gelmez.
+4.4  Açılıştan sonraki ilk oturuş değişikliği hep "Ekmek oldu" olur.
+4.5  Tek pati ve Meraklı bakışta her 6.3 saniyede bir, 0.87 sn süren küçük bir kıpırdanma olur.
+4.6  Tobi 2.6-6.9 saniyede bir göz kırpar, gözü 0.18 sn kapalı kalır.
+4.7  Tek pati ve Meraklı bakışta ekranın sağ yarısındaysa yüzünü ortaya (sola) çevirir.
+4.8  Oturuş değişince panelin durum satırında oturuşun adı 4.2 sn görünür.
+4.9  Panelde "Oturuş değiştir" ile elle değiştirilir.
+
+5. GEZİNTİ
+5.1  Serbest dolaş açıksa Tobi 18-34 saniyede bir kendiliğinden gezintiye çıkar. Panelde "Gezdir" ile hemen çıkar.
+5.2  Son 85 saniyede hiç etkileşim olmadıysa kendiliğinden gezmez (uyur, bölüm 9).
+5.3  Her gezintide üç yürüyüşten biri seçilir: Yürüme, Koklama, Koşu. Üçü de bir kez gelmeden biri tekrar gelmez.
+5.4  Yön: ekranın hangi yarısındaysa ortaya doğru, yani önünde daha çok yer olan tarafa yürür.
+5.5  Ekran kenarına 120 px kala durur. Pencerenin üstündeyse pencerenin kenarına 120 px kala durur.
+5.6  İlk 35 px'de hızlanarak kalkar, son 35 px'de yavaşlayarak durur.
+5.7  Yürüme: baş dik, 540 px, saniyede 105 px, yaklaşık 5.5 sn. Bir tam adım döngüsü 122 px (saniyede 0.86 döngü).
+5.8  Koklama: baş yerde, 330 px, saniyede 73.5 px, yaklaşık 5 sn. Bir adım döngüsü 102 px (saniyede 0.72 döngü).
+5.9  Koşu: bacaklar 1.6 kat daha yükseğe kalkar, çapraz bacaklar birlikte basar. 668 px, saniyede 282 px, yaklaşık 2.5 sn. Bir adım döngüsü 164 px (saniyede 1.72 döngü).
+5.10 Yürüyüş hazır resim değil: gövde, bacak eklemleri ve 6 parçalı kuyruk her adım döngüsü için 96 poz olarak hesaplanıp çizilir. Gösterilen poz alınan yola göre seçilir.
+5.11 Gezinti bitince yeni bir oturuşa geçer.
+5.12 Panel durum satırı: "Tobi yürüyüşte." / "Tobi etrafı kokluyor." / "Tobi koşuyor!"
+
+6. PATİ İZİ
+6.1  "Pati izi bırak" açıksa yürürken arkasında pati izi kalır.
+6.2  İz sıklığı: Yürümede 0.34 sn, Koklamada 0.42 sn, Koşuda 0.17 sn'de bir.
+6.3  İz 15 px boyutunda (en az 11 px), %59 opaklıkta.
+6.4  İz 1.15 sn durur, sonraki 0.5 sn'de silinerek kaybolur.
+6.5  İzler sırayla 4 px aşağı yukarı kayar (sağ ve sol pati gibi).
+
+7. AKTİVİTELER
+     Kareler "poz:milisaniye" şeklinde sırayla oynar. Her aktivitede 4 poz (0-3) var.
+7.1  Gerin: 0:330 1:160 2:870 1:185 0:170 3:460 (toplam 2.2 sn).
+7.2  Patini yala: 0:280 1:195 0:175 1:250 2:185 3:215 2:145 0:240 1:215 2:165 3:240 2:190 0:250 (toplam 2.7 sn).
+7.3  Yuvarlan: 0:400 1:175 2:540 1:200 2:330 3:540 0:350 (toplam 2.5 sn).
+7.4  Atla: 0:450 1:210 0:105 1:145 2:310 3:140 0:440 (toplam 1.8 sn). 0.91-1.22 sn arasında 72 px'e kadar havaya sıçrar. Miyavlar.
+7.5  Pati ver: 0:325 1:245 0:215 1:340 0:210 (toplam 1.3 sn). Miyavlar.
+7.6  Butona basınca yürüyüş ya da önceki aktivite kesilir, yenisi hemen başlar. Uyuyorsa uyanır, gizliyse görünür olur.
+7.7  Butondan sonra bir sonraki rastgele davranış 9.5-18.5 sn sonra gelir.
+
+8. FARE VE KLAVYE
+8.1  Sev: Tobi'ye tek tıklayınca (ya da Sev butonuyla) mırlar, başının üstünde 0.95 sn boyunca yaklaşık 32 px yükselip solan bir kalp çıkar.
+8.2  Sürükleme: basılı tutup 4 px'den fazla oynatınca Tobi'yi taşırsın. Taşırken dik oturur.
+8.3  Bıraktığın yerde kalır (havada bile). Sadece ekranın dışına taşmaz.
+8.4  Aktif pencerenin üst kenarına 50 px kadar yakın bırakırsan o pencerenin üstüne yerleşir.
+8.5  Fareye pati: Tobi boşta otururken imleç başının çevresinde gezinirse (yatayda 140 px, dikeyde 83 px yakınında) imlece dönüp pati atar.
+8.6  Pati atma 0.53 sn sürer: 0.09 sn hazırlık, 0.3 sn pati havada, 0.14 sn geri. En sık 1.4 sn'de bir.
+8.7  Yazarken eşlik et: açıksa her tuş vuruşunda önüne küçük bir klavye çıkar ve 0.85 sn yazıyormuş gibi yapar.
+8.8  Yazma animasyonu: ilk 0.32 sn iki pati 0.105 sn'de bir sırayla tuşlara basar (basılan tuş yanar), sonra patiler klavyede bekler.
+8.9  Yazarken yürüyorsa durur. Sevildikten sonraki 1.05 sn içinde tuş vuruşlarına tepki vermez.
+8.10 Klavyeden sadece "bir tuşa basıldı" bilgisini alır, hangi tuş olduğunu okumaz.
+
+9. UYKU
+9.1  Son 85 sn'de hiç etkileşim yoksa Tobi kendiliğinden uyur. Etkileşim: tuş vuruşu (Yazarken eşlik açıksa), fareyi yanına getirmek, tıklamak, sürüklemek, panel butonu, pencereye zıplama.
+9.2  Kendiliğinden uyurken tuşa basınca ya da fareyi yanına getirince uyanır.
+9.3  Uyut butonu: Uyandır'a basılana kadar uyur. Bu sırada klavyeyi dinlemez, fareye pati atmaz, gezmez, pencerelere zıplamaz.
+9.4  Uyut ile uyurken Tobi'ye tıklamak ya da başka bir panel butonuna basmak da uyandırır.
+9.5  Uyandır'a basınca gerinir ve miyavlar.
+
+10. PENCERELERE ZIPLAMA (Serbest dolaş)
+10.1  Serbest dolaş açıksa: bir pencere 2 sn boyunca aktif kalırsa Tobi o pencerenin üst kenarına zıplar.
+10.2  Uygun pencere: başlığı olan normal pencere. Simge durumunda ya da büyütülmüş (tam ekran) olmamalı.
+10.3  Pencere en az 300 px genişlik, 64 px yükseklikte olmalı. Üst kenarı ekranın tepesinden en az 168 px aşağıda olmalı.
+10.4  Pencerenin üstünde aynı yatay konuma iner. Pencere kenarına 120 px'den fazla yaklaşmaz.
+10.5  Pencere taşınır ya da boyutu değişirse Tobi onunla gider. 30 px'den uzak kalırsa zıplayarak yetişir.
+10.6  Başka bir pencere 2 sn aktif kalırsa uygunsa ona, değilse görev çubuğuna zıplar.
+10.7  Pencere kapanır, küçülür ya da büyütülürse görev çubuğuna zıplar.
+10.8  Alt-Tab gibi kısa odak değişimleri zıplatmaz (2 sn kuralı).
+10.9  Zıplama süresi mesafeye göre 0.32-1.65 sn: 270 ms + mesafenin 0.55 katı ms.
+10.10 Zıplama yayının yüksekliği mesafenin %24'ü, en çok 96 px.
+10.11 Zıplama 4 kare: yolun %0-14'ü, %14-43'ü, %43-82'si, %82-100'ü.
+10.12 Pencerenin üstündeyken gezintiler o pencerenin üst kenarı boyunca olur.
+10.13 Konduktan 6 sn sonra rastgele davranışa devam eder.
+10.14 Bu ekrana çağır: Tobi panelin bulunduğu ekranın sol alt köşesine zıplar ve miyavlar.
+10.15 Zıplarken panelin durum satırında "Tobi zıplıyor…" yazar.
+
+11. SESLER
+11.1  "Sesler açık / kapalı" ile tüm sesler açılıp kapanır.
+11.2  Miyav sesi 6 tane: answer, meow, chirp, soft, little, call. Rastgele sırayla gelir, aynısı art arda gelmez.
+11.3  Miyavladığı anlar: Pati ver, Atla, Uyut'tan uyanma, Bu ekrana çağır (hep "answer"), toplama bitince, Miyavla butonu.
+11.4  Mırlama (sevince): %67 purr, %33 trill sesi.
+11.5  Bir miyavdan sonra 1.5 sn, bir mırlamadan sonra 3 sn yeni ses çalmaz.
+11.6  Mırlama sesi seç: kendi kaydını seçebilirsin (wav, mp3, m4a, mp4, wma, mov, aac). Kayıt %62 sesle, en çok 5.6 sn çalar.
+11.7  Seçilen kayıt açılamazsa hazır mırlamaya döner ve panelde uyarı yazar.
+11.8  Kendi kaydın seçiliyken Miyavla butonu "Kendi sesine dön" olur ve hazır mırlamaya döndürür.
+
+12. GİZLE, GÖSTER, ÇIK
+12.1  Tobi'yi gizle: Tobi ekrandan kaybolur, program çalışmaya devam eder. "Tobi'yi göster" ile geri gelir.
+12.2  Gizliyken bir aktivite butonuna basmak onu görünür yapar.
+12.3  Paneli gizle: sadece paneli kapatır, tepsideki simgeden tekrar açılır.
+12.4  Tobi'den çık: programı kapatır ve tercihleri kaydeder.
+
+13. ODA VE RAFLAR
+13.1  Odayı sığdır ve raflara diz: Tobi-Masa.png (1671x941 oda çizimi) iki ekrana da "Doldur" ayarıyla duvar kâğıdı yapılır, arka plan rengi siyah olur.
+13.2  Ardından simgeler ana ekrandaki 6 rafa dizilir.
+13.3  Windows'un "Simgeleri otomatik düzenle" ve "Simgeleri ızgaraya hizala" ayarları kapatılır.
+13.4  Her rafa en çok 7 simge sığar (toplam 42). Bu Bilgisayar ve Geri Dönüşüm Kutusu bu sayıya dahil değil.
+13.5  Raf 1 (en üst): Dokümanlar, LibreOffice, SumatraPDF, calibre, MPC-BE
+13.6  Raf 2: Visual Studio, Cursor, Antigravity, Notepad++
+13.7  Raf 3: Git Bash, GitHub Desktop, Sourcetree, Postman, SoapUI
+13.8  Raf 4: SQL Server, DBeaver, Another Redis, Oracle VirtualBox
+13.9  Raf 5: Google Chrome, Chrome uygulamaları, Gemini, Mattermost, BiP, Zoom
+13.10 Raf 6 (en alt): WireGuard, OpenVPN, PuTTY, AnyDesk, AULA
+13.11 Simgenin adı bu kelimelerden biriyle başlıyorsa o rafa gider. Raf içinde önce listedeki sıraya, sonra ada göre dizilir.
+13.12 Listede olmayan simgeler ve dolu raftan taşanlar en boş rafa eklenir.
+13.13 Raflar perspektifli çizildiği için simgeler rafın eğimini takip eder (sağa doğru yükselir).
+13.14 Bu Bilgisayar masanın üstüne, Geri Dönüşüm Kutusu masanın sağına yerleşir.
+13.15 Sadece küçük ve orta Windows simge boyutunda çalışır (32 veya 48 px).
+13.16 Simgeler çakışırsa ya da raflara sığmazsa hata verir ve hiçbir şeyi değiştirmez.
+13.17 Bitince her simgenin yerini 2 px hassasiyetle kontrol eder. Tobi'nin başında kalp çıkar.
+13.18 Bu Bilgisayar'ı masaya koy: Windows'un kendi Bu Bilgisayar simgesini açar (kısayol oluşturmaz) ve 13.1'i uygular.
+
+14. TOBİ TOPLASIN (animasyonlu düzenleme)
+14.1  Tobi toplasın: bölüm 13'teki raf düzenini Tobi simgeleri tek tek taşıyarak yapar. Panel bu sırada gizlenir.
+14.2  Her seferinde kendisine en yakın simgeyi alır.
+14.3  Her simge için iki yöntemden biri seçilir: %67 Ağızda taşıma, %33 Pati vuruşu.
+14.4  Birden fazla simge varsa son simgede o ana kadar hiç kullanılmamış yöntem seçilir (ikisi de en az bir kez görünsün diye).
+14.5  Ağızda taşıma: simgeye yürür (saniyede 266 px), 0.75 sn eğilip ısırır, 0.53 sn kaldırır, rafa taşır (saniyede 210 px), 0.53 sn indirir, 0.62 sn başını kaldırıp bırakır.
+14.6  Bu yürüyüşlerde kalkış ve duruş yumuşaktır (yolun ilk ve son %15'i).
+14.7  Pati vuruşu: simgeye yürür, 0.61 sn hazırlanır (5 kare) ve patiyle vurur.
+14.8  Vurulan simge alçak bir yay çizerek rafa uçar: 0.36-1.35 sn, yay yüksekliği mesafenin %16'sı, en çok 132 px.
+14.9  Simge rafa konunca 9 px zıplar (0.155 sn). Tobi 0.42 sn bekleyip sonraki simgeye geçer.
+14.10 Simge kalkınca eski yerinde duvar kâğıdı parçası gösterilir, simge gerçekten kalkmış gibi görünür. Taşınan resim simgenin gerçek Windows görüntüsüdür.
+14.11 İlerleme durum satırında ve tepside görünür: "3 / 12 · Ağızda taşıma · simge adı".
+14.12 Temizliği durdur: her şeyi eski yerine geri koyar. Animasyonu atla: kalan simgeleri anında yerleştirir.
+14.13 Bitince "Temizlik bitti. N simge yerine yerleşti." der, kalp çıkar, miyavlar.
+14.14 Sonra yarım boy kenara çekilir ve toplamadan önce durduğu yere (pencere üstü ya da görev çubuğu) zıplar.
+14.15 Taşınacak simge yoksa "Her şey yerli yerinde" der ve gerinir.
+14.16 Duvar kâğıdı oda değilse "Eski rafları kullanayım mı?" diye sorar.
+14.17 Başlamadan önce düzeni "Son düzen" olarak kaydeder. İlk seferse "İlk düzen" olarak da kaydeder.
+14.18 Ekran çözünürlüğü değişirse ya da Windows bir simgeyi yerleştiremezse durur ve eski düzeni geri getirir.
+
+15. DÜZEN KAYITLARI
+15.1  Mevcut düzen: şu anki duvar kâğıdını ve simgeleri 1200x800 bir önizleme penceresinde gösterir (Esc ile kapanır).
+15.2  Rafları önizle: raf düzeninin nasıl görüneceğini uygulamadan gösterir.
+15.3  Düzeni hatırla: şu anki simge konumlarını "Hatırlanan düzen" olarak kaydeder.
+15.4  Son düzeni geri al: son değişiklikten önceki konumlara döner.
+15.5  İlk düzene dön: Tobi masaüstüne ilk kez dokunmadan önceki konumlara döner.
+15.6  Hatırlanan düzen: 15.3'te kaydedilen konumlara döner.
+15.7  Geri yüklerken otomatik düzenle ve ızgaraya hizala ayarlarını da eski haline getirir.
+15.8  Kayıtlar ekran çözünürlüğüne, DPI'a ve simge boyutuna bağlıdır. Bunlar değiştiyse geri yüklemez.
+15.9  Kayıt dosyaları: %LOCALAPPDATA%\TobiDesk\first.layout, last.layout, saved.layout
+15.10 Bu işlemler duvar kâğıdını değiştirmez. Duvar kâğıdı Windows Kişiselleştirme ayarlarından değiştirilir.
+15.11 İşlem bitince tepside 2.5 sn bildirim çıkar.
+
+16. PANEL YERLEŞİMİ
+16.1  Başlık: "tobi - Masaüstü arkadaşın", sağda pati kaldırmış Tobi resmi.
+16.2  Üst sıra: [Odayı sığdır ve raflara diz] [Tobi toplasın]. Toplama sırasında: [Temizliği durdur] [Animasyonu atla].
+16.3  Durum satırı (0.12 sn'de bir güncellenir).
+16.4  Masaüstü düzeni: [Bu Bilgisayar'ı masaya koy] / [Mevcut düzen] [Rafları önizle] [Düzeni hatırla] / [Son düzeni geri al] [İlk düzene dön] [Hatırlanan düzen]
+16.5  Tobi ile vakit geçir: [Sev] [Pati ver] [Gerin] [Patini yala] / [Yuvarlan] [Atla] [Gezdir] [Uyut]
+16.6  Tercihler: [Serbest dolaş] [Pati izi bırak] [Yazarken eşlik et] / [Tobi'yi gizle] [Bu ekrana çağır] Boyut [−] 150 px [+] / [Sesler açık] [Mırlama sesi seç] [Miyavla]
+16.7  Alt sıra: [Paneli gizle] [Oturuş değiştir] [Tobi'den çık]
+16.8  Panel 614x665 boyutunda, krem ve adaçayı yeşili renklerde.
+
+17. GELİŞTİRİCİ
+17.1  Teknoloji: C#, Windows Forms, .NET Framework 4.8. Resimler, sesler ve duvar kâğıdı exe'nin içine gömülü.
+17.2  Derleme: Visual Studio'da tobi.csproj (Release, Any CPU) ya da Kaynak\build.ps1.
+17.3  tobi.exe --test: kendini test eder (klavye, yürüme, pati izi, uyku, yuvarlanma). Başarılıysa çıkış kodu 0 olur.
+17.4  tobi.exe --preview dosya.png ve --story dosya.png: pozların toplu resmini kaydeder. --panel dosya.png: panelin resmini kaydeder.
