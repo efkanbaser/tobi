@@ -279,9 +279,9 @@ public partial class Main
                 }
                 else
                 {
-                    // Waking up: stretch and meow.
+                    // Waking up: stretch and meow (sometimes a greeting).
                     StartActivity("stretch", t);
-                    sounds.Meow(force: true);
+                    if (!Dice.Chance(settings.Sounds.WakeGreetingChance) || !sounds.Say("greeting", force: true)) sounds.Meow(force: true);
                 }
                 break;
             case "walk":

@@ -204,6 +204,17 @@ public sealed class SoundSettings
     /// <summary>Pitch and volume of Tobi's own sounds, rolled per play. The user's recording keeps pitch 1.</summary>
     public RangeValue Pitch { get; set; } = new(0.94, 1.06);
     public RangeValue VolumeDb { get; set; } = new(-2.5, 0);
+    /// <summary>The purr loop while petted: starting level, rise per extra pet, ceiling (dB), fade-in time, how long it holds after the last pet, fade-out time, pitch per session.</summary>
+    public double PurrStartDb { get; set; } = -14;
+    public double PurrStepDb { get; set; } = 3;
+    public double PurrMaxDb { get; set; } = -2;
+    public int PurrFadeInMs { get; set; } = 450;
+    public RangeValue PurrHoldMs { get; set; } = new(2200, 3200);
+    public RangeValue PurrFadeOutMs { get; set; } = new(1300, 1900);
+    public RangeValue PurrPitch { get; set; } = new(0.97, 1.03);
+    /// <summary>Chance of a curious chirp when he notices a window, and of a greeting when a click wakes him.</summary>
+    public double NoticeChirpChance { get; set; } = 0.35;
+    public double WakeGreetingChance { get; set; } = 0.4;
 }
 
 public sealed class TypingSettings

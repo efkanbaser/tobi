@@ -51,6 +51,7 @@ public partial class Main
         consideredUntil = t + Dice.RollMs(cfg.ReconsiderMs);
         facing = edge.Position.X + edge.Size.X / 2 > Feet.X ? 1 : -1;
         StartCurious(t);
+        if (Dice.Chance(settings.Sounds.NoticeChirpChance)) sounds.Say("curiosity");
         decUntil = t + Dice.RollMs(cfg.NoticeMs);
         lastKey = "";
     }

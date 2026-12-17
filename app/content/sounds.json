@@ -1,0 +1,117 @@
+{
+  "_about": [
+    "Tobi's voice library (Phase 2b). Every sound has a kind, one or more meanings, and several variants.",
+    "kind: meow (short voice sounds), trill (happy purr-voice), purr (looping purr while petted).",
+    "meanings: greeting, request, curiosity, complaint, happiness. Behaviors ask for a meaning; one sound with that meaning and one of its variants is chosen at random, never the same sound twice in a row.",
+    "The files are made from content/sounds/raw by tools/voice/voice.py: trimmed, faded, high-passed, 48 kHz, leveled to -19 LUFS (active part), pitch nudged halfway toward 610 Hz (max 5%), timbre moved halfway toward the group average (max 4 dB).",
+    "Variants: 1 = cleaned original, 2 = 3.8% lower, 3 = 3.4% higher, 4 = 5.5% higher (pitch and length change together), with small level differences.",
+    "weight: how often this sound is picked among sounds with the same meaning (default 1)."
+  ],
+  "sounds": {
+    "answer": {
+      "kind": "meow",
+      "meanings": [
+        "greeting"
+      ],
+      "files": [
+        "answer_1.wav",
+        "answer_2.wav",
+        "answer_3.wav",
+        "answer_4.wav"
+      ],
+      "note": "short rising answer"
+    },
+    "little": {
+      "kind": "meow",
+      "meanings": [
+        "greeting",
+        "curiosity"
+      ],
+      "files": [
+        "little_1.wav",
+        "little_2.wav",
+        "little_3.wav",
+        "little_4.wav"
+      ],
+      "note": "small rise and fall"
+    },
+    "soft": {
+      "kind": "meow",
+      "meanings": [
+        "greeting",
+        "happiness"
+      ],
+      "files": [
+        "soft_1.wav",
+        "soft_2.wav",
+        "soft_3.wav",
+        "soft_4.wav"
+      ],
+      "note": "gentle meow"
+    },
+    "chirp": {
+      "kind": "meow",
+      "meanings": [
+        "curiosity"
+      ],
+      "files": [
+        "chirp_1.wav",
+        "chirp_2.wav",
+        "chirp_3.wav",
+        "chirp_4.wav"
+      ],
+      "note": "short chirp"
+    },
+    "meow": {
+      "kind": "meow",
+      "meanings": [
+        "request",
+        "complaint"
+      ],
+      "files": [
+        "meow_1.wav",
+        "meow_2.wav",
+        "meow_3.wav",
+        "meow_4.wav"
+      ],
+      "note": "classic full meow"
+    },
+    "call": {
+      "kind": "meow",
+      "meanings": [
+        "request"
+      ],
+      "files": [
+        "call_1.wav",
+        "call_2.wav",
+        "call_3.wav",
+        "call_4.wav"
+      ],
+      "note": "long wavering call"
+    },
+    "trill": {
+      "kind": "trill",
+      "meanings": [
+        "happiness",
+        "greeting"
+      ],
+      "files": [
+        "trill_1.wav",
+        "trill_2.wav",
+        "trill_3.wav"
+      ],
+      "note": "purring trill"
+    },
+    "purr": {
+      "kind": "purr",
+      "meanings": [
+        "happiness"
+      ],
+      "files": [
+        "purr_loop.wav"
+      ],
+      "loop": true,
+      "note": "seamless 3.5 s loop"
+    }
+  }
+}

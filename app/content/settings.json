@@ -79,8 +79,17 @@
     "trillChance": 0.3333,
     "customVolume": 0.62,
     "customMaxMs": 5600,
-    "pitch": [0.94, 1.06],
-    "volumeDb": [-2.5, 0]
+    "pitch": [0.97, 1.03],
+    "volumeDb": [-2.5, 0],
+    "purrStartDb": -14,
+    "purrStepDb": 3,
+    "purrMaxDb": -2,
+    "purrFadeInMs": 450,
+    "purrHoldMs": [2200, 3200],
+    "purrFadeOutMs": [1300, 1900],
+    "purrPitch": [0.97, 1.03],
+    "noticeChirpChance": 0.35,
+    "wakeGreetingChance": 0.4
   },
 
   "typing": {
