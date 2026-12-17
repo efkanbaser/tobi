@@ -1,0 +1,47 @@
+{
+  "_about": [
+    "Tobi's image sheets, poses and activities.",
+    "sheets: rows and columns are cell boundaries (pixels). A single column list applies to all rows. Cells are numbered left to right, top to bottom.",
+    "alphaThreshold and alphaRange: clean up edge fringes; opacity = (alpha - threshold) * 255 / range. whiteMatte: makes a white background transparent.",
+    "poses: frames = cell numbers. center and base = x and y position of the middle of the feet within the cell. scale = shrink ratio for a 160 px Tobi. A single value applies to all frames.",
+    "foot: height of the feet above the ground (at 160 px scale, negative = up). shadow: shadow width (at 160 px scale, 0 = no shadow).",
+    "activities: steps = [pose frame, duration ms, pose frame, duration ms, ...]. hop: time and height of the jump into the air (height as a multiple of the size).",
+    "rig: cell numbers of the fur, foreleg and hindleg textures used while walking."
+  ],
+  "sheets": {
+    "main":  { "file": "tobi.png",   "alphaThreshold": 32, "alphaRange": 205,
+              "rows": [0, 361, 707, 1024],
+              "columns": [[0, 367, 749, 1116, 1536], [0, 367, 749, 1084, 1536], [0, 365, 731, 1101, 1536]] },
+    "rest":  { "file": "rest.png",   "rows": [0, 335, 657, 1024], "columns": [[0, 384, 768, 1152, 1536]] },
+    "fur":   { "file": "sheet4.png", "alphaThreshold": 22, "alphaRange": 213, "rows": [0, 256, 512, 768, 1024], "columns": [[0, 384, 768, 1152, 1536]] },
+    "gait":  { "file": "gait.png",   "alphaThreshold": 22, "alphaRange": 213, "whiteMatte": true, "rows": [0, 256, 512, 768, 1024], "columns": [[0, 384, 768, 1152, 1536]] },
+    "moves": { "file": "moves.png",  "alphaThreshold": 22, "alphaRange": 213, "rows": [0, 295, 584, 771, 1024], "columns": [[0, 384, 768, 1152, 1536]] }
+  },
+  "poses": {
+    "sit":     { "sheet": "main", "frames": [0], "center": [220], "base": [351], "scale": [0.45], "shadow": 117 },
+    "blink":   { "sheet": "main", "frames": [1], "center": [211], "base": [351], "scale": [0.45], "shadow": 117 },
+    "swat":    { "sheet": "main", "frames": [2, 3], "center": [223, 209], "base": [353], "scale": [0.45], "shadow": 117 },
+    "type":    { "sheet": "main", "frames": [4, 5, 6], "center": [215, 217, 193], "base": [309], "scale": [0.475], "foot": -32, "shadow": 117 },
+    "sleep":   { "sheet": "main", "frames": [7], "center": [239], "base": [339], "scale": [0.49], "shadow": 194 },
+    "rest":    { "sheet": "rest", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+                 "center": [209, 200, 200, 200, 189, 184, 184, 184, 182, 182, 182, 182],
+                 "base":   [326, 311, 311, 311, 301, 303, 303, 303, 353, 353, 353, 353],
+                 "scale":  [0.45, 0.45, 0.45, 0.45, 0.46, 0.46, 0.46, 0.46, 0.47, 0.47, 0.47, 0.47], "shadow": 117 },
+    "stretch": { "sheet": "moves", "frames": [0, 1, 2, 3],     "center": [192], "base": [286], "scale": [0.59], "shadow": 117 },
+    "groom":   { "sheet": "moves", "frames": [4, 5, 6, 7],     "center": [205], "base": [274], "scale": [0.59], "shadow": 117 },
+    "roll":    { "sheet": "moves", "frames": [8, 9, 10, 11],   "center": [192], "base": [160, 160, 160, 170], "scale": [0.62], "shadow": 117 },
+    "pounce":  { "sheet": "moves", "frames": [12, 13, 14, 15], "center": [183], "base": [237], "scale": [0.61], "shadow": 117 },
+    "bend":    { "sheet": "gait", "frames": [8, 9, 10, 11],   "center": [192], "base": [239], "scale": [0.65], "shadow": 184 },
+    "jump":    { "sheet": "gait", "frames": [12, 13, 14, 15], "center": [192], "base": [239], "scale": [0.65], "shadow": 0 },
+    "strike":  { "sheet": "fur",  "frames": [8, 9, 10, 11, 12, 13, 14, 15], "center": [192], "base": [239], "scale": [0.65], "shadow": 184 }
+  },
+  "activities": {
+    "stretch": { "pose": "stretch", "steps": [0, 330, 1, 160, 2, 870, 1, 185, 0, 170, 3, 460] },
+    "groom":   { "pose": "groom",   "steps": [0, 280, 1, 195, 0, 175, 1, 250, 2, 185, 3, 215, 2, 145, 0, 240, 1, 215, 2, 165, 3, 240, 2, 190, 0, 250] },
+    "roll":    { "pose": "roll",    "steps": [0, 400, 1, 175, 2, 540, 1, 200, 2, 330, 3, 540, 0, 350] },
+    "pounce":  { "pose": "pounce",  "steps": [0, 450, 1, 210, 0, 105, 1, 145, 2, 310, 3, 140, 0, 440], "meow": true,
+                 "hop": { "startMs": 910, "durationMs": 310, "height": 0.48 } },
+    "paw":     { "pose": "swat",    "steps": [0, 325, 1, 245, 0, 215, 1, 340, 0, 210], "meow": true }
+  },
+  "rig": { "sheet": "fur", "fur": 0, "foreLeg": 1, "hindLeg": 2 }
+}

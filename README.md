@@ -1,30 +1,23 @@
 # tobi
 
-Tobi, Windows masaüstünde dolaşan, pencere kenarlarına zıplayan ve simgeleri raflara taşıyan bir masaüstü kedisi. Uygulama C# ve Windows Forms ile yazıldı. .NET Framework 4.8 kullanır.
+A desktop cat named Tobi. Being rewritten to run on Windows and macOS.
 
-## Derleme
+## Folders
 
-Visual Studio 2022 için **.NET masaüstü geliştirme** bileşeni ve **.NET Framework 4.8** hedefleme paketi gerekir. NuGet bağımlılığı yoktur.
+- **app**: New app (Godot 4.8, C#). Currently at Phase 1b: walking, paw prints, activities, poses, petting, sounds, sizes, the control panel (it opens at launch; left-click the tray icon to open it again), sleep, typing company, jumping onto windows, quiet time and a custom purr sound. Everything is also reachable from the tray menu (right click). The interface is English with a Turkish translation.
+- **[legacy-windows](legacy-windows/README.md)**: The current fully working Windows version (.NET Framework 4.8, Windows Forms). Details are in [legacy-windows/README.md](legacy-windows/README.md).
+- **[Features.txt](Features.txt)**: Tobi's features, line by line.
+- **[Vision.txt](Vision.txt)**: Vision and the phase-by-phase roadmap. The status of each phase is in the PROGRESS section at the bottom.
 
-1. [tobi.csproj](tobi.csproj) dosyasını aç.
-2. **Release** ve **Any CPU** seçerek projeyi derle.
-3. Çalışan başka bir Tobi varsa panelinden çık. Ardından bin\Release\tobi.exe dosyasını aç.
+## Running the new version (Windows)
 
-Görseller, sesler ve duvar kâğıdı EXE içine gömülür. Alternatif olarak [build.ps1](Kaynak/build.ps1) betiği Windows ile gelen C# derleyicisini kullanır ve proje köküne tobi.exe yazar.
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download). Godot 4.8 requires at least .NET 10 for C# projects.
+2. Download the **Godot 4.8 .NET** edition from [godotengine.org](https://godotengine.org/download). It is a zip file; no installation is needed.
+3. Open Godot and use **Import** to select `app/project.godot`.
+4. Press the play button at the top right (F5). The first launch takes a few seconds to compile the C# code.
 
-## Hızlı test
+## Settings
 
-Derledikten sonra proje kökünde PowerShell ile çalıştır. Test başarıyla tamamlandığında çıkış kodu 0 olur.
-
-~~~powershell
-$test = Start-Process -FilePath .\bin\Release\tobi.exe -ArgumentList '--test' -Wait -PassThru
-$test.ExitCode
-~~~
-
-## Masaüstü
-
-Tobi’ye çift tıklayarak paneli aç. **Rafları önizle** seçeneğiyle düzeni kontrol edebilirsin. **Bu Bilgisayar’ı masaya koy** yerleşik Windows simgesini görünür yapar ve yerleşimi uygular. Düzenleme sırasında Windows duvar kâğıdı değişir, otomatik sıralama ve ızgaraya hizalama kapanır. **Son düzeni geri al** simge konumlarını ve hizalama ayarlarını geri yükler. Duvar kâğıdı Windows Kişiselleştirme ayarlarından ayrıca değiştirilir.
-
-[Kaynak/Shelves.cs](Kaynak/Shelves.cs) rafları ve simge gruplarını, [Kaynak/Office.cs](Kaynak/Office.cs) duvar kâğıdını, [Kaynak/Shell.cs](Kaynak/Shell.cs) Explorer etkileşimlerini yönetir. Ayrıntılar [Beni-Oku.txt](Beni-Oku.txt) dosyasında.
-
-Duvar kâğıdı [AutoCAD Shelf and Desk](https://blog.miragestudio7.com/autocad-wallpaper-to-get-you-organized/3456/) çiziminden uyarlandı.
+- Default settings: [app/content/settings.json](app/content/settings.json)
+- Poses and image sheets: [app/content/tobi/tobi.json](app/content/tobi/tobi.json)
+- User data (position, etc.): `%APPDATA%\Tobi` on Windows, `~/Library/Application Support/Tobi` on macOS

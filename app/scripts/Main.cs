@@ -1,0 +1,443 @@
+using System;
+using Godot;
+
+namespace Tobi;
+
+/// <summary>
+/// Application root: window, mouse, tray menu and position.
+/// Tobi's behavior lives in Main.Behavior.cs.
+/// </summary>
+public partial class Main : Node2D
+{
+    Settings settings;
+    UserPrefs prefs;
+    Content content;
+    IPlatform platform;
+    TobiView view;
+    Tray tray;
+    Sounds sounds;
+    PawPrints prints;
+    Window window;
+
+    int catSize;
+    Vector2I windowSize;
+    double groundX;            // point under the feet (screen pixels)
+    int groundY;
+    int hopOffsetY;             // upward window offset while hopping
+    bool hidden;               // Tobi is not on screen (hidden by the user, or quiet time)
+    bool userHidden;           // hidden by the user's choice
+    bool disabled;             // another Tobi is already running: this one only quits
+    int frameCounter;
+    Vector2[] lastRegion;
+
+    bool pressed, dragged;
+    bool pressedWhileAsleep;   // a plain click on sleeping Tobi wakes him with a stretch
+    Vector2I pressMouse;
+    double pressX;
+    int pressY;
+
+    static long Now => (long)Time.GetTicksMsec();
+
+    public override void _Ready()
+    {
+        if (!AcquireInstanceLock())
+        {
+            // Another Tobi is running (it will open its panel). Create nothing and quit.
+            disabled = true;
+            SetProcess(false);
+            SetProcessInput(false);
+            GetTree().Quit();
+            return;
+        }
+
+        window = GetWindow();
+        window.TransparentBg = true;
+
+        settings = Settings.Load();
+        prefs = UserPrefs.Load();
+        content = new Content { Style = settings.Walk.RigStyle };
+        platform = Platforms.Create();
+
+        catSize = settings.ValidSize(prefs.Size ?? settings.Size);
+        roam = prefs.Roam ?? true;
+        leavePrints = prefs.PawPrints ?? true;
+        typing = prefs.Typing ?? true;
+
+        view = new TobiView();
+        AddChild(view);
+
+        sounds = new Sounds { Config = settings.Sounds, Enabled = prefs.Sounds ?? true };
+        AddChild(sounds);
+        RestorePurr();
+
+        prints = PawPrints.Create(this, settings.PawPrints);
+
+        tray = new Tray { SizeOptions = settings.SizeOptions, LeftOpensPanel = OS.GetName() != "macOS" };
+        tray.Chosen += OnTrayChoice;
+        AddChild(tray);
+
+        ApplyWindowSize();
+        var z = StartGround();
+        groundX = z.X;
+        groundY = z.Y;
+        MoveWindow();
+        StartBehavior();
+        platform.KeyActivity += OnKeyActivity;
+        UpdateKeyboardWatch();
+        UpdateTray();
+        CreatePanel();
+        OpenPanel();
+
+        GD.Print($"Tobi started. Platform: {platform.Name}, size: {catSize} px, screens: {DisplayServer.GetScreenCount()}, position: {z}");
+    }
+
+    public override void _Process(double delta)
+    {
+        if (disabled) return;
+        long t = Now;
+        platform.Poll();
+        CheckSignal(t);
+        CheckQuiet(t);
+        // Once, after the windows are on screen: hide from the taskbar and do not steal focus.
+        if (frameCounter < 3 && ++frameCounter == 2)
+        {
+            platform.PrepareWindow(window);
+            prints.PrepareWindow(platform);
+        }
+
+        if (pressed)
+        {
+            if (platform.IsLeftButtonDown() == false) DragEnd();
+            else DragUpdate();
+        }
+        PollOutsideClicks(t);
+
+        prints.Tick(t);
+        if (hidden) return;
+        BehaviorStep(t);
+    }
+
+    public override void _Input(InputEvent inputEvent)
+    {
+        if (hidden) return;
+        if (inputEvent is InputEventMouseButton button && button.ButtonIndex == MouseButton.Left)
+        {
+            if (button.Pressed)
+            {
+                ownPressFrame = (long)Engine.GetProcessFrames();
+                if (button.DoubleClick) OpenPanel();
+                else OnPressed();
+            }
+            else if (pressed) DragEnd();
+        }
+        else if (inputEvent is InputEventMouseMotion && pressed)
+        {
+            DragUpdate();
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        SavePosition();
+        if (watching) platform?.WatchKeyboard(false);
+        lockStream?.Dispose();
+        lockStream = null;
+    }
+
+    // ---------------------------------------------------------------- window and hit region
+
+    void ApplyWindowSize()
+    {
+        windowSize = new Vector2I(catSize * 2 + 4, (int)(catSize * 1.45f) + 5);
+        window.Size = windowSize;
+        view.Position = new Vector2(windowSize.X / 2, windowSize.Y);
+        lastRegion = null;
+        lastKey = "";
+    }
+
+    void MoveWindow()
+    {
+        window.Position = new Vector2I((int)Math.Round(groundX) - windowSize.X / 2 + jiggleX, groundY - windowSize.Y + hopOffsetY);
+    }
+
+    // Clicks are captured only on the visible part of Tobi; the rest passes through to the window below.
+    // On Windows nothing outside this region is drawn; regions cover everything, including shadow and heart.
+    static readonly Vector2[] EmptyRegion = { Vector2.Zero, new(1, 0), new(0, 1) };
+
+    void SetHitRegion(Vector2[] region)
+    {
+        if (hidden || region == null) region = EmptyRegion;
+        if (ReferenceEquals(region, lastRegion)) return;
+        lastRegion = region;
+        if (ReferenceEquals(region, EmptyRegion))
+        {
+            window.MousePassthroughPolygon = EmptyRegion;
+            return;
+        }
+        var shifted = new Vector2[region.Length];
+        for (int i = 0; i < region.Length; i++) shifted[i] = region[i] + view.Position;
+        window.MousePassthroughPolygon = shifted;
+    }
+
+    // ---------------------------------------------------------------- dragging and petting
+
+    void OnPressed()
+    {
+        pressed = true;
+        dragged = false;
+        pressMouse = DisplayServer.MouseGetPosition();
+        pressX = groundX;
+        pressY = groundY;
+        InterruptFlight();
+        activity = null;
+        StopWalk();
+        pressedWhileAsleep = snooze;
+        EndDecision(true);
+        watchUntil = 0;
+        if (!snooze) Wake();
+    }
+
+    void DragUpdate()
+    {
+        Vector2I delta = DisplayServer.MouseGetPosition() - pressMouse;
+        if (!dragged && Math.Abs(delta.X) + Math.Abs(delta.Y) > 4) dragged = true;
+        if (!dragged) return;
+        Detach();
+        groundX = pressX + delta.X;
+        groundY = pressY + delta.Y;
+        MoveWindow();
+    }
+
+    void DragEnd()
+    {
+        pressed = false;
+        bool wasAsleep = pressedWhileAsleep;
+        pressedWhileAsleep = false;
+        if (!dragged)
+        {
+            React(wasAsleep ? "sleep" : "pet");   // "sleep" while asleep = wake up with a stretch and a meow
+            return;
+        }
+        dragged = false;
+        if (wasAsleep) Wake();
+        Settle();
+        PlanWalk();
+        DropPet();
+        SavePosition();
+    }
+
+    // ---------------------------------------------------------------- position
+
+    static int ClampInt(int value, int min, int max) => Math.Max(min, Math.Min(value, max));
+
+    static int FindScreen(Vector2I point)
+    {
+        int screen = DisplayServer.GetScreenFromRect(new Rect2(point.X, point.Y - 1, 1, 1));
+        return screen >= 0 && screen < DisplayServer.GetScreenCount() ? screen : DisplayServer.GetPrimaryScreen();
+    }
+
+    Vector2I Ground => new((int)Math.Round(groundX), groundY);
+
+    /// <summary>Usable area of the screen Tobi is on (excluding the taskbar).</summary>
+    Rect2I WorkArea => DisplayServer.ScreenGetUsableRect(FindScreen(Ground));
+
+    // Keep the feet inside the screen's usable area.
+    Vector2I FitToScreen(Vector2I z)
+    {
+        Rect2I r = DisplayServer.ScreenGetUsableRect(FindScreen(z));
+        int x = ClampInt(z.X, r.Position.X + catSize / 2, r.End.X - catSize / 2);
+        int y = ClampInt(z.Y, r.Position.Y + (int)(catSize * 1.12f), r.End.Y);
+        return new Vector2I(x, y);
+    }
+
+    void Settle()
+    {
+        var z = FitToScreen(Ground);
+        if (perchId != 0 && !Airborne && !IsEmpty(rail))
+        {
+            int pad = (int)(catSize * settings.Walk.EdgeMargin);
+            z.X = ClampInt(z.X, rail.Position.X + pad, rail.End.X - pad);
+        }
+        groundX = z.X;
+        groundY = z.Y;
+        MoveWindow();
+    }
+
+    Vector2I HomePosition(int screen)
+    {
+        Rect2I r = DisplayServer.ScreenGetUsableRect(screen);
+        var b = settings.Start;
+        return FitToScreen(new Vector2I(r.Position.X + catSize / 2 + b.FromLeftPx, r.End.Y - b.FromBottomPx));
+    }
+
+    // The position is stored as a ratio of the screen's usable area, not as pixels.
+    Vector2I StartGround()
+    {
+        var k = prefs.Position;
+        if (k != null && k.Screen >= 0 && k.Screen < DisplayServer.GetScreenCount())
+        {
+            Rect2I r = DisplayServer.ScreenGetUsableRect(k.Screen);
+            var z = new Vector2I(r.Position.X + (int)Math.Round(k.X * r.Size.X), r.Position.Y + (int)Math.Round(k.Y * r.Size.Y));
+            return FitToScreen(z);
+        }
+        return HomePosition(DisplayServer.GetPrimaryScreen());
+    }
+
+    void SavePosition()
+    {
+        if (prefs == null) return;
+        int screen = FindScreen(Ground);
+        Rect2I r = DisplayServer.ScreenGetUsableRect(screen);
+        if (r.Size.X <= 0 || r.Size.Y <= 0) return;
+        // On a window or in flight, the window may be gone at the next start: save the spot on the ground below.
+        int y = perchId != 0 || Airborne ? r.End.Y - settings.Perch.GroundGapPx : groundY;
+        prefs.Position = new SavedPosition
+        {
+            Screen = screen,
+            X = (groundX - r.Position.X) / r.Size.X,
+            Y = (y - r.Position.Y) / (double)r.Size.Y,
+        };
+        prefs.Save();
+    }
+
+    void SavePrefs()
+    {
+        prefs.Size = catSize;
+        prefs.Roam = roam;
+        prefs.PawPrints = leavePrints;
+        prefs.Sounds = sounds.Enabled;
+        prefs.Typing = typing;
+        prefs.PurrPath = sounds.CustomPurrPath;
+        prefs.Save();
+    }
+
+    // ---------------------------------------------------------------- size and hiding
+
+    void ChangeSize(int newSize)
+    {
+        if (newSize == catSize) return;
+        StopWalk();
+        prints.Clear();
+        catSize = newSize;
+        ApplyWindowSize();
+        if (!Airborne) Settle();
+        SavePrefs();
+    }
+
+    void ToggleHidden()
+    {
+        userHidden = !userHidden;
+        ApplyHidden();
+    }
+
+    // Tobi is out of sight when the user hid him, or during quiet time and Do not disturb (not saved as a preference).
+    void ApplyHidden()
+    {
+        bool should = userHidden || quiet;
+        if (should != hidden)
+        {
+            hidden = should;
+            pressed = false;
+            sounds.Silence();
+            prints.Clear();
+            if (hidden)
+            {
+                EndDecision(true);
+                watchUntil = 0;
+                activity = null;
+                InterruptFlight();
+                StopWalk();
+            }
+            else
+            {
+                Wake();
+            }
+            view.Visible = !hidden;
+            lastKey = "";
+            SetHitRegion(null);
+        }
+        UpdateKeyboardWatch();
+        UpdateTray();
+    }
+
+    // ---------------------------------------------------------------- tray
+
+    void UpdateTray() => tray.Refresh(userHidden, roam, leavePrints, sounds.Enabled, catSize, snooze);
+
+    void OnTrayChoice(int choice)
+    {
+        switch (choice)
+        {
+            case Tray.OpenPanel: OpenPanel(); break;
+            case Tray.Pet: React("pet"); break;
+            case Tray.Paw: React("paw"); break;
+            case Tray.Stretch: React("stretch"); break;
+            case Tray.Groom: React("groom"); break;
+            case Tray.Roll: React("roll"); break;
+            case Tray.Pounce: React("pounce"); break;
+            case Tray.Walk: React("walk"); break;
+            case Tray.ChangeRest: React("rest"); break;
+            case Tray.SleepWake: React("sleep"); break;
+
+            case Tray.Roam: ToggleRoam(); break;
+            case Tray.PawPrints: TogglePrints(); break;
+            case Tray.Sounds: ToggleSounds(); break;
+
+            case Tray.ToggleHide:
+                ToggleHidden();
+                break;
+            case Tray.ResetPosition:
+                InterruptFlight();
+                StopWalk();
+                Detach();
+                var home = HomePosition(DisplayServer.GetPrimaryScreen());
+                groundX = home.X;
+                groundY = home.Y;
+                MoveWindow();
+                SavePosition();
+                break;
+            case Tray.Quit:
+                QuitApp();
+                break;
+
+            default:
+                int i = choice - Tray.FirstSize;
+                if (i >= 0 && i < settings.SizeOptions.Length) ChangeSize(settings.SizeOptions[i]);
+                break;
+        }
+        UpdateTray();
+    }
+
+    void ToggleRoam()
+    {
+        roam = !roam;
+        if (!roam)
+        {
+            EndDecision(true);
+            StopWalk();
+        }
+        PlanWalk();
+        SavePrefs();
+    }
+
+    void TogglePrints()
+    {
+        leavePrints = !leavePrints;
+        if (!leavePrints) prints.Clear();
+        SavePrefs();
+    }
+
+    void ToggleSounds()
+    {
+        sounds.Enabled = !sounds.Enabled;
+        if (!sounds.Enabled) sounds.Silence();
+        SavePrefs();
+    }
+
+    void QuitApp()
+    {
+        SavePosition();
+        SavePrefs();
+        GetTree().Quit();
+    }
+}

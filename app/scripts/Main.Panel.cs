@@ -1,0 +1,276 @@
+using System;
+using Godot;
+
+namespace Tobi;
+
+/// <summary>
+/// Everything around the control panel: single instance, panel actions and status line,
+/// quiet time and Do not disturb, the typing companion's keyboard listening and the user's own purr sound.
+/// </summary>
+public partial class Main
+{
+    ControlPanel panel;
+    System.IO.FileStream lockStream;
+    string signalPath;
+    long nextSignalCheck, nextQuietCheck, messageUntil, dndUntil;
+    string message;
+    bool typing = true, watching, quiet;
+    readonly PanelInfo panelInfo = new();
+
+    // ---------------------------------------------------------------- single instance
+
+    // The first Tobi keeps user://instance.lock open. A second Tobi cannot open it, leaves a signal file
+    // for the first one and quits; the first one then opens its panel.
+    bool AcquireInstanceLock()
+    {
+        string path = null;
+        try
+        {
+            path = ProjectSettings.GlobalizePath("user://instance.lock");
+            signalPath = ProjectSettings.GlobalizePath("user://show-panel.signal");
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+            lockStream = new System.IO.FileStream(path, System.IO.FileMode.OpenOrCreate,
+                System.IO.FileAccess.ReadWrite, System.IO.FileShare.None);
+            return true;
+        }
+        catch (System.IO.IOException)
+        {
+            // Another Tobi is running (unless the lock file does not even exist: then something else is wrong, run anyway).
+            if (path == null || !System.IO.File.Exists(path)) return true;
+            try
+            {
+                System.IO.File.WriteAllText(signalPath, "show");
+            }
+            catch (Exception error)
+            {
+                GD.PushWarning($"Could not signal the running Tobi: {error.Message}");
+            }
+            return false;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning($"Single-instance lock is not available: {error.Message}");
+            return true;
+        }
+    }
+
+    void CheckSignal(long t)
+    {
+        if (t < nextSignalCheck || signalPath == null) return;
+        nextSignalCheck = t + settings.Panel.SignalCheckMs;
+        try
+        {
+            if (!System.IO.File.Exists(signalPath)) return;
+            System.IO.File.Delete(signalPath);
+        }
+        catch (Exception)
+        {
+            // Try again at the next check.
+        }
+        OpenPanel();
+    }
+
+    // ---------------------------------------------------------------- panel
+
+    void CreatePanel()
+    {
+        panel = new ControlPanel
+        {
+            Provider = BuildPanelInfo,
+            Portrait = size => content.GetFrame("swat", 1, size),
+            RefreshMs = settings.Panel.RefreshMs,
+            PortraitSize = settings.Panel.PortraitSize,
+        };
+        panel.Acted += OnPanelAction;
+        panel.PurrPicked += OnPurrPicked;
+        AddChild(panel);
+    }
+
+    void OpenPanel() => panel?.Open(DisplayServer.MouseGetPosition());
+
+    void ShowMessage(string text)
+    {
+        message = text;
+        messageUntil = Now + settings.Panel.MessageMs;
+    }
+
+    string StatusText(long t)
+    {
+        if (quiet)
+        {
+            if (dndUntil > t) return Strings.T("status.dnd", Math.Max(1, (int)Math.Ceiling((dndUntil - t) / 60000.0)));
+            return Strings.T("status.quiet");
+        }
+        if (Airborne) return Strings.T("status.jumping");
+        if (walking)
+        {
+            if (pauseUntil > 0) return Strings.T("status.pause");
+            if (walkKind == WalkKind.Aside) return Strings.T("status.stepAside");
+            return Strings.T(gait == Gait.Sniff ? "status.sniff" : gait == Gait.Trot ? "status.trot" : "status.walk");
+        }
+        if (decPhase == DecWiggle) return Strings.T("status.hesitate");
+        if (decPhase == DecNotice || decPhase == DecLook) return Strings.T("status.notice");
+        if (!snooze && typeMode == "watch" && t - typedAt < typingHoldMs) return Strings.T("status.typeWatch");
+        bool hasMessage = message != null && t < messageUntil;
+        if (restStart > 0 && t - restStart < settings.Panel.RestNameMs && !hidden && !snooze && activity == null)
+            return Strings.T("status.rest." + restPose);
+        if (hasMessage) return message;
+        if (snooze) return Strings.T("status.sleeping");
+        return Strings.T("status.hint");
+    }
+
+    PanelInfo BuildPanelInfo()
+    {
+        var i = panelInfo;
+        i.Status = StatusText(Now);
+        i.Airborne = Airborne;
+        i.Quiet = quiet;
+        i.Snooze = snooze;
+        i.Roam = roam;
+        i.Prints = leavePrints;
+        i.Typing = typing;
+        i.Hidden = userHidden;
+        i.SoundsOn = sounds.Enabled;
+        i.CustomVoice = sounds.CustomPurrPath != null;
+        i.VoiceName = sounds.CustomPurrPath == null ? "" : System.IO.Path.GetFileName(sounds.CustomPurrPath);
+        i.DoNotDisturb = dndUntil > 0;
+        i.Size = catSize;
+        int index = Array.IndexOf(settings.SizeOptions, catSize);
+        i.CanSmaller = index > 0;
+        i.CanBigger = index >= 0 && index < settings.SizeOptions.Length - 1;
+        return i;
+    }
+
+    void OnPanelAction(string id)
+    {
+        switch (id)
+        {
+            case "pet": case "paw": case "stretch": case "groom": case "roll": case "pounce": case "walk": case "sleep": case "rest":
+                React(id);
+                break;
+            case "roam": ToggleRoam(); break;
+            case "prints": TogglePrints(); break;
+            case "typing": ToggleTyping(); break;
+            case "hide": ToggleHidden(); break;
+            case "recall": RecallHere(); break;
+            case "smaller": StepSize(-1); break;
+            case "bigger": StepSize(1); break;
+            case "sounds": ToggleSounds(); break;
+            case "meow": MeowOrOwnVoice(); break;
+            case "dnd": ToggleDoNotDisturb(); break;
+            case "quit": QuitApp(); break;
+        }
+        UpdateTray();
+    }
+
+    void StepSize(int delta)
+    {
+        int index = Array.IndexOf(settings.SizeOptions, catSize);
+        if (index < 0) return;
+        ChangeSize(settings.SizeOptions[ClampInt(index + delta, 0, settings.SizeOptions.Length - 1)]);
+    }
+
+    void RecallHere()
+    {
+        if (quiet) return;
+        int screen = panel != null ? panel.ScreenIndex() : DisplayServer.GetPrimaryScreen();
+        if (userHidden) ToggleHidden();
+        Wake();
+        Recall(screen);
+        sounds.Answer();
+    }
+
+    // ---------------------------------------------------------------- sleep and typing
+
+    void ToggleTyping()
+    {
+        typing = !typing;
+        typedAt = -5000;
+        UpdateKeyboardWatch();
+        SavePrefs();
+    }
+
+    // Tobi only listens for key presses while he is visible, awake, not in quiet time, and the preference is on.
+    void UpdateKeyboardWatch()
+    {
+        if (platform == null) return;
+        bool want = typing && !hidden && !snooze && !quiet;
+        if (want == watching) return;
+        watching = platform.WatchKeyboard(want);
+    }
+
+    void OnKeyActivity()
+    {
+        long t = Now;
+        if (!typing || hidden || quiet || snooze || pressed || Airborne || activity == "pounce") return;
+        if (t - pettedAt <= typeAfterPetMs) return;
+        NoteKey(t);
+        activity = null;
+    }
+
+    // ---------------------------------------------------------------- quiet time and Do not disturb
+
+    void ToggleDoNotDisturb()
+    {
+        dndUntil = dndUntil > 0 ? 0 : Now + settings.Quiet.DoNotDisturbMs;
+        CheckQuiet(Now, true);
+    }
+
+    void CheckQuiet(long t, bool force = false)
+    {
+        if (!force && t < nextQuietCheck) return;
+        nextQuietCheck = t + settings.Quiet.CheckMs;
+        if (dndUntil > 0 && t >= dndUntil) dndUntil = 0;
+        bool should = dndUntil > 0 || platform.IsQuietTime();
+        if (should == quiet) return;
+        quiet = should;
+        sounds.Quiet = should;
+        if (should) sounds.Silence();
+        ApplyHidden();
+    }
+
+    // ---------------------------------------------------------------- sounds
+
+    void MeowOrOwnVoice()
+    {
+        if (sounds.CustomPurrPath != null)
+        {
+            sounds.ClearCustomPurr();
+            SavePrefs();
+            ShowMessage(Strings.T("msg.ownVoice"));
+            sounds.Purr(force: true);
+        }
+        else
+        {
+            sounds.Meow(force: true);
+        }
+    }
+
+    void OnPurrPicked(string path)
+    {
+        if (sounds.SetCustomPurr(path))
+        {
+            sounds.Enabled = true;
+            SavePrefs();
+            ShowMessage(Strings.T("msg.purrChosen"));
+            sounds.Purr(force: true);
+        }
+        else
+        {
+            SavePrefs();   // the previous recording was dropped; remember that
+            ShowMessage(Strings.T("msg.purrFailed"));
+        }
+        UpdateTray();
+    }
+
+    // Loads the saved recording at startup; if it is gone or unreadable, Tobi's own voice is used.
+    void RestorePurr()
+    {
+        if (string.IsNullOrEmpty(prefs.PurrPath)) return;
+        if (!sounds.SetCustomPurr(prefs.PurrPath))
+        {
+            prefs.PurrPath = null;
+            ShowMessage(Strings.T("msg.purrFailed"));
+        }
+    }
+}

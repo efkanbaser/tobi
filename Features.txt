@@ -1,0 +1,197 @@
+﻿TOBI FEATURES
+=============
+
+This file lists Tobi's current behaviors.
+Note: this list describes the legacy Windows app (legacy-windows folder). The new app (app folder) reaches the same features at the end of Phase 1. Button names are given in English; the legacy app shows them in Turkish.
+Change a line, delete it, or add a new line to the relevant section (no need to number it).
+Then say "Update from Features.txt" and I will change the code to match.
+
+Px values are for the default size (150 px). When the size changes, they grow or shrink by the same ratio.
+Durations do not depend on size.
+While Tobi is moving, the screen is redrawn every 15 ms (about 64 frames per second).
+It updates every 45 ms while sitting, every 130 ms while sleeping, and every 250 ms while hidden.
+
+
+1. STARTUP AND GENERAL
+1.1  When tobi.exe opens, Tobi sits at the bottom-left corner of the main screen, above the taskbar (103 px in from the left edge).
+1.2  At startup the panel opens by itself. A Tobi icon appears in the system tray; clicking it opens the panel.
+1.3  If tobi.exe is opened again while Tobi is running, a second Tobi is not started; the panel of the running Tobi comes to the front.
+1.4  Double-clicking Tobi opens the panel.
+1.5  The panel's X and minimize buttons do not close the panel; they hide it to the tray. Tobi keeps running.
+1.6  Preferences (size, Roam freely, Leave paw prints, Keep me company while typing) are stored in %LOCALAPPDATA%\TobiDesk\studio.txt; sound preferences are stored in purr.txt.
+1.7  If tobi.exe runs from the desktop and a room wallpaper is applied, on first launch it moves its own icon once to its spot on the shelf.
+
+2. SIZE
+2.1  Size options: 100, 125, 150, 190, 235 px. Default 150 px.
+2.2  The − and + buttons in the panel switch to the next smaller or larger size. The chosen size is saved.
+
+3. RANDOM BEHAVIOR WHILE IDLE
+3.1  While Tobi sits idle, it does something random every 9.5-19.5 seconds. The first one comes 6.6 s after startup.
+3.2  Chances: 33% changes pose, 33% grooms its paw, 17% stretches, 17% rolls over.
+3.3  When starting an activity, it turns its face toward the middle of the screen.
+3.4  No random behavior starts within 2.5 s of the last key press, or within 1.5 s after a paw swat at the mouse or after being petted.
+3.5  Pounce and Give paw never happen at random; they only happen with the button.
+3.6  Apart from these, if Roam freely is on, it goes on a walk every 18-34 seconds (section 5).
+
+4. POSES
+4.1  There are four sitting poses: Sitting upright, Loaf, One paw out, Curious look.
+4.2  When the pose changes, two transition frames play (0-0.2 s and 0.2-0.5 s), then it stays in the new pose.
+4.3  Poses come in a shuffled order: none comes again until all four have appeared, and the same one never comes twice in a row.
+4.4  The first pose change after startup is always "Loaf".
+4.5  In One paw out and Curious look, a small twitch lasting 0.87 s happens every 6.3 seconds.
+4.6  Tobi blinks every 2.6-6.9 seconds; its eyes stay closed for 0.18 s.
+4.7  In One paw out and Curious look, if Tobi is on the right half of the screen, it turns its face toward the middle (to the left).
+4.8  When the pose changes, the panel's status line shows the pose name for 4.2 s.
+4.9  It is changed by hand with "Change pose" in the panel.
+
+5. WALKING
+5.1  If Roam freely is on, Tobi goes on a walk by itself every 18-34 seconds. "Go for a walk" in the panel starts one right away.
+5.2  If there has been no interaction for the last 85 seconds, it does not walk on its own (it sleeps, section 9).
+5.3  Each walk picks one of three gaits: Walk, Sniff, Run. None comes again until all three have appeared.
+5.4  Direction: it walks toward the middle of the screen, i.e., toward the side with more room in front of it.
+5.5  It stops 120 px before the screen edge. If it is on top of a window, it stops 120 px before the window's edge.
+5.6  It speeds up over the first 35 px and slows down over the last 35 px.
+5.7  Walk: head upright, 540 px, 105 px per second, about 5.5 s. One full step cycle is 122 px (0.86 cycles per second).
+5.8  Sniff: head down, 330 px, 73.5 px per second, about 5 s. One step cycle is 102 px (0.72 cycles per second).
+5.9  Run: legs lift 1.6 times higher, diagonal legs land together. 668 px, 282 px per second, about 2.5 s. One step cycle is 164 px (1.72 cycles per second).
+5.10 The walk is not a pre-drawn image: the body, leg joints and the 6-segment tail are calculated as 96 poses for each step cycle and drawn. The pose shown is selected according to the distance traveled.
+5.11 When a walk ends, it moves to a new pose.
+5.12 Panel status line: "Tobi is walking." / "Tobi is sniffing around." / "Tobi is running!"
+
+6. PAW PRINTS
+6.1  If "Leave paw prints" is on, paw prints are left behind as it walks.
+6.2  Print frequency: every 0.34 s while walking, every 0.42 s while sniffing, every 0.17 s while running.
+6.3  Each print is 15 px in size (at least 11 px), at 59% opacity.
+6.4  A print stays for 1.15 s, then fades away over the next 0.5 s.
+6.5  Prints shift 4 px up and down in turn (like the right and left paws).
+
+7. ACTIVITIES
+     Frames play in order as "pose:milliseconds". Each activity has 4 poses (0-3).
+7.1  Stretch: 0:330 1:160 2:870 1:185 0:170 3:460 (total 2.2 s).
+7.2  Groom: 0:280 1:195 0:175 1:250 2:185 3:215 2:145 0:240 1:215 2:165 3:240 2:190 0:250 (total 2.7 s).
+7.3  Roll over: 0:400 1:175 2:540 1:200 2:330 3:540 0:350 (total 2.5 s).
+7.4  Pounce: 0:450 1:210 0:105 1:145 2:310 3:140 0:440 (total 1.8 s). Between 0.91 and 1.22 s it leaps up to 72 px. Meows.
+7.5  Give paw: 0:325 1:245 0:215 1:340 0:210 (total 1.3 s). Meows.
+7.6  Pressing a button interrupts the walk or the previous activity, and the new one starts right away. If it is asleep, it wakes up; if hidden, it becomes visible.
+7.7  After a button press, the next random behavior comes 9.5-18.5 s later.
+
+8. MOUSE AND KEYBOARD
+8.1  Pet: a single click on Tobi (or the Pet button) makes it purr, and a heart rises above its head for 0.95 s, about 32 px, then fades.
+8.2  Dragging: press and hold, then move more than 4 px, and you carry Tobi. It sits upright while being carried.
+8.3  It stays where you drop it (even in mid-air). It only cannot be dragged off the screen.
+8.4  If you drop it within 50 px of the top edge of the active window, it settles on top of that window.
+8.5  Paw at the mouse: while Tobi sits idle, if the cursor moves around its head (within 140 px horizontally and 83 px vertically), it turns to the cursor and swats at it.
+8.6  A swat lasts 0.53 s: 0.09 s to get ready, 0.3 s with the paw in the air, 0.14 s to return. Most often it happens every 1.4 s.
+8.7  Keep me company while typing: when on, a small keyboard appears in front of it on every key press, and it pretends to type for 0.85 s.
+8.8  Typing animation: for the first 0.32 s, both paws tap the keys in turn every 0.105 s (the pressed key lights up), then the paws wait on the keyboard.
+8.9  If it is walking while you type, it stops. Within 1.05 s after being petted, it does not react to key presses.
+8.10 It only receives the signal "a key was pressed"; it does not read which key it is.
+
+9. SLEEP
+9.1  If there has been no interaction for the last 85 s, Tobi falls asleep by itself. Interactions are: key press (when Keep me company while typing is on), bringing the mouse close to it, clicking, dragging, panel buttons, jumping to a window.
+9.2  If it is asleep on its own, pressing a key or bringing the mouse close wakes it.
+9.3  "Sleep" button: it stays asleep until "Wake up" is pressed. During this time it does not listen to the keyboard, does not swat at the mouse, does not walk, and does not jump to windows.
+9.4  While asleep via "Sleep", clicking Tobi or pressing another panel button also wakes it.
+9.5  When "Wake up" is pressed, it stretches and meows.
+
+10. JUMPING TO WINDOWS (Roam freely)
+10.1  If Roam freely is on: when a window stays active for 2 s, Tobi jumps to the top edge of that window.
+10.2  Suitable window: a normal window with a title bar. It must not be minimized or maximized (full screen).
+10.3  The window must be at least 300 px wide and 64 px tall. Its top edge must be at least 168 px below the top of the screen.
+10.4  It lands on top of the window at the same horizontal position. It does not get closer than 120 px to the window's edge.
+10.5  If the window is moved or resized, Tobi goes with it. If it falls more than 30 px behind, it jumps to catch up.
+10.6  If another window stays active for 2 s, Tobi jumps to it if it is suitable; otherwise it jumps to the taskbar.
+10.7  If the window closes, minimizes or is maximized, Tobi jumps to the taskbar.
+10.8  Brief focus changes such as Alt-Tab do not trigger a jump (the 2 s rule).
+10.9  Jump duration depends on distance: 0.32-1.65 s, i.e., 270 ms + 0.55 ms per unit of distance.
+10.10 The arc height of a jump is 24% of the distance, up to 96 px at most.
+10.11 A jump has 4 frames: 0-14%, 14-43%, 43-82%, and 82-100% of the path.
+10.12 While on top of a window, walks happen along the top edge of that window.
+10.13 Six seconds after landing, it resumes random behavior.
+10.14 "Call to this screen": Tobi jumps to the bottom-left corner of the screen where the panel is and meows.
+10.15 While jumping, the panel's status line shows "Tobi is jumping…".
+
+11. SOUNDS
+11.1  "Sounds on / off" turns all sounds on and off.
+11.2  There are 6 meow sounds: answer, meow, chirp, soft, little, call. They play in random order; the same one never plays twice in a row.
+11.3  When it meows: on Give paw, on Pounce, when waking from Sleep, on Call to this screen (always "answer"), when a tidy-up finishes, and with the Meow button.
+11.4  Purr (when petted): 67% purr, 33% trill sound.
+11.5  No new sound plays for 1.5 s after a meow, or for 3 s after a purr.
+11.6  Choose purr sound: you can pick your own recording (wav, mp3, m4a, mp4, wma, mov, aac). The recording plays at 62% volume, for at most 5.6 s.
+11.7  If the chosen recording cannot be opened, it falls back to the built-in purr and the panel shows a warning.
+11.8  While your own recording is selected, the Meow button becomes "Back to default sound", which switches back to the built-in purr.
+
+12. HIDE, SHOW, QUIT
+12.1  Hide Tobi: Tobi disappears from the screen, the program keeps running. "Show Tobi" brings it back.
+12.2  Pressing an activity button while it is hidden makes it visible.
+12.3  Hide panel: only closes the panel; it can be reopened from the tray icon.
+12.4  Quit Tobi: closes the program and saves preferences.
+
+13. ROOM AND SHELVES
+13.1  Fit room and shelve icons: Tobi-Masa.png (1671x941 room drawing) is set as the wallpaper with the "Fill" option on both screens, and the background color becomes black.
+13.2  Then the icons on the main screen are arranged onto 6 shelves.
+13.3  Windows "Auto arrange icons" and "Align to grid" settings are turned off.
+13.4  Each shelf fits at most 7 icons (42 in total). This PC and the Recycle Bin are not counted in this number.
+13.5  Shelf 1 (top): Documents, LibreOffice, SumatraPDF, calibre, MPC-BE
+13.6  Shelf 2: Visual Studio, Cursor, Antigravity, Notepad++
+13.7  Shelf 3: Git Bash, GitHub Desktop, Sourcetree, Postman, SoapUI
+13.8  Shelf 4: SQL Server, DBeaver, Another Redis, Oracle VirtualBox
+13.9  Shelf 5: Google Chrome, Chrome apps, Gemini, Mattermost, BiP, Zoom
+13.10 Shelf 6 (bottom): WireGuard, OpenVPN, PuTTY, AnyDesk, AULA
+13.11 If an icon's name starts with one of these words, it goes to that shelf. Within a shelf, icons are arranged first by the order in the list, then by name.
+13.12 Icons not in the list, and icons that overflow a full shelf, are added to the emptiest shelf.
+13.13 Because the shelves are drawn in perspective, icons follow the slope of the shelf (rising toward the right).
+13.14 This PC is placed on top of the desk; the Recycle Bin is placed to the right of the desk.
+13.15 Works only with small and medium Windows icon sizes (32 or 48 px).
+13.16 If icons overlap or do not fit on the shelves, it shows an error and changes nothing.
+13.17 When finished, it checks each icon's position to within 2 px. A heart appears above Tobi's head.
+13.18 Put This PC on the desktop: opens Windows' own This PC icon (does not create a shortcut) and applies 13.1.
+
+14. LET TOBI TIDY UP (animated arrangement)
+14.1  Let Tobi tidy up: Tobi carries the icons one by one to create the shelf arrangement from section 13. The panel is hidden during this time.
+14.2  Each time, it takes the icon closest to itself.
+14.3  For each icon one of two methods is chosen: 67% carry in mouth, 33% paw swat.
+14.4  When there are several icons, the method not yet used so far is chosen on the last icon (so both appear at least once).
+14.5  Carrying in mouth: walks to the icon (266 px per second), bends down and bites for 0.75 s, lifts for 0.53 s, carries it to the shelf (210 px per second), lowers for 0.53 s, lifts its head for 0.62 s and lets go.
+14.6  These walks start and stop smoothly (the first and last 15% of the path).
+14.7  Paw swat: walks to the icon, gets ready for 0.61 s (5 frames), and swats it with its paw.
+14.8  A swatted icon flies to the shelf along a low arc: 0.36-1.35 s, arc height 16% of the distance, up to 132 px at most.
+14.9  When the icon lands on the shelf, it bounces 9 px (0.155 s). Tobi waits 0.42 s, then moves to the next icon.
+14.10 When an icon is picked up, a piece of the wallpaper is shown in its old place, so it looks truly lifted. The moving picture is the icon's real Windows image.
+14.11 Progress is shown in the status line and on the tray: "3 / 12 · Carry in mouth · icon name".
+14.12 Stop cleaning: puts everything back where it was. Skip animation: places the remaining icons instantly.
+14.13 When finished, it says "Tidy-up done. N icons placed.", a heart appears, and it meows.
+14.14 Afterward it moves to the side at half size and jumps back to where it was before the tidy-up (the top of a window or the taskbar).
+14.15 If there are no icons to move, it says "Everything is in its place" and stretches.
+14.16 If the wallpaper is not a room, it asks "Should I use the old shelves?"
+14.17 Before starting, it saves the current arrangement as "Last layout". If it is the first time, it also saves it as "First layout".
+14.18 If the screen resolution changes, or Windows cannot place an icon, it stops and restores the previous arrangement.
+
+15. LAYOUT RECORDS
+15.1  Current layout: shows the current wallpaper and icons in a 1200x800 preview window (close with Esc).
+15.2  Preview shelves: shows how the shelf arrangement will look, within the app.
+15.3  Remember layout: saves the current icon positions as "Remembered layout".
+15.4  Undo last layout: returns to the positions from before the last change.
+15.5  Restore first layout: returns to the positions from before Tobi first touched the desktop.
+15.6  Remembered layout: returns to the positions saved in 15.3.
+15.7  When restoring, it also resets the auto arrange and align-to-grid settings to their previous state.
+15.8  Records depend on screen resolution, DPI and icon size. If any of these changed, it does not restore.
+15.9  Record files: %LOCALAPPDATA%\TobiDesk\first.layout, last.layout, saved.layout
+15.10 These operations do not change the wallpaper. The wallpaper is changed from Windows Personalization settings.
+15.11 When an operation finishes, a 2.5 s notification appears in the tray.
+
+16. PANEL LAYOUT
+16.1  Title: "tobi - Desktop buddy", with a Tobi image holding up a paw on the right.
+16.2  Top row: [Fit room and shelve icons] [Let Tobi tidy up]. During tidy-up: [Stop cleaning] [Skip animation].
+16.3  Status line (updates every 0.12 s).
+16.4  Desktop layout: [Put This PC on the desktop] / [Current layout] [Preview shelves] [Remember layout] / [Undo last layout] [Restore first layout] [Remembered layout]
+16.5  Spend time with Tobi: [Pet] [Give paw] [Stretch] [Groom] / [Roll over] [Pounce] [Go for a walk] [Sleep]
+16.6  Preferences: [Roam freely] [Leave paw prints] [Keep me company while typing] / [Hide Tobi] [Call to this screen] Size [−] 150 px [+] / [Sounds on] [Choose purr sound] [Meow]
+16.7  Bottom row: [Hide panel] [Change pose] [Quit Tobi]
+16.8  The panel is 614x665, in cream and sage green.
+
+17. DEVELOPER
+17.1  Technology: C#, Windows Forms, .NET Framework 4.8. Images, sounds and wallpaper are embedded in the exe.
+17.2  Build: open tobi.csproj in Visual Studio (Release, Any CPU), or use Kaynak\build.ps1.
+17.3  tobi.exe --test: runs a self-test (keyboard, walking, paw prints, sleep, rolling over). Exit code 0 if it passes.
+17.4  tobi.exe --preview file.png and --story file.png: save a combined picture of the poses. --panel file.png: saves a picture of the panel.

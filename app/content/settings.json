@@ -1,0 +1,134 @@
+{
+  "_about": [
+    "Tobi's default settings.",
+    "Durations are in milliseconds. Distances are either pixels or multiples of the size (e.g. 0.8 = 0.8 times the size).",
+    "A number that can vary is a range: [min, max], {\"min\": .., \"max\": ..} or a plain number (fixed). It is rolled with a bell curve: mostly in the middle, rarely at the edges.",
+    "Weights are relative: 35 and 25 mean 35 : 25. A choice made recently gets a smaller weight for a while (see boredom).",
+    "Geometry (sizes, hit regions, frame timings in tobi.json) stays fixed."
+  ],
+  "size": 150,
+  "sizeOptions": [100, 125, 150, 190, 235],
+  "start": { "fromLeftPx": 28, "fromBottomPx": 3 },
+
+  "boredom": { "memoryMs": [60000, 120000], "factor": 0.35 },
+  "frameJitter": [0.85, 1.15],
+
+  "blink": { "intervalMs": [2600, 6900], "durationMs": [150, 210] },
+
+  "idle": {
+    "firstMs": [5600, 7600],
+    "intervalMs": [10500, 19500],
+    "restChangeIntervalMs": [9500, 18500],
+    "weights": { "changePose": 33, "groom": 33, "stretch": 17, "roll": 17 },
+    "afterTypingMs": [2100, 2900],
+    "afterSwatMs": [1300, 1700],
+    "afterPetMs": [1300, 1700]
+  },
+
+  "rest": {
+    "transitionMs": [175, 215],
+    "settleMs": [260, 340],
+    "fidgetCycleMs": [5700, 6900],
+    "fidgetStartMs": [4600, 5600],
+    "fidgetLengthMs": [700, 1050],
+    "firstBlinkMs": [2500, 4400],
+    "poseWeights": { "0": 25, "1": 25, "2": 25, "3": 25 }
+  },
+
+  "walk": {
+    "intervalMs": [18000, 34000],
+    "edgeMargin": 0.8,
+    "ramp": 0.23,
+    "speedMultiplier": [0.88, 1.12],
+    "gaitWeights": { "walk": 34, "sniff": 33, "trot": 33 },
+    "pause": { "chance": 0.3, "atRoute": [0.3, 0.7], "durationMs": [1000, 3000], "turnBackChance": 0.12 },
+    "rigStyle": {
+      "tailLift": [-0.12, 0.12],
+      "tailSwing": [0.85, 1.15],
+      "headTilt": [-0.05, 0.05],
+      "strideScale": [0.94, 1.06]
+    },
+    "gaits": {
+      "walk":  { "speed": [0.66, 0.74], "length": [3.1, 4.1], "printMs": [300, 380] },
+      "sniff": { "speed": [0.45, 0.53], "length": [1.9, 2.5], "printMs": [370, 470] },
+      "trot":  { "speed": [1.70, 2.06], "length": [3.8, 5.1], "printMs": [150, 190] }
+    }
+  },
+
+  "pawPrints": { "lifeMs": 1650, "fadeMs": 500, "opacity": 150, "minSize": 11 },
+
+  "sleep": { "idleMs": [78000, 92000] },
+
+  "mouseSwat": {
+    "horizontal": 0.93,
+    "verticalCenter": 0.56,
+    "vertical": 0.55,
+    "durationMs": 530,
+    "intervalMs": [1250, 1550],
+    "afterPetMs": [850, 1050],
+    "weights": { "swat": 45, "watch": 30, "ignore": 25 },
+    "watchMs": [800, 2000],
+    "redecideMs": [3000, 6000]
+  },
+
+  "petting": { "heartMs": 950, "eyesClosedMs": [520, 680] },
+
+  "sounds": {
+    "meowCooldownMs": [1300, 1700],
+    "purrCooldownMs": [2700, 3300],
+    "trillChance": 0.3333,
+    "customVolume": 0.62,
+    "customMaxMs": 5600,
+    "pitch": [0.94, 1.06],
+    "volumeDb": [-2.5, 0]
+  },
+
+  "typing": {
+    "durationMs": [750, 950],
+    "tapPhaseMs": [280, 360],
+    "tapFrameMs": 105,
+    "afterPetMs": [950, 1150],
+    "pauseMs": [3000, 6000],
+    "weights": { "accompany": 70, "watch": 20, "ignore": 10 }
+  },
+
+  "perch": {
+    "focusDelayMs": [1500, 2600],
+    "minHeightPx": 64,
+    "minWidth": 2.0,
+    "topMargin": 1.12,
+    "followGapMinPx": 24,
+    "followGap": 0.20,
+    "flightBaseMs": [240, 300],
+    "flightMsPerPx": [0.50, 0.60],
+    "flightMinMs": 320,
+    "flightMaxMs": 1650,
+    "flightStepCapMs": 32,
+    "minFlightPx": 2,
+    "arcSize": [0.58, 0.70],
+    "arcDistance": [0.21, 0.27],
+    "frameAt": [0.14, 0.43, 0.82],
+    "afterLandingMs": [5000, 7000],
+    "dropSnapMinPx": 30,
+    "dropSnap": 0.3333,
+    "groundGapPx": 3
+  },
+
+  "windowDecisions": {
+    "noticeMs": [300, 1200],
+    "weights": { "jump": 35, "walkUnder": 25, "lookStay": 25, "ignore": 15 },
+    "wiggleMs": [400, 1500],
+    "wiggleStepMs": 110,
+    "jigglePx": 2,
+    "backOutChance": 0.05,
+    "lookStayMs": [1500, 3500],
+    "reconsiderMs": [20000, 40000],
+    "afterWalkWeights": { "jump": 55, "stay": 45 }
+  },
+
+  "stepAside": { "clicks": 2, "windowMs": 4000, "horizontal": 0.6, "vertical": 1.2, "distance": [1.2, 2.0] },
+
+  "quiet": { "checkMs": 1000, "doNotDisturbMs": 3600000 },
+
+  "panel": { "refreshMs": 120, "restNameMs": 4200, "messageMs": 8000, "signalCheckMs": 500, "portraitSize": 120 }
+}

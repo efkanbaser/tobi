@@ -1,0 +1,145 @@
+﻿TOBI VISION AND ROADMAP
+=======================
+Last updated: 16 December 2026
+
+HOW TO USE
+- Each session works on a single phase. Saying "Start Phase 0" is enough.
+- At the start of a session I read the PROGRESS (F) section of this file and the items of that phase, and only open the files I need. This way no tokens are wasted.
+- When a phase is done, the code is committed, Features.txt is updated, and the F section records what was done and the next step.
+- If you want to change the order or the content, edit this file.
+
+
+A. CORE IDEA
+A.1  Tobi does not behave like a list of rules but like a cat that makes decisions: what it will do is unpredictable, but its personality stays consistent.
+A.2  In every event several options are weighed and the dice are rolled. Example: when a window becomes active, Tobi first looks (0.3-1.2 s), then jumps with 35% (first wiggles its hips for 0.4-1.5 s, and 5% backs out at the last moment), 25% walks under the window, 25% looks and stays put, 15% doesn't care.
+A.3  Percentages are not fixed; they shift with mood: a tired Tobi drops jumping to 10%, a curious one rises to 60%, and the chance goes up for a window it likes.
+A.4  Inner world: energy, curiosity, play drive, need for attention, hunger, thirst. On top of it sits a fixed personality (lazy-energetic, shy-brave, independent-clingy) and a "mood of the day" rolled every morning.
+A.5  No number is a single value; all are ranges (mostly in the middle, rarely at the edges). It temporarily gets bored of things it has done recently, so the same thing does not come up back to back.
+A.6  Rare moments create surprises: zoomies, startling at empty space, deliberately jumping off the window edge, chasing its tail, paws twitching in sleep.
+A.7  Respect for the work computer: silent during full screen and presentations, steps away from where you want to click, and a "do not disturb" duration can be chosen.
+
+
+B. INFRASTRUCTURE PRINCIPLES
+B.1  The same Tobi on every OS: Windows and macOS (Linux later).
+B.2  Nothing is tied to this computer. Positions are stored as screen percentages, not pixels; when resolution, DPI and screen count change, Tobi adapts.
+B.3  Personal things like app names, shelf groups and room coordinates live in content files, not in code.
+B.4  Content is separate from code: the content folder holds tobi (images and animation definitions), sounds, items, rooms and settings.json. Adding a new item or sound requires no code.
+B.5  Platform layer: everything OS-specific sits behind a single interface. Active window and its position, keyboard activity (only "key pressed"), system idle time, full-screen detection, and optionally desktop icons and wallpaper.
+B.6  If a feature is missing on a system, Tobi keeps working without it.
+B.7  Modules can be turned on and off separately: Roaming, Windows, Keyboard, Mouse, Sounds, Items, Desktop and Shelves, Room.
+B.8  Technology: Godot 4.8 (.NET, C#).
+     Why: transparent, always-on-top windows that pass clicks through to the app below are ready on Windows and macOS. Animation, sound (including random pitch and volume) and smooth transition tools are ready. One project produces both a Windows .exe and a macOS .app.
+     Thanks to C#, existing code logic can be carried over, and Windows API and macOS system calls can be used without separate compilation on the Mac.
+     Fallback plan: if Godot's transparent windows cause problems in the Phase 0 test, switch to .NET + Avalonia.
+B.9  Tobi and each item have their own small transparent window. Clicks are caught only on the visible part; the rest passes through to the app below.
+B.10 macOS: invisible in the Dock, with an icon in the menu bar. macOS may ask for permission to read other windows' positions and keyboard activity; this is tested in Phases 0 and 1.
+B.11 macOS distribution: the Mac trial happens at the very end (Phase 9) on a friend's Mac. On your own Mac, right-click > Open on first launch is enough. Distributing to others requires a paid Apple developer account and Apple approval (notarization).
+B.12 Settings and records: on Windows %APPDATA%\Tobi, on macOS ~/Library/Application Support/Tobi.
+B.13 Repo layout: app (new Godot project), legacy-windows (current .NET Framework version), Features.txt, Vision.txt, README.md.
+B.14 The legacy Windows version stays working in the legacy-windows folder until the new version reaches the same features.
+B.15 Language: code, content keys and docs are in English. The interface is English by default with a Turkish translation, chosen from the system language; texts live in app/content/strings.json, so more languages can be added without code.
+
+
+C. ITEMS (food, water, bed...)
+C.1  Items are Tobi's own objects. They are not desktop icons and do not touch the desktop layout.
+C.2  "Place items" mode in the panel: you drag items and put them wherever you want (above the taskbar, anywhere on the screen, on a second screen). Position is stored as a screen percentage.
+C.3  First items: food bowl, water bowl, bed. Later: cardboard box, toy ball or mouse, scratching board.
+C.4  Each item is a folder: image(s) and item.json (type, size, the spot where Tobi stands, states such as full or empty).
+C.5  Tobi uses items as needed: goes to the food when hungry, drinks water when thirsty, sleeps in its bed when tired, climbs into the box when curious.
+C.6  Food and water decrease over time and fill when clicked. If Upkeep is off, they refill by themselves; nothing is mandatory.
+C.7  If an item is missing, the related need balances itself out. No feature depends on an item.
+
+
+D. PHASES (each phase is roughly one session)
+
+Phase 0 - New foundation
+  To do: Godot project; transparent Tobi window that passes clicks through; dragging; tray and menu bar icon (Open panel, Quit); sitting and blinking with the existing images; content folder and settings.json structure; empty Windows and macOS platform layers; Windows and macOS export settings; moving the old version into the legacy-windows folder.
+  Done when: it opens on Windows, Tobi sits and blinks, and clicks around it pass through to the window below. The macOS export setting is ready (testing in Phase 9).
+  From you: install Godot 4.8 .NET and the .NET 10 SDK (steps in README.md), try it on Windows and tell me the result.
+
+Phase 1a - Moving the actions over
+  To do: walking skeleton and 3 gaits, paw prints, 5 activities, 4 sitting poses, petting and hearts, sounds, size options.
+  Done when: sections 3-8 of Features.txt work in the new version.
+
+Phase 1b - Interaction and panel
+  To do: new panel, preferences, hide and show, sleep, keyboard company (Windows and macOS), jumping to windows (Windows and macOS), multiple screens, silence during full screen and presentations, "1 hour do not disturb".
+  Done when: sections 1-12 of Features.txt work in the new version.
+
+Phase 2 - Dice and decisions
+  To do: a single dice helper (ranges, bell curve, weighted choice, boredom memory, wait times); moving all numbers in settings.json over as ranges; decisions and hesitation for windows, mouse and keyboard; stopping, turning back and changing its mind while walking; small differences in tail height, head angle and step length on every walk; ±15% variation in frame times; tone and volume variety in sounds; moving aside when you click where it is.
+  Done when: the same situation gives a different but believable result every time. Features.txt has been converted to ranges.
+
+Phase 2b - Tobi's voice
+  Goal: analyze the existing sounds and turn them into a clean, balanced "Tobi voice" library that sounds like it comes from a single cat.
+  Current state (measured 16.12.2026): 8 sounds, all 24000 Hz mono 16-bit, lengths 0.52-1.73 s. Loudness ranges from -26.5 to -16.7 LUFS, a 9.9 dB spread; peak levels are between -8.6 and -5.1 dBTP. Some have silence at the start (0.1-0.2 s) or the end (0.05-0.17 s); the noise floor varies between -24 and -9 dB.
+  To do:
+  - Analysis: each sound's length, loudness (LUFS), peak level, noise floor, leading and trailing silence, pitch (fundamental frequency) curve; which sounds come from the same source.
+  - Cleanup: trim leading and trailing silence, remove noise and clicks, smooth fade-in and fade-out, bring everything to the same loudness and the same format (48 kHz).
+  - Tobi's voice: define a shared pitch range and timbre; nudge pitches slightly and bring the sounds closer together with an equalizer, so they all sound like the same cat.
+  - Labels: the meaning of each sound (greeting, request, curiosity, complaint, happiness) is written to sounds.json; behaviors pick a sound by its meaning (chirp when a window appears, trill on greeting, request meow when hungry).
+  - Variety: 3-5 slightly different versions of each sound (pitch ±3-6%, length, level); small random tone and level differences during playback as well.
+  - Purr: prepared as a seamless loop; it grows stronger while petting continues and fades slowly when it ends.
+  - Original files are kept in content/sounds/raw; every edit can be undone.
+  - If real Tobi recordings arrive (E.5), they go through the same process and join the library.
+  - Limit: a completely new cat sound cannot be generated from scratch; new sound types need recordings (E.5).
+  Tools: ffmpeg and Python (both available in this environment). The listening test happens in QA and with you.
+  Done when: all sounds are at the same level, clean, labeled and varied; in a listening test they sound like "the same cat".
+
+Phase 3 - Brain
+  To do: needs and mood; says "enough" when petted too much; personality settings (in the panel); mood of the day; daily rhythm (lively in the morning and late afternoon, sleepy in the afternoon); greets you after a break longer than 10 minutes; "Why did it do that?" developer screen.
+
+Phase 4 - Items
+  To do: all of section C. The first version uses the existing bending poses for food and water, and the existing sleep pose in the bed.
+  From you: food bowl, water bowl and bed images (E.4). If you don't have them, I'll put in temporary simple drawings.
+
+Phase 5 - New poses
+  To do: standing up, sitting and turning transitions; stretching; sleep poses; head tracking; hunting crouch and hip wiggle; eating; drinking water; curling up in bed; ear and tail twitches.
+  From you: image sheets (E.3). Sheets can be added piece by piece as they arrive.
+
+Phase 6 - Liveliness and rare moments
+  To do: breathing; crouching before a jump and a slight squash on landing; slow blinking; zoomies; deliberately jumping off a window edge; startling at empty space; twitching in sleep; chasing its tail, missing and clinging on, and rubbing against the cursor once the drawings arrive.
+
+Phase 7 - Desktop and room
+  To do: moving the shelves and "Let Tobi tidy up" to the new system (Windows first); room package format (room.json: wallpaper, shelves, desk, chair, walkable surfaces); walking on shelves, sleeping on a chair; adjustable mischief (pushing an icon off a shelf with a paw, undo with one click, never touching files). Finder icons on macOS are evaluated separately.
+
+Phase 8 - Bond and memory
+  To do: bond level based on affection and time spent together; behaviors that unlock as the bond grows (slow blinking, following the cursor); gifts (bringing an icon near the cursor, then taking it back); laser mode.
+
+Phase 9 - Packaging
+  To do: installer or zip for Windows; .app and .dmg for macOS; testing and fixes on a friend's Mac; automatic start when the computer turns on; release notes.
+
+
+E. IMAGES, SOUNDS AND VIDEOS NEEDED
+E.1  Nothing is needed for Phases 0-3. The 6 existing image sheets and 8 sounds are enough.
+E.2  New image sheet standard: 1536x1024 PNG, 4 columns x 4 rows, each frame 384x256. Side view, Tobi facing right, paws on the same horizontal line in every frame. Background transparent or flat white. Same style, colors and lighting as the existing Tobi.
+E.3  Sheets needed for Phase 5:
+     - Standing up and sitting down (sitting to standing, standing to sitting): 8 frames
+     - Turning from right to left: 6 frames
+     - Stretching: 6 frames
+     - Sleep poses (curled up, belly open, loaf nap): 2-4 frames each
+     - Head tracking: Tobi sitting upright, head turned to 5 directions: 5 frames
+     - Hunting (crouch, hip wiggle, ready to pounce): 8 frames
+     - Eating and drinking (head in the bowl): 4 frames each
+     - Getting into bed and curling up: 6 frames
+     - Ear twitch and tail tip curl while sitting: 2-4 frames
+     - Optional: chasing tail 8 frames, climbing and clinging to a window 6 frames, rubbing against the cursor 6 frames
+E.4  Item images for Phase 4: food bowl (full and empty), water bowl (full and empty), bed. Optional: box, toy. Transparent PNG, slightly top-down view, realistic size next to Tobi.
+E.5  Sounds (optional): food crunching, drinking water, stretching, a chatter "ekekek" at a bird, sleep breathing, landing thud. Best of all are real Tobi recordings: made with a phone, in a quiet room, 1-3 s each, as WAV, MP3 or M4A. The existing 8 sounds will be analyzed and cleaned in Phase 2b and turned into Tobi's voice.
+E.6  Video (optional): 5-20 s side-view clips of the real Tobi (walking, stretching, yawning, eating). I measure movement timing from the frames, so the animation timings resemble the real Tobi.
+E.7  What I can do: cut sheets, align them, clean white backgrounds, adjust frame timing, make temporary simple item drawings. I cannot generate new images in Tobi's style. For each sheet I will write the measurements and a ready brief to give to an image generation tool.
+
+
+F. PROGRESS
+- 16.12.2026: Repo pushed to GitHub (efkanbaser/tobi, SHA-256). The project lives in the C:\Users\efkan\source\repos\tobi folder. Features.txt (features of the current Windows version) and Vision.txt were written.
+- 16.12.2026: Phase 0 code written (app folder). The old version moved to the legacy-windows folder. New version: transparent window, sitting and blinking, dragging, position remembered as a screen ratio, tray menu (hide/show, reset position, quit), Windows and macOS platform layer skeleton, export settings. It could not be built in this environment; first build and test on Windows.
+- 16.12.2026: Phase 0 built and ran on Windows (Godot 4.8 Stable .NET, .NET 10.0.401, 0 errors, 0 warnings). Automatic tests and position persistence passed. Visual quality and real mouse dragging and the tray menu await a manual check. From now on, development is handled by Claude and building and testing by the other AI (QA) on the user's computer.
+- 16.12.2026: Phase 1a code written: walking skeleton (3 gaits, 96 poses, drawn live on the GPU), paw prints (a separate transparent strip window), 5 activities, 4 sitting poses, paw to mouse, petting and hearts, self-sleep after 85 s, meow and purr sounds, 5 sizes. Since the panel arrives in Phase 1b, everything can for now be tried from the tray menu. All numbers are in app/content/settings.json; poses and activities are in app/content/tobi/tobi.json. Build and testing happen in QA.
+- 16.12.2026: Phase 2b (Tobi's voice: analysis, cleaning and editing of the existing sounds into a single cat voice) added to the plan.
+- 16.12.2026: Phase 1a passed QA on Windows: 0 errors, 0 warnings; all 18 checks passed (poses, 5 activities, 3 gaits at 540/330/667 px, paw prints, petting and heart, mouse swat, idle behavior after 6.61 s, sleep at 85 s, 5 sizes, saved preferences, dragging, hide/show). CPU about 0.2% idle and 1.4-2.1% while walking; longest frame on the first walk 33 ms. Project language switched to English (code, content keys, docs); interface English with Turkish translation. QA note: a meow right after petting could be swallowed by the shared sound cooldown; fixed in the English conversion.
+- 16.12.2026: English conversion passed QA (clean build, all regression checks, sound fix 8/8, English and Turkish menus, prefs). Phase 1b code written: control panel, single instance, manual sleep, typing companion with keyboard, window perching and flights, call to this screen, quiet time and do not disturb, custom purr sound. macOS platform functions follow in Phase 9.
+- 16.12.2026: Phase 1b QA round 1: build blocker (Environment ambiguity) and 4 behavior bugs fixed: English typing label clipped, click on sleeping Tobi now wakes him with a stretch and a meow, a failed custom purr now really falls back to the built-in purr, rest name now wins over temporary messages for its 4.2 s. Keyboard watching during automatic sleep is kept on purpose (Features 9.2: a key press wakes him).
+- 16.12.2026: Phase 1b passed the focused QA retest (one more fix: clearing a custom purr resets the purr cooldown). Build 0.1.0 exported for daily use (Windows, bundled .NET runtime; keep tobi.exe and data_Tobi_windows_x86_64 together).
+- Rule from now on: every phase that passes QA ends with a numbered build (Phase 2 = 0.2.0, Phase 2b = 0.2.5, Phase 3 = 0.3.0, ...).
+- 16.12.2026: Phase 2 code written: ranges in settings.json, dice with bell curve, weighted choices and boredom, decisions and hesitation for windows, mouse and keyboard, walk pauses and turning back, subtle rig variety per walk, frame-time jitter, sound pitch and volume variety, stepping aside from clicks. Version 0.2.0.
+- 17.12.2026: Phase 2 QA fixes: turning roaming off cancels a window decision (BUG-07); activity hops follow the jittered frames piecewise (BUG-08); the range reader rejects malformed, reversed and non-finite ranges (BUG-09). Focused retest passed.
+- Next: export build 0.2.0, then rewrite Features.txt in range language, then Phase 2b (Tobi's voice).

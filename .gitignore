@@ -18,3 +18,7 @@
 /wpResized.jpg
 Thumbs.db
 Desktop.ini
+
+# Godot
+.godot/
+/build/

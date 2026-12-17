@@ -1,0 +1,41 @@
+; Godot project settings. Tobi - desktop cat.
+; The window is transparent, borderless and always on top. Clicks are captured only on Tobi.
+
+config_version=5
+
+[application]
+
+config/name="Tobi"
+config/description="Desktop cat"
+config/version="0.2.0"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
+config/icon="res://icon.png"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Tobi"
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec=15000
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0, 0, 0, 0)
+
+[display]
+
+window/size/viewport_width=304
+window/size/viewport_height=222
+window/size/resizable=false
+window/size/borderless=true
+window/size/always_on_top=true
+window/size/transparent=true
+window/per_pixel_transparency/allowed=true
+window/subwindows/embed_subwindows=false
+window/energy_saving/keep_screen_on=false
+
+[dotnet]
+
+project/assembly_name="Tobi"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+viewport/transparent_background=true

@@ -1,0 +1,311 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+using Godot;
+
+namespace Tobi;
+
+public sealed class WindowsPlatform : IPlatform
+{
+    const int GwlStyle = -16, GwlExStyle = -20;
+    const long WsExToolWindow = 0x80, WsExAppWindow = 0x40000, WsExNoActivate = 0x08000000;
+    const int SwHide = 0, SwShowNoActivate = 4, VkLButton = 0x01;
+    const int DwmaCloaked = 14, DwmaExtendedFrameBounds = 9;
+    const uint WmInput = 0x00FF;
+    const uint RidevRemove = 0x1, RidevInputSink = 0x100;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct RECT { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct POINT { public int X, Y; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WNDCLASSEXW
+    {
+        public uint cbSize;
+        public uint style;
+        public IntPtr lpfnWndProc;
+        public int cbClsExtra;
+        public int cbWndExtra;
+        public IntPtr hInstance;
+        public IntPtr hIcon;
+        public IntPtr hCursor;
+        public IntPtr hbrBackground;
+        [MarshalAs(UnmanagedType.LPWStr)] public string lpszMenuName;
+        [MarshalAs(UnmanagedType.LPWStr)] public string lpszClassName;
+        public IntPtr hIconSm;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct RAWINPUTDEVICE
+    {
+        public ushort usUsagePage;
+        public ushort usUsage;
+        public uint dwFlags;
+        public IntPtr hwndTarget;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    delegate IntPtr WndProcDelegate(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
+
+    [DllImport("user32.dll")]
+    static extern bool ShowWindow(IntPtr window, int command);
+
+    [DllImport("user32.dll")]
+    static extern short GetAsyncKeyState(int key);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [DllImport("user32.dll")]
+    static extern bool IsWindowVisible(IntPtr window);
+
+    [DllImport("user32.dll")]
+    static extern bool IsIconic(IntPtr window);
+
+    [DllImport("user32.dll")]
+    static extern bool IsZoomed(IntPtr window);
+
+    [DllImport("user32.dll")]
+    static extern bool GetWindowRect(IntPtr window, out RECT rect);
+
+    [DllImport("user32.dll")]
+    static extern bool GetCursorPos(out POINT point);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern int GetClassNameW(IntPtr window, StringBuilder text, int maxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern ushort RegisterClassExW(ref WNDCLASSEXW windowClass);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr CreateWindowExW(int exStyle, string className, string windowName, int style,
+        int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr DefWindowProcW(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, uint size);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr GetModuleHandleW(string moduleName);
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out RECT value, int size);
+
+    [DllImport("dwmapi.dll")]
+    static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+
+    [DllImport("shell32.dll")]
+    static extern int SHQueryUserNotificationState(out int state);
+
+    // Static and GC-rooted: native code keeps calling this for the lifetime of the process.
+    static readonly WndProcDelegate KeyWatchProc = KeyWatchWndProc;
+    static WindowsPlatform watcher;
+
+    IntPtr keyWindow;
+    bool classRegistered;
+    bool warned;
+
+    public string Name => "Windows";
+
+    public event Action KeyActivity;
+
+    public void PrepareWindow(Window window)
+    {
+        try
+        {
+            long handle = DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId());
+            var h = new IntPtr(handle);
+            if (h == IntPtr.Zero) return;
+            long style = GetWindowLongPtr(h, GwlExStyle).ToInt64();
+            long updated = (style | WsExToolWindow | WsExNoActivate) & ~WsExAppWindow;
+            if (updated == style) return;
+            // The taskbar button only disappears once the window is hidden and shown again.
+            ShowWindow(h, SwHide);
+            SetWindowLongPtr(h, GwlExStyle, new IntPtr(updated));
+            ShowWindow(h, SwShowNoActivate);
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning("Could not hide the window from the taskbar: " + error.Message);
+        }
+    }
+
+    public bool? IsLeftButtonDown() => (GetAsyncKeyState(VkLButton) & 0x8000) != 0;
+
+    public void Poll() { }
+
+    public OsWindow? ForegroundWindow()
+    {
+        try
+        {
+            IntPtr h = GetForegroundWindow();
+            if (h == IntPtr.Zero) return null;
+            GetWindowThreadProcessId(h, out uint pid);
+            return new OsWindow(h.ToInt64(), pid == (uint)System.Environment.ProcessId);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public Rect2I? PerchFrame(long id)
+    {
+        try
+        {
+            var h = new IntPtr(id);
+            if (h == IntPtr.Zero) return null;
+            if (!IsWindowVisible(h) || IsIconic(h) || IsZoomed(h)) return null;
+
+            long style = GetWindowLongPtr(h, GwlStyle).ToInt64();
+            if ((style & 0xC00000) != 0xC00000 && (style & 0x40000) == 0) return null;
+            long exStyle = GetWindowLongPtr(h, GwlExStyle).ToInt64();
+            if ((exStyle & WsExToolWindow) != 0) return null;
+
+            if (DwmGetWindowAttribute(h, DwmaCloaked, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return null;
+
+            var name = new StringBuilder(256);
+            if (GetClassNameW(h, name, name.Capacity) > 0)
+            {
+                string cls = name.ToString();
+                if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd")
+                    return null;
+            }
+
+            RECT r;
+            if (DwmGetWindowAttribute(h, DwmaExtendedFrameBounds, out r, Marshal.SizeOf<RECT>()) != 0)
+            {
+                if (!GetWindowRect(h, out r)) return null;
+            }
+
+            if (!GetCursorPos(out POINT cursor)) return null;
+            Vector2I mouse = DisplayServer.MouseGetPosition();
+            int offsetX = cursor.X - mouse.X;
+            int offsetY = cursor.Y - mouse.Y;
+            int left = r.Left - offsetX;
+            int top = r.Top - offsetY;
+            return new Rect2I(left, top, r.Right - r.Left, r.Bottom - r.Top);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public bool WatchKeyboard(bool on)
+    {
+        try
+        {
+            if (on)
+            {
+                if (!EnsureKeyWindow()) return false;
+                var device = new RAWINPUTDEVICE
+                {
+                    usUsagePage = 1,
+                    usUsage = 6,
+                    dwFlags = RidevInputSink,
+                    hwndTarget = keyWindow,
+                };
+                return RegisterRawInputDevices(new[] { device }, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+            }
+            else
+            {
+                var device = new RAWINPUTDEVICE
+                {
+                    usUsagePage = 1,
+                    usUsage = 6,
+                    dwFlags = RidevRemove,
+                    hwndTarget = IntPtr.Zero,
+                };
+                RegisterRawInputDevices(new[] { device }, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+                return false;
+            }
+        }
+        catch (Exception error)
+        {
+            WarnOnce("Could not watch keyboard activity: " + error.Message);
+            return false;
+        }
+    }
+
+    bool EnsureKeyWindow()
+    {
+        if (keyWindow != IntPtr.Zero) return true;
+        IntPtr instance = GetModuleHandleW(null);
+        if (!classRegistered)
+        {
+            var windowClass = new WNDCLASSEXW
+            {
+                cbSize = (uint)Marshal.SizeOf<WNDCLASSEXW>(),
+                lpfnWndProc = Marshal.GetFunctionPointerForDelegate(KeyWatchProc),
+                hInstance = instance,
+                lpszClassName = "TobiKeyWatch",
+            };
+            ushort atom = RegisterClassExW(ref windowClass);
+            // Error 1410 means the class already exists, which is fine.
+            if (atom == 0 && Marshal.GetLastWin32Error() != 1410)
+            {
+                WarnOnce("Could not register the keyboard watch window class.");
+                return false;
+            }
+            classRegistered = true;
+        }
+        watcher = this;
+        keyWindow = CreateWindowExW(0, "TobiKeyWatch", "", 0, 0, 0, 0, 0, new IntPtr(-3), IntPtr.Zero, instance, IntPtr.Zero);
+        if (keyWindow == IntPtr.Zero)
+        {
+            WarnOnce("Could not create the keyboard watch window.");
+            return false;
+        }
+        return true;
+    }
+
+    static IntPtr KeyWatchWndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
+    {
+        if (msg == WmInput)
+        {
+            try
+            {
+                // Notification only: the key data is never fetched.
+                watcher?.KeyActivity?.Invoke();
+            }
+            catch (Exception)
+            {
+            }
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
+    void WarnOnce(string text)
+    {
+        if (warned) return;
+        warned = true;
+        GD.PushWarning(text);
+    }
+
+    public bool IsQuietTime()
+    {
+        try
+        {
+            if (SHQueryUserNotificationState(out int state) != 0) return false;
+            return state == 1 || state == 2 || state == 3 || state == 4 || state == 7;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+}
