@@ -15,13 +15,19 @@ public partial class Main
     {
         public string Pose;
         public int Step, HeartFrame, HopY;
+        /// <summary>Extra scale of the sprite around the feet (0 = none; -0.07 = 7% flatter), and a sideways shake in pixels.</summary>
+        public float SX, SY;
+        public int ShakeX;
+        /// <summary>Breathing is applied (the hit region keeps room for it).</summary>
+        public bool Breathing;
         public bool Mirrored, UseRig;
         public Gait Gait;
         public RigStyle Style;
     }
 
     /// <summary>Why he is walking: free roaming, walking under a window he noticed, or stepping aside from clicks.</summary>
-    enum WalkKind { Free, Under, Aside }
+    // Zoom: a leg of the zoomies. Edge: walking to the end of a window's top edge to jump off (Main.Liveliness.cs).
+    enum WalkKind { Free, Under, Aside, Zoom, Edge }
 
     // Times are in milliseconds (since the engine started).
     long typedAt = -5000, swattedAt = -5000, pettedAt = -5000;
@@ -67,6 +73,7 @@ public partial class Main
         restBoredom = new Boredom(settings.Boredom);
         idleBoredom = new Boredom(settings.Boredom);
         windowBoredom = new Boredom(settings.Boredom);
+        rareBoredom = new Boredom(settings.Boredom);
         mouseBoredom = new Boredom(settings.Boredom);
         keyBoredom = new Boredom(settings.Boredom);
         lastInteraction = t;
@@ -79,6 +86,8 @@ public partial class Main
         nextIdle = t + Dice.RollMs(settings.Idle.FirstMs);
         ScheduleBlink(t, settings.Blink.IntervalMs);
         lastMouse = DisplayServer.MouseGetPosition();
+        StartLiveliness(t);
+        StartPoses(t);
         PlanWalk();
     }
 
@@ -120,7 +129,7 @@ public partial class Main
     bool IsSleeping(long t)
     {
         if (snooze) return true;
-        if (pressed || walking || activity != null) return false;
+        if (pressed || walking || activity != null || seqKind != SeqKind.None) return false;
         if (autoSleepEpoch == lastInteraction) return true;
         if (t - lastInteraction > SleepAfter)
         {
@@ -134,6 +143,11 @@ public partial class Main
 
     void BehaviorStep(long t)
     {
+        if (crouching)
+        {
+            StepCrouch(t);
+            return;
+        }
         CheckWindow(t);
         if (Airborne)
         {
@@ -157,6 +171,7 @@ public partial class Main
         {
             lastInteraction = t;
             StopWalk();
+            StopSeqForInput();
             PlanWalk();
         }
 
@@ -174,6 +189,7 @@ public partial class Main
         if (t > nextBlink + blinkLength) ScheduleBlink(t, settings.Blink.IntervalMs);
         bool sleeping = IsSleeping(t);
         NoteSleep(sleeping, t);
+        StepMoments(t, sleeping, mouse);
 
         // When idle, at random: change the rest pose or do an activity.
         var r = settings.Idle;
@@ -191,7 +207,8 @@ public partial class Main
         var swat = settings.MouseSwat;
         var g = new Appearance { Pose = "sit" };
         if (pressed && !calmPress) g.Pose = "sit";
-        else if (sleeping) g.Pose = "sleep";
+        else if (sleeping) SleepLook(ref g);
+        else if (seqKind != SeqKind.None && PlaySeq(t, ref g)) { }
         else if (walking)
         {
             g.Mirrored = facing < 0;
@@ -207,11 +224,12 @@ public partial class Main
                 g.Step = Rig.PoseAt(distance, catSize, gait, walkStyle.StrideScale);
             }
         }
+        else if (MomentLook(t, ref g)) { }
         else if (PlayActivity(t, ref g)) { }
         else if (decPhase == DecWiggle)
         {
-            g.Pose = "bend";
-            g.Step = (int)((t - wiggleStart) / Math.Max(30, settings.WindowDecisions.WiggleStepMs) % 2);
+            g.Pose = "hunt";
+            g.Step = 4 + (int)((t - wiggleStart) / Math.Max(30, settings.WindowDecisions.WiggleStepMs) % 4);
             g.Mirrored = facing < 0;
         }
         else if (decPhase == DecNotice || decPhase == DecLook || t < watchUntil) ShowRest(t, ref g);
@@ -229,6 +247,7 @@ public partial class Main
         }
         else ShowRest(t, ref g);
 
+        ApplyLiveliness(t, sleeping, ref g);
         g.HeartFrame = t - pettedAt < settings.Petting.HeartMs ? (int)((t - pettedAt) / 16.667) : -1;
         Render(g);
 
@@ -242,9 +261,13 @@ public partial class Main
             hopOffsetY = g.HopY;
             MoveWindow();
         }
+        // Scale changes are rounded to a quantum, so the sprite is only redrawn when the change is visible (low CPU).
+        float quantum = (float)Math.Max(0.0005, settings.Liveliness.Breathing.Quantum);
+        int qx = (int)Math.Round(g.SX / quantum), qy = (int)Math.Round(g.SY / quantum);
+        int bucket = qx != 0 || g.ShakeX != 0 || qy < 0 ? 2 : qy > 0 || g.Breathing ? 1 : 0;
         string key = g.UseRig
             ? $"y{(int)g.Gait}:{g.Step}:{g.Mirrored}:{g.HeartFrame}:{g.Style?.Id ?? 0}"
-            : $"{g.Pose}:{g.Step}:{g.Mirrored}:{g.HeartFrame}";
+            : $"{g.Pose}:{g.Step}:{g.Mirrored}:{g.HeartFrame}:{qx}:{qy}:{g.ShakeX}:{bucket}";
         if (key == lastKey) return;
         lastKey = key;
 
@@ -257,8 +280,8 @@ public partial class Main
         else
         {
             var frame = content.GetFrame(g.Pose, g.Step, catSize);
-            view.ShowFrame(frame, g.Mirrored, catSize, g.HeartFrame, g.Pose == "type" ? g.Step : -1);
-            SetHitRegion(frame.HitRegion(g.Mirrored, showHeart, catSize));
+            view.ShowFrame(frame, g.Mirrored, catSize, g.HeartFrame, g.Pose == "type" ? g.Step : -1, 1f + qx * quantum, 1f + qy * quantum, g.ShakeX);
+            SetHitRegion(FrameRegion(frame, g.Mirrored, showHeart, bucket));
         }
     }
 
@@ -266,7 +289,7 @@ public partial class Main
 
     void React(string what)
     {
-        if (quiet || Airborne) return;
+        if (quiet || Airborne || crouching) return;
         if (what == "pet" && !snooze && Now < enoughUntil)
         {
             // He has had enough: no heart, no purr, and his swat or walk away goes on. The click still counts as interaction.
@@ -278,6 +301,7 @@ public partial class Main
         EndDecision(true);
         watchUntil = 0;
         StopWalk();
+        CancelMoments();
         prints.Clear();
         activity = null;
         Wake();
@@ -294,6 +318,7 @@ public partial class Main
                 }
                 brain.Event("pet");
                 pettedAt = t;
+                SchedulePetBlink(t);
                 eyesClosedMs = Dice.RollMs(settings.Petting.EyesClosedMs);
                 sounds.Purr();
                 break;
@@ -305,8 +330,8 @@ public partial class Main
                 }
                 else
                 {
-                    // Waking up: stretch and meow (sometimes a greeting).
-                    StartActivity("stretch", t);
+                    // Waking up: stretch (mostly the big one) and meow (sometimes a greeting).
+                    StartWakeStretch(t);
                     if (!Dice.Chance(settings.Sounds.WakeGreetingChance) || !sounds.Say("greeting", force: true)) sounds.Meow(force: true);
                 }
                 break;
@@ -419,6 +444,7 @@ public partial class Main
     void SetRest(long t, int pose)
     {
         restPose = pose;
+        curiousLook = false;
         restStart = t;
         Rect2I area = WorkArea;
         restMirrored = restPose > 1 && groundX >= area.Position.X + area.Size.X * .5;
@@ -434,15 +460,31 @@ public partial class Main
         firstRest = false;
         SetRest(t, 3);
         restMirrored = facing < 0;
+        curiousLook = Dice.Chance(settings.Poses.Look.CuriousChance);
     }
 
     // 0: upright sit (blinks). 1-3: resting poses (two transition frames, eyes open, eyes closed).
     void ShowRest(long t, ref Appearance g)
     {
-        bool eyesClosed = t > nextBlink || t - pettedAt < eyesClosedMs;
+        bool eyesClosed = t > nextBlink || t - pettedAt < eyesClosedMs || t < slowBlinkUntil;
         if (restPose == 0)
         {
+            // While he follows the cursor or twitches, the body of look.png / twitch.png is shown and he does not blink (no closed-eyes frame).
+            if (lookTracking)
+            {
+                g.Pose = "look";
+                g.Step = lookFrame;
+                return;
+            }
+            if (TwitchLook(t, ref g)) return;
             g.Pose = eyesClosed ? "blink" : "sit";
+            return;
+        }
+        if (restPose == 3 && curiousLook)
+        {
+            g.Pose = "look";
+            g.Step = 7;
+            g.Mirrored = restMirrored;
             return;
         }
         long age = t - restStart;
@@ -477,21 +519,31 @@ public partial class Main
         prints.Clear();
         Rect2I area = WalkArea;
         long t = Now;
+        int previousFacing = facing;
         facing = dir != 0 ? dir : TowardCenter(area);
         if (kind == WalkKind.Aside)
         {
             gait = Gait.Walk;
+        }
+        else if (kind == WalkKind.Zoom)
+        {
+            gait = Gait.Trot;
         }
         else
         {
             lastGait = brain.Decide("gait", settings.Walk.GaitWeights, gaitBoredom, t, lastGait);
             gait = ParseGait(lastGait);
         }
-        brain.Event("walk");
-        if (gait == Gait.Sniff) brain.Event("sniff");
-        else if (gait == Gait.Trot) brain.Event("trot");
+        if (kind != WalkKind.Zoom)
+        {
+            // The zoomies have their own event.
+            brain.Event("walk");
+            if (gait == Gait.Sniff) brain.Event("sniff");
+            else if (gait == Gait.Trot) brain.Event("trot");
+        }
         var gaitCfg = settings.Walk.ForGait(gait);
         walkSpeed = Dice.Roll(gaitCfg.Speed) * Dice.Roll(settings.Walk.SpeedMultiplier);
+        if (kind == WalkKind.Zoom) walkSpeed *= Dice.Roll(settings.Liveliness.Rare.Zoomies.SpeedMultiplier);
         int margin = (int)(catSize * settings.Walk.EdgeMargin);
         double room = facing > 0 ? area.End.X - margin - groundX : groundX - area.Position.X - margin;
         double wanted = length >= 0 ? length : catSize * Dice.Roll(gaitCfg.Length);
@@ -500,7 +552,7 @@ public partial class Main
         underPending = false;
         pauseUntil = 0;
         var pause = settings.Walk.Pause;
-        pauseAt = kind != WalkKind.Aside && routeLength > catSize && brain.Chance("walkPause", pause.Chance)
+        pauseAt = (kind == WalkKind.Free || kind == WalkKind.Under) && routeLength > catSize && brain.Chance("walkPause", pause.Chance)
             ? routeLength * Dice.Uniform(pause.AtRoute)
             : -1;
         walkStyle = RollStyle();
@@ -509,11 +561,13 @@ public partial class Main
         distance = 0;
         walking = true;
         prints.BeginWalk(WorkArea, groundY, catSize);
+        BeginWalkTransition(previousFacing);
     }
 
     void StopWalk()
     {
         if (!walking) return;
+        if (seqKind == SeqKind.WalkStart || seqKind == SeqKind.PauseDown) StopSeq();
         walking = false;
         underPending = false;
         pauseUntil = 0;
@@ -525,13 +579,21 @@ public partial class Main
 
     void WalkStep(long t)
     {
+        if (seqKind == SeqKind.WalkStart)
+        {
+            // Standing up or turning around first: he does not move yet.
+            lastWalkTick = t;
+            return;
+        }
         if (pauseUntil > 0)
         {
-            // Pausing on the way: sitting (and blinking). Afterwards he may change his mind and walk back.
+            // Pausing on the way: sitting (and blinking). Afterwards he may change his mind and walk back; he stands up first.
             lastWalkTick = t;
             if (t < pauseUntil) return;
             pauseUntil = 0;
+            int previousFacing = facing;
             if (walkKind == WalkKind.Free && Dice.Chance(settings.Walk.Pause.TurnBackChance)) TurnBack();
+            BeginWalkTransition(previousFacing);
             return;
         }
 
@@ -549,16 +611,18 @@ public partial class Main
         MoveWindow();
         if (room <= stepDist || distance >= routeLength - .001)
         {
-            bool arrived = underPending;
+            bool arrived = underPending, zoom = walkKind == WalkKind.Zoom, edge = walkKind == WalkKind.Edge;
             StopWalk();
-            if (arrived) ArrivedUnder(t);
-            else NewRestPose(t);
+            if (zoom) ZoomLegDone(t);
+            else if (edge) ArrivedAtEdge(t);
+            else if (arrived) ArrivedUnder(t);
+            else RestAfterWalk();
             return;
         }
         if (pauseAt >= 0 && distance >= pauseAt)
         {
             pauseAt = -1;
-            pauseUntil = t + Dice.RollMs(settings.Walk.Pause.DurationMs);
+            pauseUntil = t + Dice.RollMs(settings.Walk.Pause.DurationMs) + BeginPauseDown();
             lastWalkTick = t;
         }
     }
@@ -583,8 +647,10 @@ public partial class Main
 
     void DropPrint(long t)
     {
-        if (!walking || pauseUntil > 0 || !leavePrints || t < nextPrint) return;
-        nextPrint = t + Dice.RollMs(settings.Walk.ForGait(gait).PrintMs);
+        if (!walking || pauseUntil > 0 || seqKind == SeqKind.WalkStart || !leavePrints || t < nextPrint) return;
+        long printMs = Dice.RollMs(settings.Walk.ForGait(gait).PrintMs);
+        if (walkKind == WalkKind.Zoom) printMs = (long)Math.Round(printMs * settings.Liveliness.Rare.Zoomies.PrintFactor);
+        nextPrint = t + Math.Max(20, printMs);
         int printSize = Math.Max(settings.PawPrints.MinSize, catSize / 10);
         var pos = new Vector2I(
             Ground.X - facing * catSize * 53 / 100 - printSize / 2,

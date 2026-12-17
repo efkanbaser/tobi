@@ -325,11 +325,25 @@ public sealed class Brain
                     f.Add("mood", MoodFactor("swat"));
                 }
                 else if (option == "watch") f.Add("curiosity", 0.6 + 0.8 * c);                     // watch x (0.6+0.8*curiosity)
+                else if (option == "hunt")                                                         // hunt x (0.3+play) x (0.6+0.8*energy)
+                {
+                    f.Add("play", 0.3 + p);
+                    f.Add("energy", 0.6 + 0.8 * e);
+                }
                 else if (option == "ignore")                                                       // ignore x (1.5-play) x mood
                 {
                     f.Add("play", 1.5 - p);
                     f.Add("mood", MoodFactor("ignore"));
                 }
+                break;
+            case "sleepStyle":
+                if (option == "curl") f.Add("energy", 1.3 - 0.6 * e);                              // curl x (1.3-0.6*energy)
+                else if (option == "belly")                                                        // belly x (0.5+attention) x mood
+                {
+                    f.Add("attention", 0.5 + a);
+                    f.Add("mood", MoodFactor("belly"));
+                }
+                else if (option == "loaf") f.Add("brave", 0.7 + 0.6 * Brave);                      // loaf x (0.7+0.6*brave)
                 break;
             case "typing":
                 if (option == "accompany")                                                         // accompany x (0.5+0.5*attention+0.5*clingy) x mood
@@ -346,6 +360,22 @@ public sealed class Brain
             case "idle":
                 if (option == "stretch") f.Add("energy", 1.4 - e);                                 // stretch x (1.4-energy)
                 else if (option == "roll") f.Add("play", 0.5 + p);                                 // roll x (0.5+play)
+                break;
+            case "rare":
+                // zoomies x (0.3+energy) x (0.4+play) x alertness x (0.6+0.8*energetic)
+                if (option == "zoomies")
+                {
+                    f.Add("energy", 0.3 + e);
+                    f.Add("play", 0.4 + p);
+                    f.Add("rhythm", alertness);
+                    f.Add("energetic", 0.6 + 0.8 * Energetic);
+                }
+                else if (option == "startle")                                                      // startle x (0.5+curiosity) x (1.3-0.6*brave)
+                {
+                    f.Add("curiosity", 0.5 + c);
+                    f.Add("brave", 1.3 - 0.6 * Brave);
+                }
+                else if (option == "jumpOff") f.Add("curiosity", 0.6 + c);                         // jumpOff x (0.6+curiosity); only offered when he sits on a window
                 break;
             case "gait":
                 if (option == "sniff") f.Add("curiosity", 0.6 + 0.8 * c);                          // sniff x (0.6+0.8*curiosity)
@@ -366,6 +396,11 @@ public sealed class Brain
         var f = new FactorList();
         if (decision == "backOut") f.Add("brave", 1.6 - 1.2 * Brave);               // back-out chance x (1.6-1.2*brave)
         else if (decision == "walkPause") f.Add("energy", 1.5 - Need("energy"));    // pause chance x (1.5-energy)
+        else if (decision == "slowBlink")                                           // slow blink chance x (0.6+0.8*attention) x (0.6+0.8*clingy)
+        {
+            f.Add("attention", 0.6 + 0.8 * Need("attention"));
+            f.Add("clingy", 0.6 + 0.8 * Clingy);
+        }
         return Finish(f, out why);
     }
 
@@ -461,7 +496,7 @@ public sealed class Brain
         return picked;
     }
 
-    /// <summary>Rolls a chance (base chance x brain factor, at most 1) and logs it. Decisions: backOut, walkPause, or any name without a factor.</summary>
+    /// <summary>Rolls a chance (base chance x brain factor, at most 1) and logs it. Decisions: backOut, walkPause, slowBlink, or any name without a factor.</summary>
     public bool Chance(string decision, double baseChance)
     {
         double k = ChanceFactor(decision, out string why);

@@ -206,6 +206,7 @@ public partial class Main : Node2D
         InterruptFlight();
         activity = null;
         StopWalk();
+        CancelMoments();
         pressedWhileAsleep = snooze;
         EndDecision(true);
         watchUntil = 0;
@@ -369,6 +370,7 @@ public partial class Main : Node2D
                 EndDecision(true);
                 watchUntil = 0;
                 activity = null;
+                CancelMoments();
                 InterruptFlight();
                 StopWalk();
             }

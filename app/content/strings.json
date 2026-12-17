@@ -115,7 +115,21 @@
     "why.personality": "Personality: lazy-energetic {0}, shy-brave {1}, independent-clingy {2}",
     "why.log": "What he decided (newest first)",
     "why.legend": "Each option: base weight -> final weight (share), then the main factors. > marks the pick.",
-    "why.empty": "Nothing decided yet."
+    "why.empty": "Nothing decided yet.",
+    "why.test": "Test a moment:",
+    "why.test.zoomies": "Zoomies",
+    "why.test.startle": "Startle",
+    "why.test.jumpOff": "Jump off",
+    "why.test.slowBlink": "Slow blink",
+    "why.test.standUp": "Stand up",
+    "why.test.turn": "Turn",
+    "why.test.bigStretch": "Big stretch",
+    "why.test.sleepStyle": "Sleep style",
+    "why.test.hunt": "Hunt",
+    "status.zoomies": "Tobi has the zoomies!",
+    "status.startle": "Tobi got startled by... nothing.",
+    "status.jumpOff": "Tobi decided to jump down.",
+    "status.hunt": "Tobi is hunting your cursor."
   },
   "tr": {
     "tray.tooltip": "Tobi",
@@ -229,6 +243,20 @@
     "why.personality": "Kişilik: tembel-enerjik {0}, çekingen-cesur {1}, bağımsız-sokulgan {2}",
     "why.log": "Verdiği kararlar (en yenisi üstte)",
     "why.legend": "Her seçenek: temel ağırlık -> son ağırlık (pay), sonra başlıca etkenler. > seçileni gösterir.",
-    "why.empty": "Henüz bir karar yok."
+    "why.empty": "Henüz bir karar yok.",
+    "why.test": "Bir anı dene:",
+    "why.test.zoomies": "Çılgınlık",
+    "why.test.startle": "Ürkme",
+    "why.test.jumpOff": "Aşağı atla",
+    "why.test.slowBlink": "Yavaş göz kırpma",
+    "why.test.standUp": "Ayağa kalk",
+    "why.test.turn": "Dön",
+    "why.test.bigStretch": "Büyük gerinme",
+    "why.test.sleepStyle": "Uyku şekli",
+    "why.test.hunt": "Av",
+    "status.zoomies": "Tobi'ye bir çılgınlık geldi!",
+    "status.startle": "Tobi bir şeyden ürktü... ama ortada hiçbir şey yok.",
+    "status.jumpOff": "Tobi aşağı atlamaya karar verdi.",
+    "status.hunt": "Tobi imlecini avlıyor."
   }
 }

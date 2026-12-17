@@ -77,6 +77,7 @@ public partial class Main
 
     void InterruptFlight()
     {
+        crouching = false;
         if (!Airborne) return;
         flightTotal = 0;
         Detach();
@@ -90,9 +91,21 @@ public partial class Main
         return new Vector2I(ClampInt(intendedX, edge.Position.X + pad, edge.End.X - pad), edge.Position.Y);
     }
 
-    void Launch(Vector2I target, long window, Rect2I edge, long t)
+    /// <summary>Starts a flight to the target. Unless crouch is false, he first crouches for a moment (Main.Liveliness.cs).</summary>
+    void Launch(Vector2I target, long window, Rect2I edge, long t, bool crouch = true)
+    {
+        if (crouch && !crouching && Gap(Feet, target) >= settings.Perch.MinFlightPx)
+        {
+            BeginCrouch(target, window, edge, t);
+            return;
+        }
+        LaunchNow(target, window, edge, t);
+    }
+
+    void LaunchNow(Vector2I target, long window, Rect2I edge, long t)
     {
         var cfg = settings.Perch;
+        CancelMoments();
         StopWalk();
         EndDecision(false);
         watchUntil = 0;
@@ -147,7 +160,11 @@ public partial class Main
         int step = u < at[0] ? 0 : u < at[1] ? 1 : u < at[2] ? 2 : 3;
         Render(new Appearance { Pose = "jump", Step = step, Mirrored = facing < 0, HeartFrame = -1 });
         MoveWindow();
-        if (u >= 1) Land();
+        if (u >= 1)
+        {
+            Land();
+            BeginLandingSquash(t);
+        }
     }
 
     // A new surface must stay eligible for a moment (focusDelay, rolled per window). A brief focus change (including Alt-Tab)

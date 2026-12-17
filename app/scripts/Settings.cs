@@ -32,6 +32,8 @@ public sealed class Settings
     public BrainSettings Brain { get; set; } = new();
     public PetLimitSettings PetLimit { get; set; } = new();
     public GreetingSettings Greeting { get; set; } = new();
+    public LivelinessSettings Liveliness { get; set; } = new();
+    public PoseSettings Poses { get; set; } = new();
 
     public int ValidSize(int requested)
     {
@@ -180,10 +182,10 @@ public sealed class MouseSwatSettings
     public int DurationMs { get; set; } = 530;
     public RangeValue IntervalMs { get; set; } = new(1250, 1550);
     public RangeValue AfterPetMs { get; set; } = new(850, 1050);
-    /// <summary>What he does when the cursor comes close: swat, watch, ignore.</summary>
+    /// <summary>What he does when the cursor comes close: swat, watch, ignore. hunt is only offered when the cursor rests farther away (see poses.hunt).</summary>
     public Dictionary<string, double> Weights { get; set; } = new()
     {
-        ["swat"] = 45, ["watch"] = 30, ["ignore"] = 25,
+        ["swat"] = 45, ["watch"] = 30, ["ignore"] = 25, ["hunt"] = 15,
     };
     public RangeValue WatchMs { get; set; } = new(800, 2000);
     /// <summary>He decides again after the cursor left and came back, or after this long.</summary>
@@ -345,7 +347,7 @@ public sealed class BrainSettings
         ["play"] = new RangeValue(0.001, 0.002),
         ["attention"] = new RangeValue(0.002, 0.003),
     };
-    /// <summary>Event name -> change per need. Events: walk, sniff, trot, pounce, paw, roll, swat, jump, notice, pet, typing, greet.</summary>
+    /// <summary>Event name -> change per need. Events: walk, sniff, trot, pounce, paw, roll, swat, jump, notice, pet, typing, greet, zoomies, startle, hunt.</summary>
     public Dictionary<string, Dictionary<string, double>> Events { get; set; } = new()
     {
         ["walk"] = new() { ["energy"] = -0.004 },
@@ -360,6 +362,9 @@ public sealed class BrainSettings
         ["pet"] = new() { ["attention"] = -0.05 },
         ["typing"] = new() { ["attention"] = -0.004 },
         ["greet"] = new() { ["attention"] = -0.3 },
+        ["zoomies"] = new() { ["energy"] = -0.08, ["play"] = -0.25 },
+        ["startle"] = new() { ["curiosity"] = -0.05 },
+        ["hunt"] = new() { ["play"] = -0.15, ["energy"] = -0.03 },
     };
     /// <summary>Personality (0-1) used until the user moves a slider.</summary>
     public PersonalitySettings Personality { get; set; } = new();
@@ -403,7 +408,7 @@ public sealed class MoodSettings
     {
         ["playful"] = 18, ["sleepy"] = 14, ["curious"] = 18, ["cuddly"] = 16, ["independent"] = 12, ["calm"] = 22,
     };
-    /// <summary>Mood -> factor name -> multiplier. Names: drift.NEED (rise speed), drain.NEED (fall speed), swat, jump, accompany, ignore, walkInterval.</summary>
+    /// <summary>Mood -> factor name -> multiplier. Names: drift.NEED (rise speed), drain.NEED (fall speed), swat, jump, accompany, ignore, belly, walkInterval.</summary>
     public Dictionary<string, Dictionary<string, double>> Factors { get; set; } = new()
     {
         ["playful"] = new() { ["drift.play"] = 1.6, ["swat"] = 1.4 },
@@ -447,6 +452,236 @@ public sealed class GreetingSettings
     public int StatusMs { get; set; } = 6000;
     /// <summary>A qualified break that could not be greeted yet (hidden, quiet time) is forgotten after this long.</summary>
     public int PendingMaxMs { get; set; } = 5400000;
+}
+
+/// <summary>Phase 5: breathing, squash, slow blink, sleep twitches and rare moments (see Main.Liveliness.cs).</summary>
+public sealed class LivelinessSettings
+{
+    public BreathingSettings Breathing { get; set; } = new();
+    public JumpFeelSettings Jump { get; set; } = new();
+    public SlowBlinkSettings SlowBlink { get; set; } = new();
+    public SleepTwitchSettings SleepTwitch { get; set; } = new();
+    public RareSettings Rare { get; set; } = new();
+    public RegionPadSettings Region { get; set; } = new();
+}
+
+public sealed class BreathingSettings
+{
+    /// <summary>Extra height of the sprite at the deepest breath, as a fraction (0.012 = 1.2%).</summary>
+    public double AwakeAmplitude { get; set; } = 0.012;
+    public RangeValue AwakePeriodMs { get; set; } = new(3200, 4200);
+    public double SleepAmplitude { get; set; } = 0.018;
+    public RangeValue SleepPeriodMs { get; set; } = new(4500, 5600);
+    /// <summary>The breathing value is recomputed at most this often.</summary>
+    public int StepMs { get; set; } = 50;
+    /// <summary>Smallest scale change that causes a redraw.</summary>
+    public double Quantum { get; set; } = 0.002;
+}
+
+public sealed class JumpFeelSettings
+{
+    public RangeValue CrouchMs { get; set; } = new(120, 200);
+    public double CrouchScaleY { get; set; } = 0.93;
+    /// <summary>The squash is reached after this share of the crouch time.</summary>
+    public double CrouchRampShare { get; set; } = 0.7;
+    public RangeValue LandMs { get; set; } = new(140, 220);
+    public double LandScaleY { get; set; } = 0.9;
+    public double LandScaleX { get; set; } = 1.06;
+}
+
+public sealed class SlowBlinkSettings
+{
+    /// <summary>The cursor must rest this long near his head while he sits idle.</summary>
+    public RangeValue StillMs { get; set; } = new(1500, 2500);
+    /// <summary>After a pet, he may slow-blink this much later.</summary>
+    public RangeValue AfterPetMs { get; set; } = new(2000, 6000);
+    /// <summary>Base chance (the brain multiplies it by attention and clingy).</summary>
+    public double Chance { get; set; } = 0.5;
+    public RangeValue DurationMs { get; set; } = new(600, 900);
+    /// <summary>At most one slow blink per this long.</summary>
+    public RangeValue IntervalMs { get; set; } = new(20000, 40000);
+    /// <summary>"Near his head" area, in sizes: half width, centre height above the feet, half height.</summary>
+    public double NearHorizontal { get; set; } = 0.55;
+    public double NearVerticalCenter { get; set; } = 0.6;
+    public double NearVertical { get; set; } = 0.4;
+    public double StillTolerancePx { get; set; } = 3;
+}
+
+public sealed class SleepTwitchSettings
+{
+    public RangeValue IntervalMs { get; set; } = new(6000, 15000);
+    public RangeValue DurationMs { get; set; } = new(60, 100);
+    public RangeValue ShakePx { get; set; } = new(1, 2);
+    /// <summary>Chance of a horizontal shake; otherwise a short squash.</summary>
+    public double ShakeChance { get; set; } = 0.5;
+    public double SquashScaleY { get; set; } = 0.96;
+    public double SquashScaleX { get; set; } = 1.02;
+    public double DoubleChance { get; set; } = 0.3;
+    public RangeValue GapMs { get; set; } = new(80, 160);
+    public RangeValue DreamIntervalMs { get; set; } = new(40000, 90000);
+    public RangeValue DreamMs { get; set; } = new(380, 420);
+    public int DreamStepMs { get; set; } = 50;
+}
+
+public sealed class RareSettings
+{
+    /// <summary>Awake, visible, roaming time between two rolls.</summary>
+    public RangeValue IntervalMs { get; set; } = new(180000, 360000);
+    /// <summary>zoomies, startle, jumpOff (only on a window), none.</summary>
+    public Dictionary<string, double> Weights { get; set; } = new()
+    {
+        ["zoomies"] = 12, ["startle"] = 14, ["jumpOff"] = 14, ["none"] = 60,
+    };
+    public ZoomiesSettings Zoomies { get; set; } = new();
+    public StartleSettings Startle { get; set; } = new();
+    public JumpOffSettings JumpOff { get; set; } = new();
+}
+
+public sealed class ZoomiesSettings
+{
+    public RangeValue Legs { get; set; } = new(2, 3);
+    /// <summary>Length of one leg as a share of the walk area width.</summary>
+    public RangeValue LegShare { get; set; } = new(0.6, 0.9);
+    public RangeValue SpeedMultiplier { get; set; } = new(1.5, 1.8);
+    /// <summary>Paw print interval multiplier (below 1 = denser).</summary>
+    public double PrintFactor { get; set; } = 0.5;
+    /// <summary>How long he sits at the end before he grooms.</summary>
+    public RangeValue SitMs { get; set; } = new(600, 1200);
+}
+
+public sealed class StartleSettings
+{
+    public RangeValue FreezeMs { get; set; } = new(200, 400);
+    public RangeValue HopMs { get; set; } = new(260, 360);
+    /// <summary>Hop height in sizes.</summary>
+    public double HopHeight { get; set; } = 0.25;
+    public RangeValue LookMs { get; set; } = new(1000, 2000);
+    public double SoundChance { get; set; } = 0.5;
+}
+
+public sealed class JumpOffSettings
+{
+    public RangeValue LookDownMs { get; set; } = new(400, 900);
+}
+
+/// <summary>How much larger than the unscaled sprite the hit region is when the sprite is scaled or shaken.</summary>
+public sealed class RegionPadSettings
+{
+    public double BreathScaleY { get; set; } = 1.03;
+    public double SquashScaleX { get; set; } = 1.08;
+    public double SquashScaleY { get; set; } = 1.03;
+    public double ShakePx { get; set; } = 3;
+}
+
+/// <summary>Phase 4: new poses (see Main.Poses.cs). Durations in milliseconds, distances in multiples of the size.</summary>
+public sealed class PoseSettings
+{
+    /// <summary>Front-facing sit to side-view sit (turnSide) and side-view sit to standing (standUp), played before a walk starts and backwards when it ends.</summary>
+    public RangeValue TurnSideMs { get; set; } = new(380, 520);
+    public RangeValue StandUpMs { get; set; } = new(520, 720);
+    /// <summary>Turning around in place (right to left; mirrored for left to right).</summary>
+    public RangeValue TurnAroundMs { get; set; } = new(450, 650);
+    public BigStretchSettings BigStretch { get; set; } = new();
+    public SleepStyleSettings Sleep { get; set; } = new();
+    public LookSettings Look { get; set; } = new();
+    public SitTwitchSettings Twitch { get; set; } = new();
+    public HuntSettings Hunt { get; set; } = new();
+}
+
+public sealed class BigStretchSettings
+{
+    /// <summary>Chance that waking up plays the big stretch instead of the small one.</summary>
+    public double WakeChance { get; set; } = 0.7;
+    /// <summary>Frames 0-3 (reaching forward), the hold on frame 3, frames 4-5 (back to standing), frames 6-9 (back leg).</summary>
+    public RangeValue ReachMs { get; set; } = new(900, 1300);
+    public RangeValue HoldMs { get; set; } = new(500, 900);
+    public RangeValue ReturnMs { get; set; } = new(300, 450);
+    public RangeValue BackLegMs { get; set; } = new(700, 1000);
+}
+
+public sealed class SleepStyleSettings
+{
+    /// <summary>curl, belly, loaf, classic (the old sleeping pose). The brain shifts the weights (see Brain.cs).</summary>
+    public Dictionary<string, double> Weights { get; set; } = new()
+    {
+        ["curl"] = 30, ["belly"] = 20, ["loaf"] = 30, ["classic"] = 20,
+    };
+    /// <summary>The new styles breathe with their own frames, so the procedural breathing is scaled by this.</summary>
+    public double BreathAmplitudeFactor { get; set; } = 0.35;
+    /// <summary>How long the twitch frame (ear or paw) stays visible.</summary>
+    public RangeValue TwitchFrameMs { get; set; } = new(140, 220);
+}
+
+public sealed class LookSettings
+{
+    /// <summary>He follows the cursor with his head while it is within this distance of his head.</summary>
+    public double Radius { get; set; } = 4;
+    /// <summary>Height of his head above his feet.</summary>
+    public double HeadHeight { get; set; } = 0.78;
+    /// <summary>He keeps following for this long after the cursor last moved.</summary>
+    public RangeValue MovedMs { get; set; } = new(3000, 6000);
+    /// <summary>The head frame changes at most this often.</summary>
+    public RangeValue ChangeMs { get; set; } = new(180, 260);
+    /// <summary>Straight ahead when the cursor is closer than this sideways; far left or right beyond FarBand.</summary>
+    public double CenterBand { get; set; } = 0.3;
+    public double FarBand { get; set; } = 1.1;
+    /// <summary>Looks up or down when the cursor is this far above or below his head and more vertical than horizontal.</summary>
+    public double VerticalBand { get; set; } = 0.5;
+    /// <summary>Hysteresis of all bands, so the head does not flicker at a border.</summary>
+    public double Hysteresis { get; set; } = 0.08;
+    /// <summary>Frame of look.png shown while tracking and the cursor is straight ahead or rests (2 = straight at the viewer).</summary>
+    public int NeutralFrame { get; set; } = 2;
+    /// <summary>Cursor movement smaller than this does not count as moving.</summary>
+    public double StillPx { get; set; } = 3;
+    /// <summary>Chance that a curious look (rest pose 3) uses the head tilt of look.png (frame 7).</summary>
+    public double CuriousChance { get; set; } = 0.6;
+}
+
+public sealed class SitTwitchSettings
+{
+    /// <summary>Time between two twitches while he sits idle.</summary>
+    public RangeValue IntervalMs { get; set; } = new(8000, 20000);
+    public RangeValue EarFrameMs { get; set; } = new(120, 200);
+    public RangeValue TailFrameMs { get; set; } = new(150, 250);
+    /// <summary>earLeft, earRight, tail</summary>
+    public Dictionary<string, double> Weights { get; set; } = new()
+    {
+        ["earLeft"] = 30, ["earRight"] = 30, ["tail"] = 40,
+    };
+}
+
+public sealed class HuntSettings
+{
+    /// <summary>The cursor must rest this long (within StillPx) before he may decide to hunt it.</summary>
+    public RangeValue RestMs { get; set; } = new(600, 1200);
+    public double StillPx { get; set; } = 3;
+    /// <summary>The cursor must be this far to the side (in sizes) ...</summary>
+    public double MinDistance { get; set; } = 1.5;
+    public double MaxDistance { get; set; } = 5;
+    /// <summary>... and on his ground level: at most BelowFeet below and AboveFeet above his feet (in sizes).</summary>
+    public double BelowFeet { get; set; } = 0.3;
+    public double AboveFeet { get; set; } = 0.5;
+    /// <summary>At most one hunt decision per this long.</summary>
+    public RangeValue DecideGapMs { get; set; } = new(5000, 12000);
+    /// <summary>He gives up when the cursor moves farther than this (in sizes) during the crouch and the wiggle.</summary>
+    public double DriftSize { get; set; } = 0.4;
+    public RangeValue CrouchMs { get; set; } = new(400, 600);
+    public RangeValue WiggleMs { get; set; } = new(600, 1500);
+    public RangeValue WiggleFrameMs { get; set; } = new(90, 130);
+    public RangeValue ReadyMs { get; set; } = new(300, 500);
+    /// <summary>The leap lasts LeapMs plus LeapMsPerSize for every size of distance; it ends this far (in sizes) short of the cursor.</summary>
+    public RangeValue LeapMs { get; set; } = new(260, 340);
+    public RangeValue LeapMsPerSize { get; set; } = new(30, 50);
+    public double StopShort { get; set; } = 0.5;
+    /// <summary>Height of the leap in sizes.</summary>
+    public double LeapHeight { get; set; } = 0.4;
+    /// <summary>The leap shows the coil frame until this share of its time, then the air frame until LeapLandShare, then the landing frame.</summary>
+    public double LeapCoilShare { get; set; } = 0.12;
+    public double LeapLandShare { get; set; } = 0.8;
+    /// <summary>He stays on the landing frame this long before he sits down.</summary>
+    public RangeValue LandHoldMs { get; set; } = new(120, 200);
+    /// <summary>The Why window's Hunt button: target distance (in sizes) when the cursor is not a valid target.</summary>
+    public double TestDistance { get; set; } = 2.5;
 }
 
 /// <summary>The user's changing data: user://prefs.json

@@ -104,7 +104,11 @@ public partial class Main
         }
         if (t < enoughUntil) return Strings.T("status.enough");
         if (t < greetUntil && !snooze) return Strings.T("status.greeted");
-        if (Airborne) return Strings.T("status.jumping");
+        if (Airborne || crouching) return Strings.T("status.jumping");
+        if (zoomPhase != 0) return Strings.T("status.zoomies");
+        if (startlePhase != 0) return Strings.T("status.startle");
+        if (jumpOffPhase != 0) return Strings.T("status.jumpOff");
+        if (huntPhase != 0) return Strings.T("status.hunt");
         if (walking)
         {
             if (pauseUntil > 0) return Strings.T("status.pause");

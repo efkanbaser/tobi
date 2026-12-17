@@ -23,6 +23,10 @@ public partial class WhyWindow : Window
     /// <summary>Where the numbers and the log come from.</summary>
     public Brain Source;
     public int RefreshMs = 500;
+    /// <summary>Developer test buttons: raised with "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle" or "hunt".</summary>
+    public event Action<string> TestRequested;
+
+    static readonly string[] TestMoments = { "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt" };
 
     bool built, placed;
     float scale = 1f;
@@ -188,6 +192,19 @@ public partial class WhyWindow : Window
         column.AddChild(alertnessLabel);
         personalityLabel = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         column.AddChild(personalityLabel);
+
+        var tests = new HFlowContainer();
+        tests.AddThemeConstantOverride("h_separation", 6);
+        tests.AddThemeConstantOverride("v_separation", 4);
+        tests.AddChild(new Label { Text = Strings.T("why.test"), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
+        foreach (string id in TestMoments)
+        {
+            string moment = id;
+            var button = new Button { Text = Strings.T("why.test." + moment) };
+            button.Pressed += () => TestRequested?.Invoke(moment);
+            tests.AddChild(button);
+        }
+        column.AddChild(tests);
 
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 6) });
         var needsHeading = new Label { Text = Strings.T("why.needs") };

@@ -28,6 +28,7 @@ public partial class TobiView : Node2D
     Gait gait;
     int step, catSize, shadowSize, keyboardStep = -1;
     bool mirrored;
+    float scaleX = 1f, scaleY = 1f, shakeX;
     float shadowWidth = -1;
     Vector2[][] shadows = Array.Empty<Vector2[]>();
     readonly Heart heart = new();
@@ -40,11 +41,19 @@ public partial class TobiView : Node2D
     }
 
     /// <summary>keyboardStep: -1 = no keyboard; 0 and 1 = a key lights up; 2 = keyboard without a lit key.</summary>
-    public void ShowFrame(Frame newFrame, bool newMirrored, int newSize, int heartFrame, int newKeyboardStep = -1)
+    /// <summary>
+    /// newScaleX / newScaleY scale the sprite around the foot line (squash, breathing); newShakeX moves it sideways in pixels.
+    /// The shadow and the heart are not affected.
+    /// </summary>
+    public void ShowFrame(Frame newFrame, bool newMirrored, int newSize, int heartFrame, int newKeyboardStep = -1,
+        float newScaleX = 1f, float newScaleY = 1f, float newShakeX = 0f)
     {
         frame = newFrame;
         rig = null;
         keyboardStep = newKeyboardStep;
+        scaleX = newScaleX;
+        scaleY = newScaleY;
+        shakeX = newShakeX;
         ApplyCommon(newFrame.ShadowWidth, newMirrored, newSize, heartFrame);
     }
 
@@ -80,7 +89,8 @@ public partial class TobiView : Node2D
 
         if (frame != null)
         {
-            DrawSetTransform(Vector2.Zero, 0, new Vector2(mirrored ? -1 : 1, 1));
+            // Scaling is anchored at the foot line: its height stays fixed while the sprite squashes or breathes.
+            DrawSetTransform(new Vector2(shakeX, frame.FootY * (1f - scaleY)), 0, new Vector2(mirrored ? -scaleX : scaleX, scaleY));
             DrawTexture(frame.Texture, frame.TopLeft);
         }
         else if (rig != null)

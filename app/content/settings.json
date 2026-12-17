@@ -66,7 +66,7 @@
     "durationMs": 530,
     "intervalMs": [1250, 1550],
     "afterPetMs": [850, 1050],
-    "weights": { "swat": 45, "watch": 30, "ignore": 25 },
+    "weights": { "swat": 45, "watch": 30, "ignore": 25, "hunt": 15 },
     "watchMs": [800, 2000],
     "redecideMs": [3000, 6000]
   },
@@ -147,7 +147,7 @@
       "start: values at the very first start. After that they are restored from user://brain.json (the time the app was closed counts as sleep, at most catchUpMaxMs).",
       "driftAwakePerMin / driftAsleepPerMin: change per minute, rolled once per app start. events: change of a need when something happens.",
       "personality: the defaults of the three sliders in the panel (0 = lazy, shy, independent; 1 = energetic, brave, clingy).",
-      "mood: weights for the mood of the day (rolled once per local day) and each mood's multipliers: drift.NEED, drain.NEED, swat, jump, accompany, ignore, walkInterval (longer interval when above 1).",
+      "mood: weights for the mood of the day (rolled once per local day) and each mood's multipliers: drift.NEED, drain.NEED, swat, jump, accompany, ignore, belly, walkInterval (longer interval when above 1).",
       "rhythm: [hour, alertness] points over 24 h in local time, linearly interpolated (wraps around midnight).",
       "minFactor / maxFactor: every multiplier the brain produces is kept inside this range. sleepIdleMinMs / sleepIdleMaxMs: range of the automatic sleep threshold."
     ],
@@ -176,7 +176,10 @@
       "notice": { "curiosity": -0.02 },
       "pet": { "attention": -0.05 },
       "typing": { "attention": -0.004 },
-      "greet": { "attention": -0.3 }
+      "greet": { "attention": -0.3 },
+      "zoomies": { "energy": -0.08, "play": -0.25 },
+      "startle": { "curiosity": -0.05 },
+      "hunt": { "play": -0.15, "energy": -0.03 }
     },
     "personality": { "energetic": 0.5, "brave": 0.5, "clingy": 0.5 },
     "personalitySaveMs": 600,
@@ -186,9 +189,9 @@
         "playful": { "drift.play": 1.6, "swat": 1.4 },
         "sleepy": { "drain.energy": 1.5, "walkInterval": 1.3 },
         "curious": { "drift.curiosity": 1.6, "jump": 1.3 },
-        "cuddly": { "drift.attention": 1.6, "accompany": 1.3 },
-        "independent": { "drift.attention": 0.6, "ignore": 1.4 },
-        "calm": { "walkInterval": 1.15 }
+        "cuddly": { "drift.attention": 1.6, "accompany": 1.3, "belly": 1.4 },
+        "independent": { "drift.attention": 0.6, "ignore": 1.4, "belly": 0.7 },
+        "calm": { "walkInterval": 1.15, "belly": 1.2 }
       }
     },
     "rhythm": [[0, 0.45], [6, 0.55], [8, 1.1], [11, 1.0], [13, 0.75], [15, 0.7], [17, 1.1], [20, 0.95], [23, 0.6]],
@@ -228,5 +231,151 @@
     "checkMs": 1000,
     "statusMs": 6000,
     "pendingMaxMs": 5400000
+  },
+
+  "liveliness": {
+    "_about": [
+      "Phase 5: small signs of life and rare moments (Main.Liveliness.cs).",
+      "breathing: a slow vertical scale of the resting sprite anchored at the feet. Amplitudes are fractions of the height. stepMs = how often the value is recomputed, quantum = smallest scale change that causes a redraw (keeps the idle CPU low).",
+      "jump: crouch before a window jump (bend pose, scaleY crouchScaleY, crouchMs), squash when landing (landScaleY / landScaleX easing back over landMs).",
+      "slowBlink: the cursor rests still (within stillTolerancePx) near his head for stillMs while he sits idle, or afterPetMs after a pet; then chance (times the brain's attention and clingy factors) decides. At most one per intervalMs.",
+      "sleepTwitch: while asleep, a tiny twitch (a horizontal shake of shakePx or a short squash) every intervalMs, sometimes two in a row (doubleChance); now and then a dream jiggle (1 px for dreamMs).",
+      "rare: every intervalMs of awake, visible, roaming time he rolls one rare moment when idle. weights: zoomies, startle, jumpOff (only on a window) and none (nothing happens). The brain shifts the weights (see Brain.cs).",
+      "zoomies.legShare: length of one leg as a share of the walk area width. startle.hopHeight: in sizes. region: the hit region of a scaled sprite is enlarged to cover it (must be at least as large as the biggest scale used)."
+    ],
+    "breathing": {
+      "awakeAmplitude": 0.012,
+      "awakePeriodMs": [3200, 4200],
+      "sleepAmplitude": 0.018,
+      "sleepPeriodMs": [4500, 5600],
+      "stepMs": 50,
+      "quantum": 0.002
+    },
+    "jump": {
+      "crouchMs": [120, 200],
+      "crouchScaleY": 0.93,
+      "crouchRampShare": 0.7,
+      "landMs": [140, 220],
+      "landScaleY": 0.9,
+      "landScaleX": 1.06
+    },
+    "slowBlink": {
+      "stillMs": [1500, 2500],
+      "afterPetMs": [2000, 6000],
+      "chance": 0.5,
+      "durationMs": [600, 900],
+      "intervalMs": [20000, 40000],
+      "nearHorizontal": 0.55,
+      "nearVerticalCenter": 0.6,
+      "nearVertical": 0.4,
+      "stillTolerancePx": 3
+    },
+    "sleepTwitch": {
+      "intervalMs": [6000, 15000],
+      "durationMs": [60, 100],
+      "shakePx": [1, 2],
+      "shakeChance": 0.5,
+      "squashScaleY": 0.96,
+      "squashScaleX": 1.02,
+      "doubleChance": 0.3,
+      "gapMs": [80, 160],
+      "dreamIntervalMs": [40000, 90000],
+      "dreamMs": [380, 420],
+      "dreamStepMs": 50
+    },
+    "rare": {
+      "intervalMs": [180000, 360000],
+      "weights": { "zoomies": 12, "startle": 14, "jumpOff": 14, "none": 60 },
+      "zoomies": {
+        "legs": [2, 3],
+        "legShare": [0.6, 0.9],
+        "speedMultiplier": [1.5, 1.8],
+        "printFactor": 0.5,
+        "sitMs": [600, 1200]
+      },
+      "startle": {
+        "freezeMs": [200, 400],
+        "hopMs": [260, 360],
+        "hopHeight": 0.25,
+        "lookMs": [1000, 2000],
+        "soundChance": 0.5
+      },
+      "jumpOff": { "lookDownMs": [400, 900] }
+    },
+    "region": {
+      "breathScaleY": 1.03,
+      "squashScaleX": 1.08,
+      "squashScaleY": 1.03,
+      "shakePx": 3
+    }
+  },
+
+  "poses": {
+    "_about": [
+      "Phase 4: new poses (Main.Poses.cs). The images and their frames are described in content/tobi/tobi.json.",
+      "turnSideMs, standUpMs: front-facing sit to side-view sit, and side-view sit to standing. They play before a walk starts and backwards when it ends (the walk itself is never delayed by an interruption: a press, typing or a decision cuts them short).",
+      "turnAroundMs: turning around in place when a walk changes direction while he stands.",
+      "bigStretch: on waking up he plays the big stretch with chance wakeChance (otherwise the old stretch). reachMs = frames 0-3, holdMs = frame 3, returnMs = frames 4-5, backLegMs = frames 6-9.",
+      "sleep: the sleeping style is rolled each time he falls asleep (curl, belly, loaf, classic = the old pose); the brain shifts the weights. The new styles breathe with two frames, so the procedural breathing shrinks to breathAmplitudeFactor; a twitch shows the style's twitch frame for twitchFrameMs.",
+      "look: while he sits upright and the cursor is within radius sizes of his head and moved in the last movedMs, his head follows it (look.png). Bands are in sizes: centerBand and farBand decide straight / slight / far sideways, verticalBand decides up and down. The frame changes at most every changeMs.",
+      "twitch: every intervalMs while he sits idle, an ear flick or a tail-tip curl (twitch.png), chosen by weights.",
+      "hunt: when the cursor rests (restMs) on his ground level between minDistance and maxDistance sizes to the side, the mouse decision may pick hunt (see mouseSwat.weights). He stands up, crouches (crouchMs), wiggles (wiggleMs), gets ready (readyMs) and leaps toward the cursor (leapMs + leapMsPerSize per size of distance, stopShort sizes before it), then sits down."
+    ],
+    "turnSideMs": [380, 520],
+    "standUpMs": [520, 720],
+    "turnAroundMs": [450, 650],
+    "bigStretch": {
+      "wakeChance": 0.7,
+      "reachMs": [900, 1300],
+      "holdMs": [500, 900],
+      "returnMs": [300, 450],
+      "backLegMs": [700, 1000]
+    },
+    "sleep": {
+      "weights": { "curl": 30, "belly": 20, "loaf": 30, "classic": 20 },
+      "breathAmplitudeFactor": 0.35,
+      "twitchFrameMs": [140, 220]
+    },
+    "look": {
+      "radius": 4,
+      "headHeight": 0.78,
+      "movedMs": [3000, 6000],
+      "changeMs": [180, 260],
+      "centerBand": 0.3,
+      "farBand": 1.1,
+      "verticalBand": 0.5,
+      "hysteresis": 0.08,
+      "neutralFrame": 2,
+      "stillPx": 3,
+      "curiousChance": 0.6
+    },
+    "twitch": {
+      "intervalMs": [8000, 20000],
+      "earFrameMs": [120, 200],
+      "tailFrameMs": [150, 250],
+      "weights": { "earLeft": 30, "earRight": 30, "tail": 40 }
+    },
+    "hunt": {
+      "restMs": [600, 1200],
+      "stillPx": 3,
+      "minDistance": 1.5,
+      "maxDistance": 5,
+      "belowFeet": 0.3,
+      "aboveFeet": 0.5,
+      "decideGapMs": [5000, 12000],
+      "driftSize": 0.4,
+      "crouchMs": [400, 600],
+      "wiggleMs": [600, 1500],
+      "wiggleFrameMs": [90, 130],
+      "readyMs": [300, 500],
+      "leapMs": [260, 340],
+      "leapMsPerSize": [30, 50],
+      "stopShort": 0.5,
+      "leapHeight": 0.4,
+      "leapCoilShare": 0.12,
+      "leapLandShare": 0.8,
+      "landHoldMs": [120, 200],
+      "testDistance": 2.5
+    }
   }
 }

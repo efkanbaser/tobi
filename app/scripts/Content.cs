@@ -14,14 +14,24 @@ public sealed class Frame
     public Vector2[] Points;
     /// <summary>Shadow width at 160 px scale (0 = no shadow).</summary>
     public float ShadowWidth;
+    /// <summary>Height of the feet line relative to the ground point (negative = above). Scaling is anchored here.</summary>
+    public float FootY;
 
-    readonly Vector2[][] regions = new Vector2[4][];
+    readonly Vector2[][] regions = new Vector2[12][];
 
-    /// <summary>Hit region, depending on whether it is mirrored and whether the heart is visible.</summary>
-    public Vector2[] HitRegion(bool mirrored, bool heart, int size)
+    /// <summary>
+    /// Hit region, depending on whether it is mirrored and whether the heart is visible.
+    /// bucket 0 = drawn unscaled; bucket 1 and 2 = drawn scaled or shaken (breathing; squash and shake): the region is
+    /// enlarged by scaleX / scaleY around the feet line and by pad pixels sideways. The scale values of a bucket never change.
+    /// </summary>
+    public Vector2[] HitRegion(bool mirrored, bool heart, int size, int bucket = 0, float scaleX = 1f, float scaleY = 1f, float pad = 0f)
     {
-        int i = (mirrored ? 1 : 0) + (heart ? 2 : 0);
-        return regions[i] ??= Region.Compute(Points, mirrored, heart ? Region.HeartBox(size) : null);
+        int i = (mirrored ? 1 : 0) + (heart ? 2 : 0) + 4 * Math.Clamp(bucket, 0, 2);
+        if (regions[i] != null) return regions[i];
+        Vector2[] extra = heart ? Region.HeartBox(size) : null;
+        return regions[i] = bucket <= 0
+            ? Region.Compute(Points, mirrored, extra)
+            : Region.Compute(Points, mirrored, extra, scaleX, scaleY, pad, FootY);
     }
 }
 
@@ -32,6 +42,27 @@ public static class Region
     {
         var list = new List<Vector2>(points.Length + 4);
         foreach (var n in points) list.Add(mirrored ? new Vector2(-n.X, n.Y) : n);
+        if (extra != null) list.AddRange(extra);
+        Vector2[] hull = Geometry2D.ConvexHull(list.ToArray());
+        var wide = Geometry2D.OffsetPolygon(hull, 2f, Geometry2D.PolyJoinType.Round);
+        return wide.Count > 0 ? wide[0] : hull;
+    }
+
+    /// <summary>Like Compute, but the points are first scaled around (0, pivotY) and copied pad pixels to both sides.</summary>
+    public static Vector2[] Compute(Vector2[] points, bool mirrored, Vector2[] extra, float scaleX, float scaleY, float pad, float pivotY)
+    {
+        var list = new List<Vector2>(points.Length * 3 + 4);
+        foreach (var n in points)
+        {
+            float x = (mirrored ? -n.X : n.X) * scaleX;
+            float y = pivotY + (n.Y - pivotY) * scaleY;
+            list.Add(new Vector2(x, y));
+            if (pad > 0)
+            {
+                list.Add(new Vector2(x - pad, y));
+                list.Add(new Vector2(x + pad, y));
+            }
+        }
         if (extra != null) list.AddRange(extra);
         Vector2[] hull = Geometry2D.ConvexHull(list.ToArray());
         var wide = Geometry2D.OffsetPolygon(hull, 2f, Geometry2D.PolyJoinType.Round);
@@ -133,6 +164,7 @@ public sealed class Content
         Image piece = SheetImage(p.Sheet).GetRegion(area);
 
         float scale = ValueAt(p.Scale, step, 0.45f), center = ValueAt(p.Center, step, 0), baseY = ValueAt(p.Base, step, 0);
+        float shadow = ValueAt(p.Shadows, step, p.Shadow);
         float k = scale * size / 160f;   // image pixels to screen pixels
         float u = size / 160f;           // 160-unit scale to screen pixels
         int w = Math.Max(1, (int)Math.Round(area.Size.X * k));
@@ -144,8 +176,9 @@ public sealed class Content
         {
             Texture = ImageTexture.CreateFromImage(piece),
             TopLeft = topLeft,
-            ShadowWidth = p.Shadow,
-            Points = Hull(piece, topLeft, p.Shadow, u, pose == "type"),
+            ShadowWidth = shadow,
+            FootY = p.Foot * u,
+            Points = Hull(piece, topLeft, shadow, u, pose == "type"),
         };
         frames[key] = frame;
         return frame;
@@ -303,6 +336,8 @@ public sealed class PoseDefinition
     public float[] Scale { get; set; }
     public float Foot { get; set; } = -4;
     public float Shadow { get; set; } = 117;
+    /// <summary>Optional shadow width per frame (replaces Shadow for the frames it covers).</summary>
+    public float[] Shadows { get; set; }
 }
 
 public sealed class ActivityDefinition

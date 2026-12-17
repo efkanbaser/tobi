@@ -34,7 +34,7 @@ public partial class Main
     readonly List<long> asideClicks = new();
 
     /// <summary>True while he is busy with a decision (looking, wiggling, watching the cursor): no idle moves or roaming walks start.</summary>
-    bool Deciding(long t) => decPhase != DecNone || t < watchUntil;
+    bool Deciding(long t) => decPhase != DecNone || t < watchUntil || MomentActive || seqKind != SeqKind.None;
 
     // ---------------------------------------------------------------- windows
 
@@ -43,6 +43,7 @@ public partial class Main
     {
         var cfg = settings.WindowDecisions;
         StopWalk();
+        CancelPoses();
         activity = null;
         decWindow = target;
         decPhase = DecNotice;
@@ -194,7 +195,7 @@ public partial class Main
             return;
         }
         EndDecision(false);
-        NewRestPose(t);
+        RestAfterWalk();
     }
 
     // ---------------------------------------------------------------- mouse
@@ -217,7 +218,7 @@ public partial class Main
         {
             mouseInside = true;
             mouseRedecideAt = t + Dice.RollMs(swat.RedecideMs);
-            mouseAction = brain.Decide("mouse", swat.Weights, mouseBoredom, t) ?? "ignore";
+            mouseAction = brain.Decide("mouse", NearMouseWeights(), mouseBoredom, t) ?? "ignore";
         }
         if (mouseAction == "swat")
         {
@@ -239,6 +240,14 @@ public partial class Main
             PlanWalk();
             lastKey = "";
         }
+    }
+
+    /// <summary>The mouse weights without hunt: hunting is only decided while the cursor rests farther away (Main.Poses.cs).</summary>
+    Dictionary<string, double> NearMouseWeights()
+    {
+        var weights = new Dictionary<string, double>(settings.MouseSwat.Weights);
+        weights.Remove("hunt");
+        return weights;
     }
 
     // ---------------------------------------------------------------- keyboard
