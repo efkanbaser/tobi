@@ -2,7 +2,7 @@
 =============
 
 This file lists Tobi's current behaviors.
-Note: this list describes the new app (app folder), version 0.2.0. The old Windows app (legacy-windows folder) is no longer described here. Button names are given in English; the app also has a Turkish translation, chosen by the system language.
+Note: this list describes the new app (app folder), version 0.3.0. The old Windows app (legacy-windows folder) is no longer described here. Button names are given in English; the app also has a Turkish translation, chosen by the system language.
 Change a line, delete it, or add a new line to the relevant section (no need to number it).
 Then say "Update from Features.txt" and I will change the code to match.
 
@@ -23,7 +23,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 1.6  Double-clicking Tobi opens the panel.
 1.7  The panel's X and minimize buttons do not close Tobi; they hide the panel. Tobi keeps running. The panel can be reopened from the tray.
 1.8  Tobi has no taskbar button and does not take focus. Clicks on the empty area around him pass through to the window below; only his body, shadow and heart catch clicks.
-1.9  Preferences (size, position, Roam freely, Leave paw prints, Type with me, sounds on/off, own purr recording) are saved in prefs.json in the user folder "Tobi": %APPDATA%\Tobi on Windows, ~/Library/Application Support/Tobi on macOS.
+1.9  Preferences (size, position, Roam freely, Leave paw prints, Type with me, sounds on/off, own purr recording, the three personality sliders, the mood of the day) are saved in prefs.json in the user folder "Tobi": %APPDATA%\Tobi on Windows, ~/Library/Application Support/Tobi on macOS.
 1.10 Defaults on first start: size 150 px, Roam freely on, Leave paw prints on, Type with me on, sounds on. [size]
 1.11 Default timings and probabilities are read from app/content/settings.json when the app is built; changing them needs a new export.
 1.12 On macOS, jumping to windows (section 10) and quiet time (section 12) do not work yet; the rest does.
@@ -36,7 +36,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 3. RANDOM BEHAVIOR WHILE IDLE
 3.1  While Tobi sits idle, he does something random every 10.5-19.5 seconds. [idle.intervalMs]
 3.2  The first one comes 5.6-7.6 s after startup. [idle.firstMs]
-3.3  Chances (weights): 33 changes pose, 33 grooms his paw, 17 stretches, 17 rolls over. [idle.weights]
+3.3  Chances (weights): 33 changes pose, 33 grooms his paw, 17 stretches, 17 rolls over (shifted by the brain, see 16) [idle.weights]
 3.4  When starting an activity or changing pose, he turns his face toward the middle of the screen (or of the window he sits on).
 3.5  No random behavior starts until 2.1-2.9 s after the last key press, 1.3-1.7 s after a paw swat at the mouse, and 1.3-1.7 s after being petted. [idle.afterTypingMs, idle.afterSwatMs, idle.afterPetMs]
 3.6  No random behavior starts while he is walking, sleeping, being dragged, playing an activity, or busy with a decision (looking at a window, wiggling, watching the cursor).
@@ -60,11 +60,11 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 4.12 Every step of every activity and of the jump lasts a little longer or shorter each time: x0.85-1.15 (fixed for that run). [frameJitter]
 
 5. WALKING
-5.1  If Roam freely is on, Tobi goes on a walk by himself every 18-34 seconds. "Go for a walk" in the panel or tray starts one right away. [walk.intervalMs]
+5.1  If Roam freely is on, Tobi goes on a walk by himself every 18-34 seconds (shifted by the brain: shorter when he is energetic and alert, longer when sleepy; see 16). "Go for a walk" in the panel or tray starts one right away. [walk.intervalMs]
 5.2  The timer starts again after most things he does (dragging, petting, keys, a walk, a window decision), so walks are not stacked.
 5.3  If there has been no interaction for the last 78-92 seconds, he does not walk on his own (he falls asleep, section 9).
 5.4  He only walks by himself while awake, not busy with an activity or decision, not being dragged, and not while you are typing.
-5.5  Each walk picks one of three gaits: Walk, Sniff, Run (trot). Chance (weights): 34 walk, 33 sniff, 33 run. The same gait never comes twice in a row. [walk.gaitWeights]
+5.5  Each walk picks one of three gaits: Walk, Sniff, Run (trot). Chance (weights): 34 walk, 33 sniff, 33 run (shifted by the brain, see 16). The same gait never comes twice in a row. [walk.gaitWeights]
 5.6  Direction: he walks toward the middle of the screen, i.e., toward the side with more room in front of him. On top of a window, toward the middle of the window's top edge.
 5.7  He stops 120 px before the screen edge (0.8 x size). On top of a window, he stops 120 px before the window's edge. [walk.edgeMargin]
 5.8  He speeds up over the first 35 px and slows down over the last 35 px (0.23 x size). [walk.ramp]
@@ -74,7 +74,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 5.12 On top of each walk's speed comes a random factor of 0.88-1.12. [walk.speedMultiplier]
 5.13 The walk is not a pre-drawn image: the body, leg joints and the tail are calculated for every step and drawn live. The pose shown depends on the distance traveled.
 5.14 Every walk looks a little different: tail lift -0.12 to 0.12, tail swing x0.85-1.15, head tilt -0.05 to 0.05, stride length x0.94-1.06. [walk.rigStyle]
-5.15 Pause: on a free walk longer than one body length, there is a 30% chance he sits down (and blinks) for 1-3 s somewhere between 30% and 70% of the route. [walk.pause.chance, walk.pause.atRoute, walk.pause.durationMs]
+5.15 Pause: on a free walk longer than one body length, there is a 30% chance (shifted by the brain, see 16) he sits down (and blinks) for 1-3 s somewhere between 30% and 70% of the route. [walk.pause.chance, walk.pause.atRoute, walk.pause.durationMs]
 5.16 After a pause, there is a 12% chance he changes his mind and walks a new route the other way (if there is room). [walk.pause.turnBackChance]
 5.17 When a walk ends, he moves to a new pose.
 5.18 Panel status line: "Tobi is walking." / "Tobi is sniffing around." / "Tobi is running!" / "Tobi is taking a break." (during a pause)
@@ -100,17 +100,17 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 7.8  Buttons are disabled while he is jumping and during quiet time or Do not disturb.
 
 8. MOUSE AND KEYBOARD
-8.1  Pet: a single click on Tobi (or the Pet button) makes him purr (a purr that grows with every pet, see 11.5), close his eyes for 0.52-0.68 s, and a heart rises above his head for 0.95 s, about 32 px, then fades. [petting.eyesClosedMs, petting.heartMs]
+8.1  Pet: a single click on Tobi (or the Pet button) makes him purr (a purr that grows with every pet, see 11.5; too many pets in a row make him say "enough", see 16.12), close his eyes for 0.52-0.68 s, and a heart rises above his head for 0.95 s, about 32 px, then fades. [petting.eyesClosedMs, petting.heartMs]
 8.2  Dragging: press and hold, then move more than 4 px, and you carry Tobi. He sits upright while being carried.
 8.3  He stays where you drop him (even in mid-air). He only cannot be dragged off the screen: his feet stay inside the usable area, at least 168 px below the top.
 8.4  If you drop him within 50 px of the top edge of the active window (one third of his size, at least 30 px), he jumps onto that window. [perch.dropSnap, perch.dropSnapMinPx]
-8.5  Mouse decision: while Tobi sits idle, when the cursor moves around his head (within 139 px sideways, and from 2 px to 167 px above his feet), he decides once per approach. Chance (weights): swat 45, watch 30, ignore 25. [mouseSwat.horizontal, mouseSwat.verticalCenter, mouseSwat.vertical, mouseSwat.weights]
+8.5  Mouse decision: while Tobi sits idle, when the cursor moves around his head (within 139 px sideways, and from 2 px to 167 px above his feet), he decides once per approach. Chance (weights): swat 45, watch 30, ignore 25 (shifted by the brain, see 16). [mouseSwat.horizontal, mouseSwat.verticalCenter, mouseSwat.vertical, mouseSwat.weights]
 8.6  He does not react to a cursor that stands still, while he is busy, asleep, walking, within 0.85-1.05 s after being petted, or within 0.95 s after a key press. [mouseSwat.afterPetMs]
 8.7  Swat: he turns to the cursor and swats at it. A swat lasts 0.53 s: 0.09 s to get ready, 0.3 s with the paw in the air, 0.14 s to return. It repeats at most every 1.25-1.55 s while the cursor stays there. [mouseSwat.durationMs, mouseSwat.intervalMs]
 8.8  Watch: he turns to the cursor and looks curious for 0.8-2.0 s. [mouseSwat.watchMs]
 8.9  Ignore: nothing happens.
 8.10 A new mouse decision is made after the cursor leaves and comes back, or after 3-6 s if it stays. [mouseSwat.redecideMs]
-8.11 Type with me: when on, he reacts to your typing. A typing burst starts after a pause of 3-6 s without keys. For each burst he decides once. Chance (weights): keep company 70, watch 20, ignore 10. [typing.pauseMs, typing.weights]
+8.11 Type with me: when on, he reacts to your typing. A typing burst starts after a pause of 3-6 s without keys. For each burst he decides once. Chance (weights): keep company 70, watch 20, ignore 10 (shifted by the brain, see 16). [typing.pauseMs, typing.weights]
 8.12 Keep company: on every key press a small keyboard appears in front of him and he pretends to type for 0.75-0.95 s. [typing.durationMs]
 8.13 Typing animation: for the first 0.28-0.36 s, both paws tap the keys in turn every 105 ms (the pressed key lights up), then the paws wait on the keyboard. [typing.tapPhaseMs, typing.tapFrameMs]
 8.14 Watch: he turns toward the middle of the screen with a curious look while the burst lasts. Status: "Tobi is watching you type."
@@ -120,7 +120,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 8.18 Stepping aside: if you click twice within 4 s near him (within 90 px sideways and up to 180 px above his feet) on something that is not Tobi or his panel, he walks away from the spot, 180-300 px (1.2-2.0 x size), as far as there is room. Status: "Tobi is stepping aside." [stepAside]
 
 9. SLEEP
-9.1  If there has been no interaction for the last 78-92 s, Tobi falls asleep by himself. [sleep.idleMs]
+9.1  If there has been no interaction for the last 78-92 s, Tobi falls asleep by himself (the time is multiplied by the brain: shorter when he is tired or it is a sleepy time of day, see 16.9). Once asleep this way he stays asleep until the next interaction. [sleep.idleMs]
 9.2  Interactions are: key press (when Type with me is on), the mouse coming close and moving, clicking, dragging, panel and tray buttons, noticing a window.
 9.3  If he is asleep on his own, pressing a key or moving the mouse close to him wakes him.
 9.4  "Sleep" button: he stays asleep until "Wake up" is pressed. During this time he does not listen to the keyboard, does not react to the mouse, does not walk, and does not look at windows. Status: "Tobi is asleep. Press Wake up or click him."
@@ -134,9 +134,9 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 10.3  The window must be at least 300 px wide (2.0 x size) and 64 px tall (the part on screen counts). Its top edge must be at least 168 px below the top of the screen (1.12 x size). [perch.minWidth, perch.minHeightPx, perch.topMargin]
 10.4  Brief focus changes such as Alt-Tab do not trigger anything (the 1.5-2.6 s rule).
 10.5  Notice: he turns toward the window and looks curious for 0.3-1.2 s. Status: "Tobi noticed a window and is having a look." [windowDecisions.noticeMs]
-10.6  Then he decides. Chance (weights): jump 35, walk under 25, look and stay 25, ignore 15. [windowDecisions.weights]
-10.7  Jump: he wiggles his hips for 0.4-1.5 s (bent pose, the window shakes 2 px left and right every 110 ms), then jumps. Status: "Tobi is working up the courage to jump." There is a 5% chance he backs out at the last moment and sits down. He also does not jump if the window is no longer in front. [windowDecisions.wiggleMs, wiggleStepMs, jigglePx, backOutChance]
-10.8  Walk under: he walks to the spot below the nearer end of the window's top edge (a normal walk), then there is a chance (weights): jump 55, stay 45. [windowDecisions.afterWalkWeights]
+10.6  Then he decides. Chance (weights): jump 35, walk under 25, look and stay 25, ignore 15 (shifted by the brain, see 16). [windowDecisions.weights]
+10.7  Jump: he wiggles his hips for 0.4-1.5 s (bent pose, the window shakes 2 px left and right every 110 ms), then jumps. Status: "Tobi is working up the courage to jump." There is a 5% chance (shifted by personality, see 16.8) he backs out at the last moment and sits down. He also does not jump if the window is no longer in front. [windowDecisions.wiggleMs, wiggleStepMs, jigglePx, backOutChance]
+10.8  Walk under: he walks to the spot below the nearer end of the window's top edge (a normal walk), then there is a chance (weights): jump 55, stay 45 (shifted by the brain, see 16). [windowDecisions.afterWalkWeights]
 10.9  Look and stay: he keeps looking curious for 1.5-3.5 s, then goes back to normal. [windowDecisions.lookStayMs]
 10.10 Ignore: nothing happens.
 10.11 After a decision about a window, he does not decide again about the same window for 20-40 s. [windowDecisions.reconsiderMs]
@@ -177,12 +177,13 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 12.8  Quit Tobi: closes the program and saves preferences and position.
 
 13. PANEL LAYOUT
-13.1  A normal window titled "tobi" (not resizable). Design size 660x590, scaled up with the screen's scale (100%-300%). Cream and sage green colors.
+13.1  A normal window titled "tobi" (not resizable). Design size 660x690, scaled up with the screen's scale (100%-300%). Cream and sage green colors.
 13.2  Top: the title "tobi", "Your desktop buddy", and a picture of Tobi holding up a paw on the right.
 13.3  Status line (updates every 0.12 s). It shows, in this order of importance: quiet time or Do not disturb, jumping, the walk state, window decisions, "watching you type", the pose name (4.2 s), a message (8 s), "asleep", and otherwise a hint about Roam freely. [panel.refreshMs, panel.messageMs]
 13.4  Spend time with Tobi: [Pet] [Give paw] [Stretch] [Groom] / [Roll over] [Pounce] [Go for a walk] [Sleep] (the Sleep button becomes "Wake up")
 13.5  Preferences: [Roam freely] [Leave paw prints] [Type with me] / [Hide Tobi] [Call to this screen] Size [-] 150 px [+] / [Sounds on] [Choose purr sound] [Meow]
-13.6  Bottom row: [Hide panel] [Change pose] [Do not disturb for 1 hour] [Quit Tobi]
+13.6  Bottom row: [Hide panel] [Change pose] [Do not disturb for 1 hour] [Why?] [Quit Tobi]
+13.6a Personality: three sliders (0-1, steps of 0.05): "Lazy - Energetic", "Shy - Brave", "Independent - Clingy", and on the right of the heading the mood of the day ("Today: playful"). They are saved as you move them (see 16.4). [brain.personality, brain.personalitySaveMs]
 13.7  Roam freely, Leave paw prints, Type with me, Sounds and Do not disturb are switches; they show if they are on.
 13.8  Tooltips on some buttons: Roam freely, Call to this screen, Change pose, Go for a walk, Choose purr sound, Meow (file name).
 
@@ -191,11 +192,28 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 14.2  Pet, Give paw, Stretch, Groom, Roll over, Pounce, Go for a walk, Change pose, Sleep (becomes Wake up)
 14.3  Roam freely, Leave paw prints, Sounds (checkable)
 14.4  Size: 100 / 125 / 150 / 190 / 235 px (one is selected)
-14.5  Hide Tobi (becomes Show Tobi), Reset position, Quit
+14.5  Why did he do that? (opens the developer window, 16.14), Hide Tobi (becomes Show Tobi), Reset position, Quit
 14.6  The tray tooltip is "Tobi".
 
 15. DEVELOPER
 15.1  Technology: Godot 4.8 (.NET), C# on .NET 10. Windows is the main target; the macOS layer is partly a skeleton.
-15.2  Content files: app/content/settings.json (timings, chances), app/content/tobi/tobi.json (poses, activities, image sheets), app/content/strings.json (texts in English and Turkish), app/content/sounds (8 sounds).
-15.3  Export for Windows: tobi.exe plus the folder data_Tobi_windows_x86_64 (keep them together). Version 0.2.0.
-15.4  Saved data (prefs.json) and the single-instance files are in the user folder "Tobi" (see 1.9).
+15.2  Content files: app/content/settings.json (timings, chances), app/content/tobi/tobi.json (poses, activities, image sheets), app/content/strings.json (texts in English and Turkish), app/content/sounds (voice library).
+15.3  Export for Windows: tobi.exe plus the folder data_Tobi_windows_x86_64 (keep them together). Version 0.3.0.
+15.4  Saved data (prefs.json, brain.json) and the single-instance files are in the user folder "Tobi" (see 1.9).
+
+16. BRAIN (needs, personality, mood, rhythm)
+     Tobi's behavior comes from an inner state. The brain never replaces a behavior; it multiplies weights and chances, stretches or shortens intervals, and adds a few reactions. On an average day (mood calm, personality 0.5, needs about 0.5, alertness about 1) the factors are close to 1 and he behaves like before.
+16.1  Needs (0-1): energy, curiosity, play, attention. They start at 0.6 / 0.5 / 0.5 / 0.5 the first time, and are restored from brain.json in the user folder at the next start (saved every 60 s and on quit). The time the app was closed counts as sleep (energy recovers), at most 8 hours. Hunger and thirst come later (Phase 4). [brain.start, brain.saveEveryMs, brain.catchUpMaxMs]
+16.2  Drift per minute (rolled once per start). Awake: energy -0.004 to -0.006, curiosity +0.005 to +0.008, play +0.005 to +0.008, attention +0.008 to +0.012. Asleep: energy +0.025 to +0.035, the others rise slowly. [brain.driftAwakePerMin, brain.driftAsleepPerMin]
+16.3  Events change needs: walk (energy -0.004), sniff (curiosity -0.02), run (energy -0.01 extra), pounce (energy -0.01, play -0.12), give paw (play -0.05), roll over (play -0.08), swat at the mouse (play -0.03), jump to a window (curiosity -0.10, energy -0.03), noticing a window (curiosity -0.02), pet (attention -0.05), each key he keeps you company on (attention -0.004), greeting (attention -0.3). [brain.events]
+16.4  Personality (fixed, you set it in the panel, 0.5 each by default): energetic (lazy - energetic), brave (shy - brave), clingy (independent - clingy). Saved in prefs.json. [brain.personality]
+16.5  Mood of the day: playful 18, sleepy 14, curious 18, cuddly 16, independent 12, calm 22 (weights). It is rolled once per local calendar day (also when midnight passes while he runs) and saved with the date. Playful: play rises x1.6, swat x1.4. Sleepy: energy falls x1.5, walks come x1.3 further apart. Curious: curiosity rises x1.6, jump x1.3. Cuddly: attention rises x1.6, keeping company x1.3. Independent: attention rises x0.6, ignore x1.4. Calm: walks x1.15 further apart. [brain.mood.weights, brain.mood.factors]
+16.6  Daily rhythm (alertness, local time, interpolated between the points): 0:00 0.45, 6:00 0.55, 8:00 1.1, 11:00 1.0, 13:00 0.75, 15:00 0.7, 17:00 1.1, 20:00 0.95, 23:00 0.6. It multiplies walk frequency, the jump weight, the run weight and the automatic sleep time. [brain.rhythm]
+16.7  Window decision weights x: jump (0.4+energy) x (0.6+0.8 brave) x (0.6+0.8 curiosity) x alertness x mood; walk under (0.6+0.8 curiosity); look and stay (1.3-0.6 brave); ignore (1.6-curiosity) x (1.5-energy) x mood. After walking under: jump as above, stay 1.
+16.8  Back-out chance x (1.6-1.2 brave). Pause chance on a walk x (1.5-energy).
+16.9  Mouse: swat x (0.4+1.2 play) x mood; watch x (0.6+0.8 curiosity); ignore x (1.5-play) x mood. Typing: keep company x (0.5+0.5 attention+0.5 clingy) x mood; watch x1; ignore x (1.5-clingy) x mood. Idle: change pose x1, groom x1, stretch x (1.4-energy), roll over x (0.5+play). Gait: walk x1, sniff x (0.6+0.8 curiosity), run x (0.3+1.2 energy) x alertness x (0.6+0.8 energetic). Walk interval divided by (0.5+energy) x alertness x (0.6+0.8 energetic) and multiplied by the mood's walk factor. Automatic sleep time x (0.5+energy) x alertness, kept between 30 s and 240 s. [brain.sleepIdleMinMs, brain.sleepIdleMaxMs]
+16.10 Every multiplier the brain produces is kept between 0.15 and 3. The brain multiplies together with boredom (3.7). [brain.minFactor, brain.maxFactor]
+16.11 Roam freely off still switches off all window decisions and walks, as before. The brain only changes how likely things are.
+16.12 Enough petting: pets are counted in a sliding window of 18-24 s. The limit is rolled once per start (6-10 pets), times (0.7+0.6 clingy) and times (0.85+0.3 attention), so a clingy, attention-hungry Tobi allows more. When a pet goes over the limit he swats once toward the cursor, complains (a meow with the meaning "complaint"), the purr stops within 0.15 s, attention drops to 0, and the panel shows "Tobi has had enough petting for now." For 8-15 s pets give no heart and no purr (a click still counts as interaction and wakes him). With Roam freely on, there is a 50% chance he walks away from the cursor (as in stepping aside). [petLimit.windowMs, petLimit.limit, petLimit.clingyBase, petLimit.clingySpan, petLimit.attentionBase, petLimit.attentionSpan, petLimit.ignoreMs, petLimit.walkAwayChance, petLimit.walkAwayDelayMs, petLimit.purrCutMs]
+16.13 Greeting after a break (Windows; on macOS only after the screen was covered): if there was no keyboard or mouse input for 10 minutes (or the screen was locked or covered by a full-screen app for 10 minutes) and input comes back, he is happy: if asleep he wakes with a stretch, he says a greeting, a heart rises above his head, attention -0.3, and the panel shows "Tobi is happy you're back." for 6 s. Not during quiet time, Do not disturb or while hidden: then he greets when they end (if the break was long enough, and within 90 minutes). At most once per 20-30 minutes. Idle time is checked every second. [greeting.breakMs, greeting.cooldownMs, greeting.checkMs, greeting.statusMs, greeting.pendingMaxMs]
+16.14 "Why did he do that?" (tray menu item and the small "Why?" button in the panel): a separate window (not transparent, closing only hides it) with the current needs as bars and numbers, the personality, the mood of the day, the alertness now, and a log of the last 40 decisions and events, newest first, refreshed every 0.5 s while open. A decision shows its options as base weight -> final weight (share), the main factors (for example "energy x1.20, brave x0.90") and boredom, and marks the pick. Events: mood roll, enough petting, greeting, falling asleep. The walk interval and the reason behind it are shown on the gait decision. [brain.logSize, brain.whyRefreshMs]

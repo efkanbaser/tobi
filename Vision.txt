@@ -1,6 +1,6 @@
 ﻿TOBI VISION AND ROADMAP
 =======================
-Last updated: 16 December 2026
+Last updated: 17 December 2026
 
 HOW TO USE
 - Each session works on a single phase. Saying "Start Phase 0" is enough.
@@ -13,7 +13,7 @@ A. CORE IDEA
 A.1  Tobi does not behave like a list of rules but like a cat that makes decisions: what it will do is unpredictable, but its personality stays consistent.
 A.2  In every event several options are weighed and the dice are rolled. Example: when a window becomes active, Tobi first looks (0.3-1.2 s), then jumps with 35% (first wiggles its hips for 0.4-1.5 s, and 5% backs out at the last moment), 25% walks under the window, 25% looks and stays put, 15% doesn't care.
 A.3  Percentages are not fixed; they shift with mood: a tired Tobi drops jumping to 10%, a curious one rises to 60%, and the chance goes up for a window it likes.
-A.4  Inner world: energy, curiosity, play drive, need for attention, hunger, thirst. On top of it sits a fixed personality (lazy-energetic, shy-brave, independent-clingy) and a "mood of the day" rolled every morning.
+A.4  Inner world: energy, curiosity, play drive, need for attention (hunger and thirst are parked, see G). On top of it sits a fixed personality (lazy-energetic, shy-brave, independent-clingy) and a "mood of the day" rolled every morning.
 A.5  No number is a single value; all are ranges (mostly in the middle, rarely at the edges). It temporarily gets bored of things it has done recently, so the same thing does not come up back to back.
 A.6  Rare moments create surprises: zoomies, startling at empty space, deliberately jumping off the window edge, chasing its tail, paws twitching in sleep.
 A.7  Respect for the work computer: silent during full screen and presentations, steps away from where you want to click, and a "do not disturb" duration can be chosen.
@@ -33,14 +33,14 @@ B.8  Technology: Godot 4.8 (.NET, C#).
      Fallback plan: if Godot's transparent windows cause problems in the Phase 0 test, switch to .NET + Avalonia.
 B.9  Tobi and each item have their own small transparent window. Clicks are caught only on the visible part; the rest passes through to the app below.
 B.10 macOS: invisible in the Dock, with an icon in the menu bar. macOS may ask for permission to read other windows' positions and keyboard activity; this is tested in Phases 0 and 1.
-B.11 macOS distribution: the Mac trial happens at the very end (Phase 9) on a friend's Mac. On your own Mac, right-click > Open on first launch is enough. Distributing to others requires a paid Apple developer account and Apple approval (notarization).
+B.11 macOS distribution: the Mac trial happens at the very end (Phase 8) on a friend's Mac. On your own Mac, right-click > Open on first launch is enough. Distributing to others requires a paid Apple developer account and Apple approval (notarization).
 B.12 Settings and records: on Windows %APPDATA%\Tobi, on macOS ~/Library/Application Support/Tobi.
 B.13 Repo layout: app (new Godot project), legacy-windows (current .NET Framework version), Features.txt, Vision.txt, README.md.
 B.14 The legacy Windows version stays working in the legacy-windows folder until the new version reaches the same features.
 B.15 Language: code, content keys and docs are in English. The interface is English by default with a Turkish translation, chosen from the system language; texts live in app/content/strings.json, so more languages can be added without code.
 
 
-C. ITEMS (food, water, bed...)
+C. ITEMS (food, water, bed...) - PARKED until the core Tobi is done, see G
 C.1  Items are Tobi's own objects. They are not desktop icons and do not touch the desktop layout.
 C.2  "Place items" mode in the panel: you drag items and put them wherever you want (above the taskbar, anywhere on the screen, on a second screen). Position is stored as a screen percentage.
 C.3  First items: food bowl, water bowl, bed. Later: cardboard box, toy ball or mouse, scratching board.
@@ -54,7 +54,7 @@ D. PHASES (each phase is roughly one session)
 
 Phase 0 - New foundation
   To do: Godot project; transparent Tobi window that passes clicks through; dragging; tray and menu bar icon (Open panel, Quit); sitting and blinking with the existing images; content folder and settings.json structure; empty Windows and macOS platform layers; Windows and macOS export settings; moving the old version into the legacy-windows folder.
-  Done when: it opens on Windows, Tobi sits and blinks, and clicks around it pass through to the window below. The macOS export setting is ready (testing in Phase 9).
+  Done when: it opens on Windows, Tobi sits and blinks, and clicks around it pass through to the window below. The macOS export setting is ready (testing in Phase 8).
   From you: install Godot 4.8 .NET and the .NET 10 SDK (steps in README.md), try it on Windows and tell me the result.
 
 Phase 1a - Moving the actions over
@@ -88,45 +88,48 @@ Phase 2b - Tobi's voice
 Phase 3 - Brain
   To do: needs and mood; says "enough" when petted too much; personality settings (in the panel); mood of the day; daily rhythm (lively in the morning and late afternoon, sleepy in the afternoon); greets you after a break longer than 10 minutes; "Why did it do that?" developer screen.
 
-Phase 4 - Items
-  To do: all of section C. The first version uses the existing bending poses for food and water, and the existing sleep pose in the bed.
-  From you: food bowl, water bowl and bed images (E.4). If you don't have them, I'll put in temporary simple drawings.
-
-Phase 5 - New poses
-  To do: standing up, sitting and turning transitions; stretching; sleep poses; head tracking; hunting crouch and hip wiggle; eating; drinking water; curling up in bed; ear and tail twitches.
+Phase 4 - New poses
+  To do: standing up, sitting and turning transitions; stretching; sleep poses; head tracking; hunting crouch and hip wiggle; ear and tail twitches.
   From you: image sheets (E.3). Sheets can be added piece by piece as they arrive.
 
-Phase 6 - Liveliness and rare moments
+Phase 5 - Liveliness and rare moments
   To do: breathing; crouching before a jump and a slight squash on landing; slow blinking; zoomies; deliberately jumping off a window edge; startling at empty space; twitching in sleep; chasing its tail, missing and clinging on, and rubbing against the cursor once the drawings arrive.
 
-Phase 7 - Desktop and room
+Phase 6 - Desktop and room
   To do: moving the shelves and "Let Tobi tidy up" to the new system (Windows first); room package format (room.json: wallpaper, shelves, desk, chair, walkable surfaces); walking on shelves, sleeping on a chair; adjustable mischief (pushing an icon off a shelf with a paw, undo with one click, never touching files). Finder icons on macOS are evaluated separately.
 
-Phase 8 - Bond and memory
+Phase 7 - Bond and memory
   To do: bond level based on affection and time spent together; behaviors that unlock as the bond grows (slow blinking, following the cursor); gifts (bringing an icon near the cursor, then taking it back); laser mode.
 
-Phase 9 - Packaging
+Phase 8 - Packaging
   To do: installer or zip for Windows; .app and .dmg for macOS; testing and fixes on a friend's Mac; automatic start when the computer turns on; release notes.
 
 
 E. IMAGES, SOUNDS AND VIDEOS NEEDED
 E.1  Nothing is needed for Phases 0-3. The 6 existing image sheets and 8 sounds are enough.
 E.2  New image sheet standard: 1536x1024 PNG, 4 columns x 4 rows, each frame 384x256. Side view, Tobi facing right, paws on the same horizontal line in every frame. Background transparent or flat white. Same style, colors and lighting as the existing Tobi.
-E.3  Sheets needed for Phase 5:
+E.3  Sheets needed for Phase 4:
      - Standing up and sitting down (sitting to standing, standing to sitting): 8 frames
      - Turning from right to left: 6 frames
      - Stretching: 6 frames
      - Sleep poses (curled up, belly open, loaf nap): 2-4 frames each
      - Head tracking: Tobi sitting upright, head turned to 5 directions: 5 frames
      - Hunting (crouch, hip wiggle, ready to pounce): 8 frames
-     - Eating and drinking (head in the bowl): 4 frames each
-     - Getting into bed and curling up: 6 frames
      - Ear twitch and tail tip curl while sitting: 2-4 frames
      - Optional: chasing tail 8 frames, climbing and clinging to a window 6 frames, rubbing against the cursor 6 frames
-E.4  Item images for Phase 4: food bowl (full and empty), water bowl (full and empty), bed. Optional: box, toy. Transparent PNG, slightly top-down view, realistic size next to Tobi.
-E.5  Sounds (optional): food crunching, drinking water, stretching, a chatter "ekekek" at a bird, sleep breathing, landing thud. Best of all are real Tobi recordings: made with a phone, in a quiet room, 1-3 s each, as WAV, MP3 or M4A. The existing 8 sounds will be analyzed and cleaned in Phase 2b and turned into Tobi's voice.
+E.4  Item images (parked, see G): food bowl (full and empty), water bowl (full and empty), bed. Optional: box, toy. Transparent PNG, slightly top-down view, realistic size next to Tobi.
+E.5  Sounds (optional): stretching, a chatter "ekekek" at a bird, sleep breathing, landing thud (food crunching and drinking only when G comes back). Best of all are real Tobi recordings: made with a phone, in a quiet room, 1-3 s each, as WAV, MP3 or M4A. The existing 8 sounds will be analyzed and cleaned in Phase 2b and turned into Tobi's voice.
 E.6  Video (optional): 5-20 s side-view clips of the real Tobi (walking, stretching, yawning, eating). I measure movement timing from the frames, so the animation timings resemble the real Tobi.
 E.7  What I can do: cut sheets, align them, clean white backgrounds, adjust frame timing, make temporary simple item drawings. I cannot generate new images in Tobi's style. For each sheet I will write the measurements and a ready brief to give to an image generation tool.
+
+
+G. PARKED IDEAS (after the core Tobi is done; thought experiment for now)
+G.1  The core Tobi is Phases 0-8: a believable desk cat with a voice, a brain, new poses, liveliness, the desktop and room, bond and memory, and packaging.
+G.2  Hunger and thirst: two more needs for the brain (Brain.NeedNames is the one list to extend), with request meows when they grow.
+G.3  Items from section C: food bowl, water bowl, bed, later a box, a toy and a scratching board, placed freely and used by Tobi as needed. Bed means sleeping in the bed as a need; Tobi's normal sleep stays as it is.
+G.4  Gamifying Tobi (open question): for example caring for him (food, water, play) without ever punishing neglect, small daily moments, toys and items unlocked through the bond, a diary of what he did today. It must stay calm and respect A.7 (work computer).
+G.5  Needed when G starts: the bowl and bed images (E.4), eating, drinking and bed sheets (4 + 4 + 6 frames), and optional crunching and drinking sounds.
+G.6  Decide later whether G becomes one phase or several, and whether it is on by default.
 
 
 F. PROGRESS
@@ -146,4 +149,7 @@ F. PROGRESS
 - 17.12.2026: Features.txt rewritten for the new app (0.2.0) in range language, with [settings key] tags. Roam tooltip and hint now say he decides whether to jump.
 - 17.12.2026: Phase 2b code and sounds: originals kept in content/sounds/raw; tools/voice/voice.py makes the library (trim, fades, 45 Hz high-pass, 48 kHz, -19 LUFS active loudness, pitch nudged halfway toward 610 Hz (max 5%), timbre halfway toward the group average (max 4 dB), 4 variants per meow, 3 trills, 3.5 s seamless purr loop at -22 LUFS). content/sounds.json labels each sound with meanings (greeting, request, curiosity, complaint, happiness). Two players (voice and purr). The purr loops while petted, grows by 3 dB per pet and fades out after 2.2-3.2 s without petting. Chirp when a window is noticed (35%), greeting when woken (40%). Version 0.2.5.
 - 17.12.2026: Phase 2b passed QA (all 24 meow variants reachable, no repeats; purr loop continuous over 31 s; chirp 36%, wake greeting 37%; regression passed). Build 0.2.5 exported. Listening test by ear still open (loop seam, same-cat impression).
-- Next: Phase 3 (brain).
+- 17.12.2026: Phase 3 code written (Brain.cs, Main.Brain.cs, WhyWindow.cs): needs energy, curiosity, play, attention with drift and events, saved in user://brain.json; personality sliders (energetic, brave, clingy) in the panel; mood of the day; daily rhythm (alertness by hour); all decisions weighted by the brain and logged; "enough!" after too much petting; greeting after a 10+ minute break; "Why did he do that?" window. Hunger and thirst come with Phase 4. Version 0.3.0.
+- 17.12.2026: Plan changed: hunger, thirst, items and sleeping in a bed are parked until the core Tobi is done (new section G, with gamification as an open idea). Phases renumbered: 4 New poses, 5 Liveliness, 6 Desktop and room, 7 Bond and memory, 8 Packaging.
+- 17.12.2026: Phase 3 QA fixes: panel bottom row sizes buttons by their text (Turkish clipped at 150%); while he has had enough petting, a press no longer interrupts his swat or walk away (only a real drag does); the walk interval's final ratio is clamped to 0.15-3. Do not disturb alone is not a break for the greeting (on purpose: you are at the computer).
+- Next: focused QA of Phase 3, then build 0.3.0, then Phase 4 (new poses; needs image sheets E.3) or Phase 5 (liveliness, no new images needed).

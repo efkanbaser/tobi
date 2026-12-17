@@ -83,6 +83,7 @@ public partial class Main
         };
         panel.Acted += OnPanelAction;
         panel.PurrPicked += OnPurrPicked;
+        panel.PersonalityChanged += OnPersonalityChanged;
         AddChild(panel);
     }
 
@@ -101,6 +102,8 @@ public partial class Main
             if (dndUntil > t) return Strings.T("status.dnd", Math.Max(1, (int)Math.Ceiling((dndUntil - t) / 60000.0)));
             return Strings.T("status.quiet");
         }
+        if (t < enoughUntil) return Strings.T("status.enough");
+        if (t < greetUntil && !snooze) return Strings.T("status.greeted");
         if (Airborne) return Strings.T("status.jumping");
         if (walking)
         {
@@ -135,6 +138,10 @@ public partial class Main
         i.VoiceName = sounds.CustomPurrPath == null ? "" : System.IO.Path.GetFileName(sounds.CustomPurrPath);
         i.DoNotDisturb = dndUntil > 0;
         i.Size = catSize;
+        i.MoodText = Strings.T("panel.mood", Strings.T("mood." + brain.Mood));
+        i.Energetic = brain.Energetic;
+        i.Brave = brain.Brave;
+        i.Clingy = brain.Clingy;
         int index = Array.IndexOf(settings.SizeOptions, catSize);
         i.CanSmaller = index > 0;
         i.CanBigger = index >= 0 && index < settings.SizeOptions.Length - 1;
@@ -158,6 +165,7 @@ public partial class Main
             case "sounds": ToggleSounds(); break;
             case "meow": MeowOrOwnVoice(); break;
             case "dnd": ToggleDoNotDisturb(); break;
+            case "why": OpenWhy(); break;
             case "quit": QuitApp(); break;
         }
         UpdateTray();

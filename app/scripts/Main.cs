@@ -32,6 +32,7 @@ public partial class Main : Node2D
 
     bool pressed, dragged;
     bool pressedWhileAsleep;   // a plain click on sleeping Tobi wakes him with a stretch
+    bool calmPress;            // pressed while he has had enough petting: nothing is interrupted unless it becomes a drag
     Vector2I pressMouse;
     double pressX;
     int pressY;
@@ -76,6 +77,7 @@ public partial class Main : Node2D
         tray.Chosen += OnTrayChoice;
         AddChild(tray);
 
+        StartBrain();
         ApplyWindowSize();
         var z = StartGround();
         groundX = z.X;
@@ -86,6 +88,7 @@ public partial class Main : Node2D
         UpdateKeyboardWatch();
         UpdateTray();
         CreatePanel();
+        CreateWhy();
         OpenPanel();
 
         GD.Print($"Tobi started. Platform: {platform.Name}, size: {catSize} px, screens: {DisplayServer.GetScreenCount()}, position: {z}");
@@ -98,6 +101,7 @@ public partial class Main : Node2D
         platform.Poll();
         CheckSignal(t);
         CheckQuiet(t);
+        BrainStep(t);
         // Once, after the windows are on screen: hide from the taskbar and do not steal focus.
         if (frameCounter < 3 && ++frameCounter == 2)
         {
@@ -139,6 +143,7 @@ public partial class Main : Node2D
     public override void _ExitTree()
     {
         SavePosition();
+        brain?.Save();
         if (watching) platform?.WatchKeyboard(false);
         lockStream?.Dispose();
         lockStream = null;
@@ -188,6 +193,16 @@ public partial class Main : Node2D
         pressMouse = DisplayServer.MouseGetPosition();
         pressX = groundX;
         pressY = groundY;
+        // While he has had enough petting, a press does not interrupt him (his swat or his walk away);
+        // only a real drag does, once it starts (see DragUpdate).
+        calmPress = !snooze && Now < enoughUntil;
+        if (calmPress) return;
+        InterruptPress();
+    }
+
+    /// <summary>Stops whatever Tobi is doing because he is being pressed or dragged.</summary>
+    void InterruptPress()
+    {
         InterruptFlight();
         activity = null;
         StopWalk();
@@ -200,7 +215,15 @@ public partial class Main : Node2D
     void DragUpdate()
     {
         Vector2I delta = DisplayServer.MouseGetPosition() - pressMouse;
-        if (!dragged && Math.Abs(delta.X) + Math.Abs(delta.Y) > 4) dragged = true;
+        if (!dragged && Math.Abs(delta.X) + Math.Abs(delta.Y) > 4)
+        {
+            dragged = true;
+            if (calmPress)
+            {
+                calmPress = false;
+                InterruptPress();
+            }
+        }
         if (!dragged) return;
         Detach();
         groundX = pressX + delta.X;
@@ -211,6 +234,7 @@ public partial class Main : Node2D
     void DragEnd()
     {
         pressed = false;
+        calmPress = false;
         bool wasAsleep = pressedWhileAsleep;
         pressedWhileAsleep = false;
         if (!dragged)
@@ -369,6 +393,7 @@ public partial class Main : Node2D
         switch (choice)
         {
             case Tray.OpenPanel: OpenPanel(); break;
+            case Tray.Why: OpenWhy(); break;
             case Tray.Pet: React("pet"); break;
             case Tray.Paw: React("paw"); break;
             case Tray.Stretch: React("stretch"); break;
@@ -438,6 +463,7 @@ public partial class Main : Node2D
     {
         SavePosition();
         SavePrefs();
+        brain?.Save();
         GetTree().Quit();
     }
 }

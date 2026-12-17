@@ -29,6 +29,9 @@ public sealed class Settings
     public RangeValue FrameJitter { get; set; } = new(0.85, 1.15);
     public QuietSettings Quiet { get; set; } = new();
     public PanelSettings Panel { get; set; } = new();
+    public BrainSettings Brain { get; set; } = new();
+    public PetLimitSettings PetLimit { get; set; } = new();
+    public GreetingSettings Greeting { get; set; } = new();
 
     public int ValidSize(int requested)
     {
@@ -318,6 +321,134 @@ public sealed class PanelSettings
     public int PortraitSize { get; set; } = 120;
 }
 
+/// <summary>Tobi's inner world: needs, personality, mood of the day and daily rhythm (see Brain.cs).</summary>
+public sealed class BrainSettings
+{
+    /// <summary>Need values (0-1) at the very first start.</summary>
+    public Dictionary<string, double> Start { get; set; } = new()
+    {
+        ["energy"] = 0.6, ["curiosity"] = 0.5, ["play"] = 0.5, ["attention"] = 0.5,
+    };
+    /// <summary>Change per minute while awake, rolled once per app start. Negative = falls.</summary>
+    public Dictionary<string, RangeValue> DriftAwakePerMin { get; set; } = new()
+    {
+        ["energy"] = new RangeValue(-0.006, -0.004),
+        ["curiosity"] = new RangeValue(0.005, 0.008),
+        ["play"] = new RangeValue(0.005, 0.008),
+        ["attention"] = new RangeValue(0.008, 0.012),
+    };
+    /// <summary>Change per minute while asleep (also used for the time the app was closed).</summary>
+    public Dictionary<string, RangeValue> DriftAsleepPerMin { get; set; } = new()
+    {
+        ["energy"] = new RangeValue(0.025, 0.035),
+        ["curiosity"] = new RangeValue(0.001, 0.002),
+        ["play"] = new RangeValue(0.001, 0.002),
+        ["attention"] = new RangeValue(0.002, 0.003),
+    };
+    /// <summary>Event name -> change per need. Events: walk, sniff, trot, pounce, paw, roll, swat, jump, notice, pet, typing, greet.</summary>
+    public Dictionary<string, Dictionary<string, double>> Events { get; set; } = new()
+    {
+        ["walk"] = new() { ["energy"] = -0.004 },
+        ["sniff"] = new() { ["curiosity"] = -0.02, ["energy"] = -0.002 },
+        ["trot"] = new() { ["energy"] = -0.010 },
+        ["pounce"] = new() { ["energy"] = -0.010, ["play"] = -0.12 },
+        ["paw"] = new() { ["energy"] = -0.005, ["play"] = -0.05 },
+        ["roll"] = new() { ["energy"] = -0.006, ["play"] = -0.08 },
+        ["swat"] = new() { ["play"] = -0.03 },
+        ["jump"] = new() { ["curiosity"] = -0.10, ["energy"] = -0.03 },
+        ["notice"] = new() { ["curiosity"] = -0.02 },
+        ["pet"] = new() { ["attention"] = -0.05 },
+        ["typing"] = new() { ["attention"] = -0.004 },
+        ["greet"] = new() { ["attention"] = -0.3 },
+    };
+    /// <summary>Personality (0-1) used until the user moves a slider.</summary>
+    public PersonalitySettings Personality { get; set; } = new();
+    /// <summary>After a slider moved, prefs are saved this long later.</summary>
+    public int PersonalitySaveMs { get; set; } = 600;
+    public MoodSettings Mood { get; set; } = new();
+    /// <summary>Daily rhythm: [hour, alertness] points, linearly interpolated over 24 hours (local time).</summary>
+    public double[][] Rhythm { get; set; } =
+    {
+        new[] { 0.0, 0.45 }, new[] { 6.0, 0.55 }, new[] { 8.0, 1.1 }, new[] { 11.0, 1.0 }, new[] { 13.0, 0.75 },
+        new[] { 15.0, 0.7 }, new[] { 17.0, 1.1 }, new[] { 20.0, 0.95 }, new[] { 23.0, 0.6 },
+    };
+    /// <summary>Every final multiplier the brain produces stays inside this range.</summary>
+    public double MinFactor { get; set; } = 0.15;
+    public double MaxFactor { get; set; } = 3;
+    /// <summary>The automatic sleep threshold (sleep.idleMs after the brain) stays inside this range.</summary>
+    public double SleepIdleMinMs { get; set; } = 30000;
+    public double SleepIdleMaxMs { get; set; } = 240000;
+    public int SaveEveryMs { get; set; } = 60000;
+    /// <summary>At most this much time while the app was closed is applied to the needs at the next start.</summary>
+    public double CatchUpMaxMs { get; set; } = 28800000;
+    /// <summary>How many decisions the "Why did he do that?" window remembers, and how often it refreshes.</summary>
+    public int LogSize { get; set; } = 40;
+    public int WhyRefreshMs { get; set; } = 500;
+}
+
+public sealed class PersonalitySettings
+{
+    /// <summary>0 = lazy, 1 = energetic.</summary>
+    public double Energetic { get; set; } = 0.5;
+    /// <summary>0 = shy, 1 = brave.</summary>
+    public double Brave { get; set; } = 0.5;
+    /// <summary>0 = independent, 1 = clingy.</summary>
+    public double Clingy { get; set; } = 0.5;
+}
+
+public sealed class MoodSettings
+{
+    /// <summary>Chance weights of the mood of the day (rolled once per local calendar day).</summary>
+    public Dictionary<string, double> Weights { get; set; } = new()
+    {
+        ["playful"] = 18, ["sleepy"] = 14, ["curious"] = 18, ["cuddly"] = 16, ["independent"] = 12, ["calm"] = 22,
+    };
+    /// <summary>Mood -> factor name -> multiplier. Names: drift.NEED (rise speed), drain.NEED (fall speed), swat, jump, accompany, ignore, walkInterval.</summary>
+    public Dictionary<string, Dictionary<string, double>> Factors { get; set; } = new()
+    {
+        ["playful"] = new() { ["drift.play"] = 1.6, ["swat"] = 1.4 },
+        ["sleepy"] = new() { ["drain.energy"] = 1.5, ["walkInterval"] = 1.3 },
+        ["curious"] = new() { ["drift.curiosity"] = 1.6, ["jump"] = 1.3 },
+        ["cuddly"] = new() { ["drift.attention"] = 1.6, ["accompany"] = 1.3 },
+        ["independent"] = new() { ["drift.attention"] = 0.6, ["ignore"] = 1.4 },
+        ["calm"] = new() { ["walkInterval"] = 1.15 },
+    };
+}
+
+/// <summary>"Enough!" when he is petted too much.</summary>
+public sealed class PetLimitSettings
+{
+    /// <summary>Pets are counted inside this sliding window.</summary>
+    public RangeValue WindowMs { get; set; } = new(18000, 24000);
+    /// <summary>Pets allowed inside the window; rolled once per session, then scaled by clingy and attention.</summary>
+    public RangeValue Limit { get; set; } = new(6, 10);
+    /// <summary>limit x (ClingyBase + ClingySpan * clingy) x (AttentionBase + AttentionSpan * attention)</summary>
+    public double ClingyBase { get; set; } = 0.7;
+    public double ClingySpan { get; set; } = 0.6;
+    public double AttentionBase { get; set; } = 0.85;
+    public double AttentionSpan { get; set; } = 0.3;
+    /// <summary>How long pets are ignored afterwards.</summary>
+    public RangeValue IgnoreMs { get; set; } = new(8000, 15000);
+    /// <summary>Chance to walk away (only with Roam freely), and how long after the swat the walk starts.</summary>
+    public double WalkAwayChance { get; set; } = 0.5;
+    public int WalkAwayDelayMs { get; set; } = 600;
+    /// <summary>The purr fades out this fast when he has had enough.</summary>
+    public int PurrCutMs { get; set; } = 150;
+}
+
+/// <summary>Greeting after a break: he is happy when you come back.</summary>
+public sealed class GreetingSettings
+{
+    /// <summary>The break (no input, or screen locked) must last at least this long.</summary>
+    public RangeValue BreakMs { get; set; } = new(600000, 600000);
+    /// <summary>At most one greeting per this long.</summary>
+    public RangeValue CooldownMs { get; set; } = new(1200000, 1800000);
+    public int CheckMs { get; set; } = 1000;
+    public int StatusMs { get; set; } = 6000;
+    /// <summary>A qualified break that could not be greeted yet (hidden, quiet time) is forgotten after this long.</summary>
+    public int PendingMaxMs { get; set; } = 5400000;
+}
+
 /// <summary>The user's changing data: user://prefs.json
 /// (Windows: %APPDATA%\Tobi, macOS: ~/Library/Application Support/Tobi)</summary>
 public sealed class UserPrefs
@@ -332,6 +463,13 @@ public sealed class UserPrefs
     public bool? Typing { get; set; }
     /// <summary>The user's own purr recording (null = Tobi's own voice).</summary>
     public string PurrPath { get; set; }
+    /// <summary>Personality sliders, 0-1 (null = settings default).</summary>
+    public double? Energetic { get; set; }
+    public double? Brave { get; set; }
+    public double? Clingy { get; set; }
+    /// <summary>Mood of the day and the local date (yyyy-MM-dd) it was rolled on.</summary>
+    public string Mood { get; set; }
+    public string MoodDate { get; set; }
 
     public static UserPrefs Load() => JsonFile.Read<UserPrefs>(FilePath) ?? new UserPrefs();
     public void Save() => JsonFile.Write(FilePath, this);

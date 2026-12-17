@@ -29,6 +29,7 @@ public partial class Main
     int facing = 1;
     bool roam = true, leavePrints = true;
     bool snooze;               // asleep until "Wake up"
+    long autoSleepEpoch = long.MinValue;   // the lastInteraction value he fell asleep at (automatic sleep)
 
     bool walking;
     double distance, routeLength, walkSpeed;
@@ -99,7 +100,7 @@ public partial class Main
         blinkLength = Dice.RollMs(settings.Blink.DurationMs);
     }
 
-    void PlanWalk() => nextWalk = Now + Dice.RollMs(settings.Walk.IntervalMs);
+    void PlanWalk() => nextWalk = Now + brain.WalkIntervalMs(Dice.RollMs(settings.Walk.IntervalMs));
 
     void Wake()
     {
@@ -115,7 +116,19 @@ public partial class Main
 
     int TowardCenter(Rect2I area) => groundX < area.Position.X + area.Size.X / 2 ? 1 : -1;
 
-    bool IsSleeping(long t) => snooze || (!pressed && !walking && activity == null && t - lastInteraction > sleepAfterMs);
+    /// <summary>Asleep by choice, or after no interaction for the brain-adjusted threshold. Once he fell asleep by himself he stays asleep until the next interaction.</summary>
+    bool IsSleeping(long t)
+    {
+        if (snooze) return true;
+        if (pressed || walking || activity != null) return false;
+        if (autoSleepEpoch == lastInteraction) return true;
+        if (t - lastInteraction > SleepAfter)
+        {
+            autoSleepEpoch = lastInteraction;
+            return true;
+        }
+        return false;
+    }
 
     // ---------------------------------------------------------------- every frame
 
@@ -153,20 +166,21 @@ public partial class Main
 
         // If free roaming is on, goes for a walk now and then (if there was interaction recently).
         if (!walking && !pressed && roam && !snooze && activity == null && !Deciding(t) && t > nextWalk
-            && t - lastInteraction < sleepAfterMs)
+            && t - lastInteraction < SleepAfter)
             StartWalk();
         if (walking) WalkStep(t);
         DropPrint(t);
 
         if (t > nextBlink + blinkLength) ScheduleBlink(t, settings.Blink.IntervalMs);
         bool sleeping = IsSleeping(t);
+        NoteSleep(sleeping, t);
 
         // When idle, at random: change the rest pose or do an activity.
         var r = settings.Idle;
         if (!sleeping && !pressed && !walking && activity == null && !Deciding(t) && t > nextIdle
             && t - typedAt > afterTypingMs && t - swattedAt > afterSwatMs && t - pettedAt > afterPetMs)
         {
-            string choice = idleBoredom.Pick(t, r.Weights);
+            string choice = brain.Decide("idle", r.Weights, idleBoredom, t);
             RollGuards();
             nextIdle = t + Dice.RollMs(r.IntervalMs);
             if (choice == null || choice == "changePose") NewRestPose(t);
@@ -176,7 +190,7 @@ public partial class Main
 
         var swat = settings.MouseSwat;
         var g = new Appearance { Pose = "sit" };
-        if (pressed) g.Pose = "sit";
+        if (pressed && !calmPress) g.Pose = "sit";
         else if (sleeping) g.Pose = "sleep";
         else if (walking)
         {
@@ -253,6 +267,12 @@ public partial class Main
     void React(string what)
     {
         if (quiet || Airborne) return;
+        if (what == "pet" && !snooze && Now < enoughUntil)
+        {
+            // He has had enough: no heart, no purr, and his swat or walk away goes on. The click still counts as interaction.
+            lastInteraction = Now;
+            return;
+        }
         if (userHidden) ToggleHidden();
         bool wasAsleep = snooze;
         EndDecision(true);
@@ -267,6 +287,12 @@ public partial class Main
         switch (what)
         {
             case "pet":
+                if (NotePet(t))
+                {
+                    BeginEnough(t);
+                    break;
+                }
+                brain.Event("pet");
                 pettedAt = t;
                 eyesClosedMs = Dice.RollMs(settings.Petting.EyesClosedMs);
                 sounds.Purr();
@@ -319,6 +345,7 @@ public partial class Main
         }
         activity = id;
         activityStart = t;
+        brain.Event(id);
     }
 
     bool PlayActivity(long t, ref Appearance g)
@@ -457,9 +484,12 @@ public partial class Main
         }
         else
         {
-            lastGait = gaitBoredom.Pick(t, settings.Walk.GaitWeights, lastGait);
+            lastGait = brain.Decide("gait", settings.Walk.GaitWeights, gaitBoredom, t, lastGait);
             gait = ParseGait(lastGait);
         }
+        brain.Event("walk");
+        if (gait == Gait.Sniff) brain.Event("sniff");
+        else if (gait == Gait.Trot) brain.Event("trot");
         var gaitCfg = settings.Walk.ForGait(gait);
         walkSpeed = Dice.Roll(gaitCfg.Speed) * Dice.Roll(settings.Walk.SpeedMultiplier);
         int margin = (int)(catSize * settings.Walk.EdgeMargin);
@@ -470,7 +500,7 @@ public partial class Main
         underPending = false;
         pauseUntil = 0;
         var pause = settings.Walk.Pause;
-        pauseAt = kind != WalkKind.Aside && routeLength > catSize && Dice.Chance(pause.Chance)
+        pauseAt = kind != WalkKind.Aside && routeLength > catSize && brain.Chance("walkPause", pause.Chance)
             ? routeLength * Dice.Uniform(pause.AtRoute)
             : -1;
         walkStyle = RollStyle();

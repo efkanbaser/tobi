@@ -87,4 +87,6 @@ public sealed class MacPlatform : IPlatform
     public Rect2I? PerchFrame(long id) => null; // Implemented and tested in Phase 9
 
     public bool IsQuietTime() => false; // Implemented and tested in Phase 9
+
+    public double? SystemIdleSeconds() => null; // Implemented and tested in Phase 9
 }

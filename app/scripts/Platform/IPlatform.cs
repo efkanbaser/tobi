@@ -40,6 +40,9 @@ public interface IPlatform
     /// <summary>Starts or stops listening for key activity. Returns true if listening is now active.</summary>
     bool WatchKeyboard(bool on);
 
+    /// <summary>Seconds since the last keyboard or mouse input anywhere on the system, or null if it cannot be read.</summary>
+    double? SystemIdleSeconds();
+
     /// <summary>True while a full-screen app, game or presentation is in front, or the session is locked.</summary>
     bool IsQuietTime();
 }
@@ -67,4 +70,5 @@ public sealed class NullPlatform : IPlatform
 #pragma warning restore CS0067
     public bool WatchKeyboard(bool on) => false;
     public bool IsQuietTime() => false;
+    public double? SystemIdleSeconds() => null;
 }

@@ -286,6 +286,15 @@ public partial class Sounds : Node
         return null;
     }
 
+    /// <summary>Ends the purr session and fades it out quickly (he has had enough petting).</summary>
+    public void EndPurr(double fadeSeconds)
+    {
+        purrActive = false;
+        if (purrPlayer == null || !purrPlayer.Playing) return;
+        float seconds = Math.Max(0.05f, (float)fadeSeconds);
+        purrFallDbPerSec = Math.Max(1f, (purrCurrentDb - SilentDb) / seconds);
+    }
+
     void StopPurr()
     {
         purrActive = false;

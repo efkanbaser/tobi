@@ -46,6 +46,13 @@ public sealed class WindowsPlatform : IPlatform
         public IntPtr hwndTarget;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct LASTINPUTINFO
+    {
+        public uint cbSize;
+        public uint dwTime;
+    }
+
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     delegate IntPtr WndProcDelegate(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
@@ -106,6 +113,9 @@ public sealed class WindowsPlatform : IPlatform
 
     [DllImport("dwmapi.dll")]
     static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+
+    [DllImport("user32.dll")]
+    static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
 
     [DllImport("shell32.dll")]
     static extern int SHQueryUserNotificationState(out int state);
@@ -294,6 +304,22 @@ public sealed class WindowsPlatform : IPlatform
         if (warned) return;
         warned = true;
         GD.PushWarning(text);
+    }
+
+    public double? SystemIdleSeconds()
+    {
+        try
+        {
+            var info = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
+            if (!GetLastInputInfo(ref info)) return null;
+            // dwTime is a 32-bit tick count that wraps every 49.7 days: compare with the low 32 bits of the current tick count.
+            uint idleMs = unchecked((uint)System.Environment.TickCount64 - info.dwTime);
+            return idleMs / 1000.0;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     public bool IsQuietTime()

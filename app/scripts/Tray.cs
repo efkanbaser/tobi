@@ -7,7 +7,7 @@ namespace Tobi;
 /// Left click opens the control panel (not on macOS), right click shows the menu.</summary>
 public partial class Tray : Node
 {
-    public const int ToggleHide = 1, ResetPosition = 2, Quit = 3, OpenPanel = 4, SleepWake = 5;
+    public const int ToggleHide = 1, ResetPosition = 2, Quit = 3, OpenPanel = 4, SleepWake = 5, Why = 6;
     public const int Pet = 10, Paw = 11, Stretch = 12, Groom = 13, Roll = 14, Pounce = 15, Walk = 16, ChangeRest = 17;
     public const int Roam = 20, PawPrints = 21, Sounds = 22;
     public const int FirstSize = 30;
@@ -42,6 +42,7 @@ public partial class Tray : Node
         for (int i = 0; i < SizeOptions.Length; i++)
             menu.AddRadioCheckItem(Strings.T("menu.size", SizeOptions[i]), FirstSize + i);
         menu.AddSeparator();
+        menu.AddItem(Strings.T("menu.why"), Why);
         menu.AddItem(Strings.T("menu.hide"), ToggleHide);
         menu.AddItem(Strings.T("menu.resetPosition"), ResetPosition);
         menu.AddItem(Strings.T("menu.quit"), Quit);

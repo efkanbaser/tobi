@@ -51,6 +51,7 @@ public partial class Main
         consideredUntil = t + Dice.RollMs(cfg.ReconsiderMs);
         facing = edge.Position.X + edge.Size.X / 2 > Feet.X ? 1 : -1;
         StartCurious(t);
+        brain.Event("notice");
         if (Dice.Chance(settings.Sounds.NoticeChirpChance)) sounds.Say("curiosity");
         decUntil = t + Dice.RollMs(cfg.NoticeMs);
         lastKey = "";
@@ -107,7 +108,7 @@ public partial class Main
     void ChooseWindowAction(long t)
     {
         var cfg = settings.WindowDecisions;
-        string pick = windowBoredom.Pick(t, cfg.Weights);
+        string pick = brain.Decide("window", cfg.Weights, windowBoredom, t);
         switch (pick)
         {
             case "jump":
@@ -141,7 +142,7 @@ public partial class Main
     void FinishWiggle(long t)
     {
         long id = decWindow;
-        bool backOut = Dice.Chance(settings.WindowDecisions.BackOutChance);
+        bool backOut = brain.Chance("backOut", settings.WindowDecisions.BackOutChance);
         Rect2I edge = UsableEdge(id);
         OsWindow? front = platform.ForegroundWindow();
         bool stillThere = front != null && !front.Value.IsOwn && front.Value.Id == id && !IsEmpty(edge);
@@ -154,6 +155,7 @@ public partial class Main
             lastKey = "";
             return;
         }
+        brain.Event("jump");
         Launch(OnRail(edge, Feet.X), id, edge, t);
     }
 
@@ -185,7 +187,7 @@ public partial class Main
     // He is under the window: jump or stay.
     void ArrivedUnder(long t)
     {
-        string pick = windowBoredom.Pick(t, settings.WindowDecisions.AfterWalkWeights);
+        string pick = brain.Decide("windowAfterWalk", settings.WindowDecisions.AfterWalkWeights, windowBoredom, t);
         if (pick == "jump" && !IsEmpty(UsableEdge(decWindow)))
         {
             StartWiggle(t);
@@ -215,12 +217,13 @@ public partial class Main
         {
             mouseInside = true;
             mouseRedecideAt = t + Dice.RollMs(swat.RedecideMs);
-            mouseAction = mouseBoredom.Pick(t, swat.Weights) ?? "ignore";
+            mouseAction = brain.Decide("mouse", swat.Weights, mouseBoredom, t) ?? "ignore";
         }
         if (mouseAction == "swat")
         {
             if (t - swattedAt <= swatIntervalMs) return;
             swattedAt = t;
+            brain.Event("swat");
             facing = mouse.X > groundX ? 1 : -1;
             lastInteraction = t;
             RollGuards();
@@ -248,11 +251,12 @@ public partial class Main
         keyPauseMs = Dice.RollMs(settings.Typing.PauseMs);
         if (burstStart)
         {
-            typeMode = keyBoredom.Pick(t, settings.Typing.Weights) ?? "accompany";
+            typeMode = brain.Decide("typing", settings.Typing.Weights, keyBoredom, t) ?? "accompany";
             typingHoldMs = Dice.RollMs(settings.Typing.DurationMs);
             typingTapMs = Dice.RollMs(settings.Typing.TapPhaseMs);
         }
         typedAt = t;
+        if (typeMode == "accompany") brain.Event("typing");
         if (typeMode == "watch")
         {
             // Looks at you (toward the middle of the screen) while the burst lasts.
@@ -279,6 +283,7 @@ public partial class Main
         Vector2I m = DisplayServer.MouseGetPosition();
         // Clicks on Tobi's own panel do not count.
         if (panel != null && panel.Visible && new Rect2I(panel.Position, panel.Size).HasPoint(m)) return;
+        if (whyWindow != null && whyWindow.Visible && new Rect2I(whyWindow.Position, whyWindow.Size).HasPoint(m)) return;
         if (Math.Abs(m.X - groundX) > catSize * cfg.Horizontal || m.Y > groundY || m.Y < groundY - catSize * cfg.Vertical) return;
 
         asideClicks.Add(t);

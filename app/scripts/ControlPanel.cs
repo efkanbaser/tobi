@@ -11,6 +11,9 @@ public sealed class PanelInfo
     public bool Airborne, Quiet, Snooze, Roam, Prints, Typing, Hidden, SoundsOn, CustomVoice, DoNotDisturb, CanSmaller, CanBigger;
     public int Size;
     public string VoiceName = "";
+    /// <summary>"Today: playful" (already translated) and the three personality sliders (0-1).</summary>
+    public string MoodText = "";
+    public double Energetic = 0.5, Brave = 0.5, Clingy = 0.5;
 }
 
 /// <summary>
@@ -20,7 +23,7 @@ public sealed class PanelInfo
 public partial class ControlPanel : Window
 {
     // Logical size; the real window size is this times the screen scale.
-    const int DesignWidth = 660, DesignHeight = 590;
+    const int DesignWidth = 660, DesignHeight = 690;
 
     static readonly Color Ivory = new(249 / 255f, 247 / 255f, 240 / 255f);
     static readonly Color Paper = new(255 / 255f, 253 / 255f, 248 / 255f);
@@ -42,6 +45,8 @@ public partial class ControlPanel : Window
     public event Action<string> Acted;
     /// <summary>The user picked a purr recording file.</summary>
     public event Action<string> PurrPicked;
+    /// <summary>A personality slider moved: its id (energetic, brave, clingy) and the new value (0-1).</summary>
+    public event Action<string, double> PersonalityChanged;
 
     bool built, placed;
     float scale = 1f;
@@ -52,6 +57,9 @@ public partial class ControlPanel : Window
     Label statusLabel, sizeLabel;
     Button sleepButton, roamButton, printsButton, typingButton, hideButton, recallButton;
     Button smallerButton, biggerButton, soundsButton, meowButton, dndButton, restButton;
+    Label moodLabel;
+    HSlider energeticSlider, braveSlider, clingySlider;
+    bool draggingSlider;
 
     public ControlPanel()
     {
@@ -95,13 +103,13 @@ public partial class ControlPanel : Window
         return ScreenAt(center);
     }
 
-    static int ScreenAt(Vector2I point)
+    internal static int ScreenAt(Vector2I point)
     {
         int screen = DisplayServer.GetScreenFromRect(new Rect2(point.X, point.Y, 1, 1));
         return screen >= 0 && screen < DisplayServer.GetScreenCount() ? screen : DisplayServer.GetPrimaryScreen();
     }
 
-    static float ScaleFor(int screen)
+    internal static float ScaleFor(int screen)
     {
         float value = OS.GetName() == "macOS" ? DisplayServer.ScreenGetScale(screen) : DisplayServer.ScreenGetDpi(screen) / 96f;
         if (value < 1f || value > 8f) value = 1f;
@@ -164,6 +172,19 @@ public partial class ControlPanel : Window
         biggerButton.Disabled = !i.CanBigger;
         Put(dndButton, Strings.T(i.DoNotDisturb ? "panel.dndResume" : "panel.dnd"));
         dndButton.SetPressedNoSignal(i.DoNotDisturb);
+        dndButton.TooltipText = dndButton.Text;   // the tooltip follows the label (Resume / Do not disturb)
+        if (moodLabel.Text != i.MoodText) moodLabel.Text = i.MoodText;
+        if (!draggingSlider)
+        {
+            SetSlider(energeticSlider, i.Energetic);
+            SetSlider(braveSlider, i.Brave);
+            SetSlider(clingySlider, i.Clingy);
+        }
+    }
+
+    static void SetSlider(HSlider slider, double value)
+    {
+        if (Math.Abs(slider.Value - value) > 0.0005) slider.SetValueNoSignal(value);
     }
 
     // ---------------------------------------------------------------- building the UI
@@ -232,6 +253,8 @@ public partial class ControlPanel : Window
         prefs.AddChild(pick);
         meowButton = AddTo(prefs, Strings.T("panel.meow"), "meow");
         column.AddChild(prefs);
+        column.AddChild(Spacer(12));
+        column.AddChild(BuildPersonality());
 
         column.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
         column.AddChild(BuildBottomRow());
@@ -319,34 +342,116 @@ public partial class ControlPanel : Window
         return cell;
     }
 
+    Control BuildPersonality()
+    {
+        var box = new VBoxContainer();
+        box.AddThemeConstantOverride("separation", 4);
+
+        var head = new HBoxContainer();
+        var heading = Heading(Strings.T("panel.section.personality"));
+        heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        head.AddChild(heading);
+        moodLabel = new Label { VerticalAlignment = VerticalAlignment.Center };
+        moodLabel.AddThemeColorOverride("font_color", Muted);
+        head.AddChild(moodLabel);
+        box.AddChild(head);
+
+        energeticSlider = AddSliderRow(box, "panel.personality.energetic", "energetic");
+        braveSlider = AddSliderRow(box, "panel.personality.brave", "brave");
+        clingySlider = AddSliderRow(box, "panel.personality.clingy", "clingy");
+        return box;
+    }
+
+    HSlider AddSliderRow(VBoxContainer box, string textKey, string id)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 12);
+        var caption = new Label
+        {
+            Text = Strings.T(textKey),
+            CustomMinimumSize = new Vector2(190, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        caption.AddThemeColorOverride("font_color", Muted);
+        row.AddChild(caption);
+
+        var slider = new HSlider
+        {
+            MinValue = 0,
+            MaxValue = 1,
+            Step = 0.05,
+            Value = 0.5,
+            Scrollable = false,
+            TooltipText = Strings.T("tip.personality"),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            CustomMinimumSize = new Vector2(0, 24),
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+        };
+        slider.ValueChanged += value => PersonalityChanged?.Invoke(id, value);
+        slider.DragStarted += () => draggingSlider = true;
+        slider.DragEnded += changed => draggingSlider = false;
+        row.AddChild(slider);
+        box.AddChild(row);
+        return slider;
+    }
+
     Control BuildBottomRow()
     {
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 10);
+        row.AddThemeConstantOverride("separation", 8);
 
         var hidePanel = Make(Strings.T("panel.hidePanel"), false);
         MakeQuiet(hidePanel);
-        hidePanel.SizeFlagsStretchRatio = 1f;
         hidePanel.Pressed += () => Hide();
         row.AddChild(hidePanel);
 
         restButton = Make(Strings.T("panel.rest"), false, Strings.T("tip.rest"));
-        restButton.SizeFlagsStretchRatio = 1.1f;
         restButton.Pressed += () => Acted?.Invoke("rest");
         reactionButtons.Add(restButton);
         row.AddChild(restButton);
 
         dndButton = Make(Strings.T("panel.dnd"), true);
-        dndButton.SizeFlagsStretchRatio = 2.1f;
         dndButton.Pressed += () => Acted?.Invoke("dnd");
         row.AddChild(dndButton);
 
+        var whyButton = Make(Strings.T("panel.why"), false, Strings.T("tip.why"));
+        MakeQuiet(whyButton);
+        whyButton.Pressed += () => Acted?.Invoke("why");
+        row.AddChild(whyButton);
+
         var quit = Make(Strings.T("panel.quit"), false);
         MakeQuiet(quit);
-        quit.SizeFlagsStretchRatio = 1f;
         quit.Pressed += () => Acted?.Invoke("quit");
         row.AddChild(quit);
+        foreach (Node child in row.GetChildren())
+        {
+            if (child is not Button button) continue;
+            // The tooltip always starts with the full label, then the explanation if there is one.
+            button.TooltipText = string.IsNullOrEmpty(button.TooltipText) ? button.Text : button.Text + "\n" + button.TooltipText;
+        }
+        // Sizes need the real font, which is known once the row is in the tree.
+        row.Ready += () => FitToText(row);
         return row;
+    }
+
+    /// <summary>Gives each button at least the rendered width of its label plus its padding, and shares the rest in proportion to it,
+    /// so no language clips a label (e.g. Turkish "Neden?" at any scaling).</summary>
+    static void FitToText(HBoxContainer row)
+    {
+        foreach (Node child in row.GetChildren())
+        {
+            if (child is not Button button) continue;
+            Font font = button.GetThemeFont("font");
+            int fontSize = button.GetThemeFontSize("font_size");
+            float textWidth = font != null ? font.GetStringSize(button.Text, HorizontalAlignment.Left, -1, fontSize).X : button.Text.Length * 8f;
+            float padding = 0;
+            StyleBox normal = button.GetThemeStylebox("normal");
+            if (normal != null) padding = normal.GetMinimumSize().X;
+            float width = Mathf.Ceil(textWidth + padding + 6);
+            button.CustomMinimumSize = new Vector2(width, button.CustomMinimumSize.Y);
+            button.SizeFlagsStretchRatio = Math.Max(1f, width);
+        }
     }
 
     // ---------------------------------------------------------------- purr file
@@ -430,7 +535,7 @@ public partial class ControlPanel : Window
         return style;
     }
 
-    static Theme MakeTheme()
+    internal static Theme MakeTheme()
     {
         var theme = new Theme { DefaultFontSize = 14 };
         theme.SetColor("font_color", "Label", Ink);
@@ -451,6 +556,17 @@ public partial class ControlPanel : Window
         theme.SetColor("font_focus_color", "Button", Green);
         theme.SetColor("font_disabled_color", "Button", DisabledInk);
         theme.SetFontSize("font_size", "Button", 13);
+
+        // Sliders: a thin track, filled in green up to the grabber.
+        var track = Flat(Line, Line, 0, 3);
+        track.ContentMarginTop = 2;
+        track.ContentMarginBottom = 2;
+        var filled = Flat(Green, Green, 0, 3);
+        filled.ContentMarginTop = 2;
+        filled.ContentMarginBottom = 2;
+        theme.SetStylebox("slider", "HSlider", track);
+        theme.SetStylebox("grabber_area", "HSlider", filled);
+        theme.SetStylebox("grabber_area_highlight", "HSlider", filled);
         return theme;
     }
 }
