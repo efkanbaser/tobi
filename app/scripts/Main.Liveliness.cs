@@ -626,6 +626,7 @@ public partial class Main
         else if (id == "bigStretch") BeginBigStretch();
         else if (id == "sleepStyle") TestSleepStyle(title);
         else if (id == "hunt") ok = TestHunt(t);
+        else if (id == "tidy") StartTidy();
         if (!ok) brain.LogEvent(title, "not possible: there is no room or he could not start");
         lastKey = "";
     }

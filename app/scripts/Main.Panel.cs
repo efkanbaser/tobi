@@ -102,6 +102,7 @@ public partial class Main
             if (dndUntil > t) return Strings.T("status.dnd", Math.Max(1, (int)Math.Ceiling((dndUntil - t) / 60000.0)));
             return Strings.T("status.quiet");
         }
+        if (tidy != null) return TidyStatus();
         if (t < enoughUntil) return Strings.T("status.enough");
         if (t < greetUntil && !snooze) return Strings.T("status.greeted");
         if (Airborne || crouching) return Strings.T("status.jumping");
@@ -149,6 +150,11 @@ public partial class Main
         int index = Array.IndexOf(settings.SizeOptions, catSize);
         i.CanSmaller = index > 0;
         i.CanBigger = index >= 0 && index < settings.SizeOptions.Length - 1;
+        i.TidySupported = TidySupported;
+        i.TidyRunning = tidy != null;
+        i.HasLast = HasLayout("last");
+        i.HasFirst = HasLayout("first");
+        i.HasRemembered = HasLayout("remembered");
         return i;
     }
 
@@ -170,6 +176,13 @@ public partial class Main
             case "meow": MeowOrOwnVoice(); break;
             case "dnd": ToggleDoNotDisturb(); break;
             case "why": OpenWhy(); break;
+            case "tidy": ToggleTidy(); break;
+            case "tidySkip": SkipTidy(); break;
+            case "designLayout": OpenDesigner(null); break;
+            case "tidyUndo": RestoreLayout("last", "tidy.undone"); break;
+            case "tidyFirst": RestoreLayout("first", "tidy.firstBack"); break;
+            case "tidyRemember": RememberLayout(); break;
+            case "tidyRestore": RestoreLayout("remembered", "tidy.restored"); break;
             case "quit": QuitApp(); break;
         }
         UpdateTray();
@@ -214,7 +227,7 @@ public partial class Main
     void OnKeyActivity()
     {
         long t = Now;
-        if (!typing || hidden || quiet || snooze || pressed || Airborne || activity == "pounce") return;
+        if (!typing || hidden || quiet || snooze || pressed || Airborne || tidy != null || activity == "pounce") return;
         if (t - pettedAt <= typeAfterPetMs) return;
         NoteKey(t);
         activity = null;

@@ -10,6 +10,7 @@ public partial class Tray : Node
     public const int ToggleHide = 1, ResetPosition = 2, Quit = 3, OpenPanel = 4, SleepWake = 5, Why = 6;
     public const int Pet = 10, Paw = 11, Stretch = 12, Groom = 13, Roll = 14, Pounce = 15, Walk = 16, ChangeRest = 17;
     public const int Roam = 20, PawPrints = 21, Sounds = 22;
+    public const int Tidy = 40, DesignLayout = 46, TidyUndo = 42, TidyFirst = 43, TidyRemember = 44, TidyRestore = 45;
     public const int FirstSize = 30;
 
     public event Action<int> Chosen;
@@ -42,6 +43,13 @@ public partial class Tray : Node
         for (int i = 0; i < SizeOptions.Length; i++)
             menu.AddRadioCheckItem(Strings.T("menu.size", SizeOptions[i]), FirstSize + i);
         menu.AddSeparator();
+        menu.AddItem(Strings.T("menu.designLayout"), DesignLayout);
+        menu.AddItem(Strings.T("menu.tidy"), Tidy);
+        menu.AddItem(Strings.T("menu.tidyUndo"), TidyUndo);
+        menu.AddItem(Strings.T("menu.tidyFirst"), TidyFirst);
+        menu.AddItem(Strings.T("menu.tidyRemember"), TidyRemember);
+        menu.AddItem(Strings.T("menu.tidyRestore"), TidyRestore);
+        menu.AddSeparator();
         menu.AddItem(Strings.T("menu.why"), Why);
         menu.AddItem(Strings.T("menu.hide"), ToggleHide);
         menu.AddItem(Strings.T("menu.resetPosition"), ResetPosition);
@@ -70,6 +78,26 @@ public partial class Tray : Node
         menu.SetItemChecked(menu.GetItemIndex(Sounds), sounds);
         for (int i = 0; i < SizeOptions.Length; i++)
             menu.SetItemChecked(menu.GetItemIndex(FirstSize + i), SizeOptions[i] == size);
+    }
+
+    /// <summary>Tidy-up items: the label follows whether a tidy runs, and the items are off when they do nothing.</summary>
+    public void RefreshTidy(bool supported, bool running, bool canUndo, bool canFirst, bool canRestore)
+    {
+        if (menu == null) return;
+        int tidyIndex = menu.GetItemIndex(Tidy);
+        menu.SetItemText(tidyIndex, Strings.T(running ? "menu.tidyStop" : "menu.tidy"));
+        menu.SetItemDisabled(tidyIndex, !supported);
+        menu.SetItemDisabled(menu.GetItemIndex(DesignLayout), !supported || running);
+        menu.SetItemDisabled(menu.GetItemIndex(TidyUndo), !supported || running || !canUndo);
+        menu.SetItemDisabled(menu.GetItemIndex(TidyFirst), !supported || running || !canFirst);
+        menu.SetItemDisabled(menu.GetItemIndex(TidyRemember), !supported || running);
+        menu.SetItemDisabled(menu.GetItemIndex(TidyRestore), !supported || running || !canRestore);
+    }
+
+    /// <summary>The progress line shown when the mouse rests on the tray icon.</summary>
+    public void SetTip(string text)
+    {
+        if (indicator != null) indicator.Tooltip = text;
     }
 
     void OpenMenu(Vector2I pos)

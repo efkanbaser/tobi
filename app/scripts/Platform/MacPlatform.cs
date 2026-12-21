@@ -82,6 +82,12 @@ public sealed class MacPlatform : IPlatform
         }
     }
 
+    public IDesktopIcons OpenDesktopIcons(out string error)
+    {
+        error = "Tidying up is not available on macOS yet.";
+        return null;
+    }
+
     public OsWindow? ForegroundWindow() => null; // Implemented and tested in Phase 9
 
     public Rect2I? PerchFrame(long id) => null; // Implemented and tested in Phase 9

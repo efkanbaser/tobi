@@ -318,6 +318,10 @@ public sealed class Brain
                     f.Add("mood", MoodFactor("ignore"));
                 }
                 break;
+            case "tidyMethod":
+                // swat x (0.5+play): the playful Tobi swats icons more often (carry is the base weight).
+                if (option == "swat") f.Add("play", 0.5 + p);
+                break;
             case "mouse":
                 if (option == "swat")                                                              // swat x (0.4+1.2*play) x mood
                 {

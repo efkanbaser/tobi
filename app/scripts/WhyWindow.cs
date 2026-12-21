@@ -26,7 +26,7 @@ public partial class WhyWindow : Window
     /// <summary>Developer test buttons: raised with "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle" or "hunt".</summary>
     public event Action<string> TestRequested;
 
-    static readonly string[] TestMoments = { "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt" };
+    static readonly string[] TestMoments = { "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt", "tidy" };
 
     bool built, placed;
     float scale = 1f;

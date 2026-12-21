@@ -2,7 +2,7 @@
 =============
 
 This file lists Tobi's current behaviors.
-Note: this list describes the new app (app folder), version 0.5.5. The old Windows app (legacy-windows folder) is no longer described here. Button names are given in English; the app also has a Turkish translation, chosen by the system language.
+Note: this list describes the new app (app folder), version 0.6.0. The old Windows app (legacy-windows folder) is no longer described here. Button names are given in English; the app also has a Turkish translation, chosen by the system language.
 Change a line, delete it, or add a new line to the relevant section (no need to number it).
 Then say "Update from Features.txt" and I will change the code to match.
 
@@ -183,6 +183,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 13.4  Spend time with Tobi: [Pet] [Give paw] [Stretch] [Groom] / [Roll over] [Pounce] [Go for a walk] [Sleep] (the Sleep button becomes "Wake up")
 13.5  Preferences: [Roam freely] [Leave paw prints] [Type with me] / [Hide Tobi] [Call to this screen] Size [-] 150 px [+] / [Sounds on] [Choose purr sound] [Meow]
 13.6  Bottom row: [Hide panel] [Change pose] [Do not disturb for 1 hour] [Why?] [Quit Tobi]
+13.7  Desktop group (Phase 6): [Design my layout] [Let Tobi tidy up] [Skip animation] [Undo last tidy] [First layout] [Remember layout] [Restore remembered]. Tidy-up is off on macOS for now (the buttons are not shown). Section 19.
 13.6a Personality: three sliders (0-1, steps of 0.05): "Lazy - Energetic", "Shy - Brave", "Independent - Clingy", and on the right of the heading the mood of the day ("Today: playful"). They are saved as you move them (see 16.4). [brain.personality, brain.personalitySaveMs]
 13.7  Roam freely, Leave paw prints, Type with me, Sounds and Do not disturb are switches; they show if they are on.
 13.8  Tooltips on some buttons: Roam freely, Call to this screen, Change pose, Go for a walk, Choose purr sound, Meow (file name).
@@ -194,6 +195,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 14.4  Size: 100 / 125 / 150 / 190 / 235 px (one is selected)
 14.5  Why did he do that? (opens the developer window, 16.14), Hide Tobi (becomes Show Tobi), Reset position, Quit
 14.6  The tray tooltip is "Tobi".
+14.7  Tidy items (Phase 6, section 19): Design my layout, Let Tobi tidy up (it reads "Stop tidying" while it runs), Undo last tidy, Back to the first layout, Remember this layout, Restore remembered layout.
 
 15. DEVELOPER
 15.1  Technology: Godot 4.8 (.NET), C# on .NET 10. Windows is the main target; the macOS layer is partly a skeleton.
@@ -243,3 +245,26 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 18.8  Hunting the cursor: when the cursor rests (within 3 px for 0.6-1.2 s) on his ground level (up to 0.5 sizes above and 0.3 below his feet), 1.5-5 sizes to his side, and he is awake, idle, free to roam and not hidden, the mouse decision is rolled between hunt (weight 15) and ignore (25), at most every 5-12 s. Brain: hunt x (0.3+play) x (0.6+0.8 energy). If he hunts: he turns to the cursor and stands up (18.1), crouches 0.4-0.6 s, wiggles his hips 0.6-1.5 s, gets ready 0.3-0.5 s, then leaps toward the cursor (pounce frames, 0.4 sizes high, 260-340 ms plus 30-50 ms per size of distance), landing 0.5 sizes before it (never outside the walk area) with the landing squash (17.3), then sits down. If the cursor moves more than 0.4 sizes during the crouch or the wiggle, he gives up (stands up if needed, sits down); a press, a drag, typing or a window decision also stops it. The panel shows "Tobi is hunting your cursor." Play -0.15, energy -0.03. The Why log shows the decision, "Hunt" and "Gave up hunting". [mouseSwat.weights, poses.hunt.*, brain.events.hunt]
 18.9  Twitches while sitting: every 8-20 s while he sits upright and idle (and is not following the cursor) he flicks his left or right ear (2 frames, 120-200 ms each) or curls the tip of his tail (4 frames, 150-250 ms each); weights 30, 30, 40. [poses.twitch.*]
 18.10 Hit area: every new frame has its own hit area made from the visible pixels (and shadow), like the old poses, and the window is large enough for the widest frame (the stretch and the belly-up sleep), so nothing visible is click-through.
+
+19. TIDYING UP THE DESKTOP (Phase 6; everything below is in settings.json "tidy" unless noted; Windows only for now)
+19.1  "Let Tobi tidy up" (panel "Desktop" group and tray menu): he takes the desktop icons one by one and moves each to its spot in a neat grid. Only icon positions change. No file is opened, moved, renamed or deleted.
+19.2  Target layout: "my layout", the design made with "Design my layout" (19.15). If there is none yet, "Let Tobi tidy up" opens the designer instead. Icons that are not in the design keep their place and are not moved. The sort by kind or name is only a starting point in the designer (Auto arrange).
+19.3  Each job takes the icon nearest to Tobi's feet. The dice pick the method with the brain: carry 67 : swat 33 by default, and a playful Tobi swats more often (swat x (0.5 + play)). The last icon uses the method not used so far, if only one method has been used.
+19.4  Carry: he walks straight to the icon (1.8-2.4 sizes per second, easing in and out at both ends). Sometimes (30 %) he first stops to look at it (300-800 ms). He bends down and bites (700-800 ms), lifts it (480-580 ms), carries it to its spot (1.2-1.6 sizes per second), sets it down (480-580 ms), lifts his head and lets go (560-680 ms), then waits (350-500 ms).
+19.5  Swat: he walks beside the icon, winds up (550-670 ms) and swats (120-170 ms). The icon flies in a low arc (height 16 % of the distance, at most 0.88 sizes). The flight takes 0.36-1.35 s, longer for longer distances. It lands, bounces once (0.06 sizes, 140-170 ms), and he watches it for 350-500 ms.
+19.6  While an icon is moved, it is drawn as its real image in a small transparent window, and the spot it left is covered with the desktop background, so it looks picked up and the old spot looks empty.
+19.7  An icon you move yourself before Tobi reaches it is left where you put it, and the tidy goes on.
+19.8  Progress: the panel status line and the tray tooltip show "3 / 12 - carrying - icon name" (or "swatting"). If nothing needs moving: "Everything is in its place." and a stretch.
+19.9  Stop tidying (panel button, tray item, or dragging Tobi): every icon goes back to where it was when the tidy started. Skip animation (panel, while tidying): the rest of the icons jump into place at once.
+19.10 At the end: "All tidy. N icons moved.", a heart and a meow. He steps aside half a size and jumps back to where he was (onto the window he sat on, if it is still there). A "tidy" event lowers energy and play a little.
+19.11 Layout records (panel "Desktop" group and tray menu): the layout before every tidy is kept (Undo last tidy). The very first layout is kept for good (Back to the first layout). Remember this layout and Restore remembered layout keep one more. A restore also puts back Windows' auto-arrange and align-to-grid settings. Buttons with nothing saved yet are disabled.
+19.12 If the screen or the icon area changes while he tidies, or Windows refuses to place an icon, he stops and puts every icon back, and the status line says why. Quiet time, Do not disturb and hiding him also stop a tidy.
+19.13 Why window: every method choice, every hesitation, every icon left alone, and the start and end of each tidy are logged. The "Tidy up" test button starts a tidy.
+19.14 Not in this phase: place items (food and water bowls, a bed). Only the code foundation for them is planned, and nothing is shown for them yet.
+19.15 Layout designer ("Design my layout" in the panel Desktop group and the tray menu): a window "Design your desktop" with a mockup of the main screen: the real desktop background, the taskbar as a dark strip, and every icon with its real image and name, like Explorer.
+19.16 Editing: drag an icon to move it (it is shown lifted, with a soft shadow). Click selects, Ctrl+click adds to the selection, dragging on empty space draws a selection box, and dragging a selection moves all of it. Snap to grid (on by default) puts a dropped icon in the nearest grid cell inside the icon area; if the cell is taken, the two icons swap. Icons never leave the icon area. Arrow keys nudge the selection by one cell (snap on) or 1 px; Ctrl+Z undoes the last move.
+19.17 Toolbar: start from my desktop now, start from my saved layout (greyed out until one is saved), Auto arrange by kind or by name (a starting point only), Save as my layout, Save and let Tobi tidy, and Close. The status line counts the icons and how many differ from the desktop now, and says if there are unsaved changes. Closing with unsaved changes asks first. The designer is not available while Tobi tidies.
+19.18 "my layout" is saved as user://layouts/layout-designed.json. When a saved design is loaded, icons that are not in it show a small yellow "new" badge. Without a saved design, "Let Tobi tidy up" opens the designer with "Design your layout first, then save it.".
+19.19 The designer re-reads the real icon positions every 2 seconds while it is open.
+19.20 Diagnostics: user://tidy-debug.json is overwritten every time the designer opens and every time a tidy starts. It holds the UTC time, the screens (position, size, usable area, DPI, primary), the icon size, the grid pitch, the icon area, every icon as Windows reported it (index, id, name, kind, position), and for a tidy also the target of each icon.
+19.21 Before the first icon, Tobi takes small screenshots of a few icons and finds exactly where Windows draws each icon's image inside its item, so the icon he carries lands exactly on the real one. A placed icon's picture stays 0.65-0.85 s until Windows has redrawn the desktop. The designer uses the same measurement. [tidy.calibrateIcons, tidy.calibrateMaxError, tidy.placeHoldMs]

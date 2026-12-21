@@ -17,6 +17,7 @@ A.4  Inner world: energy, curiosity, play drive, need for attention (hunger and 
 A.5  No number is a single value; all are ranges (mostly in the middle, rarely at the edges). It temporarily gets bored of things it has done recently, so the same thing does not come up back to back.
 A.6  Rare moments create surprises: zoomies, startling at empty space, deliberately jumping off the window edge, chasing its tail, paws twitching in sleep.
 A.7  Respect for the work computer: silent during full screen and presentations, steps away from where you want to click, and a "do not disturb" duration can be chosen.
+A.8  Quality bar: Tobi's moves, habits and randomness are never rushed. They are polished over many rounds with lots of clean, consistent visuals, and every new feature must look as clean as the rest before it ships.
 
 
 B. INFRASTRUCTURE PRINCIPLES
@@ -24,7 +25,7 @@ B.1  The same Tobi on every OS: Windows and macOS (Linux later).
 B.2  Nothing is tied to this computer. Positions are stored as screen percentages, not pixels; when resolution, DPI and screen count change, Tobi adapts.
 B.3  Personal things like app names, shelf groups and room coordinates live in content files, not in code.
 B.4  Content is separate from code: the content folder holds tobi (images and animation definitions), sounds, items, rooms and settings.json. Adding a new item or sound requires no code.
-B.5  Platform layer: everything OS-specific sits behind a single interface. Active window and its position, keyboard activity (only "key pressed"), system idle time, full-screen detection, and optionally desktop icons and wallpaper.
+B.5  Platform layer: everything OS-specific sits behind a single interface. Active window and its position, keyboard activity ("key pressed"; from Phase 10 also which physical key, see B.16), system idle time, full-screen detection, and optionally desktop icons and wallpaper.
 B.6  If a feature is missing on a system, Tobi keeps working without it.
 B.7  Modules can be turned on and off separately: Roaming, Windows, Keyboard, Mouse, Sounds, Items, Desktop and Shelves, Room.
 B.8  Technology: Godot 4.8 (.NET, C#).
@@ -33,14 +34,15 @@ B.8  Technology: Godot 4.8 (.NET, C#).
      Fallback plan: if Godot's transparent windows cause problems in the Phase 0 test, switch to .NET + Avalonia.
 B.9  Tobi and each item have their own small transparent window. Clicks are caught only on the visible part; the rest passes through to the app below.
 B.10 macOS: invisible in the Dock, with an icon in the menu bar. macOS may ask for permission to read other windows' positions and keyboard activity; this is tested in Phases 0 and 1.
-B.11 macOS distribution: the Mac trial happens at the very end (Phase 8) on a friend's Mac. On your own Mac, right-click > Open on first launch is enough. Distributing to others requires a paid Apple developer account and Apple approval (notarization).
+B.11 macOS distribution: the Mac trial happens at the very end (Phase 12) on a friend's Mac. On your own Mac, right-click > Open on first launch is enough. Distributing to others requires a paid Apple developer account and Apple approval (notarization).
 B.12 Settings and records: on Windows %APPDATA%\Tobi, on macOS ~/Library/Application Support/Tobi.
 B.13 Repo layout: app (new Godot project), legacy-windows (current .NET Framework version), Features.txt, Vision.txt, README.md.
 B.14 The legacy Windows version stays working in the legacy-windows folder until the new version reaches the same features.
 B.15 Language: code, content keys and docs are in English. The interface is English by default with a Turkish translation, chosen from the system language; texts live in app/content/strings.json, so more languages can be added without code.
+B.16 Key privacy (from Phase 10): to press the same key you press, Tobi learns which physical key went down. The key is used only for that moment's animation: it is never stored, logged, shown in the Why window, sent anywhere or put together into text. Only plain key presses are used, never what they spell. It can be turned off (then he types at random keys, as now). macOS will ask for Input Monitoring permission.
 
 
-C. ITEMS (food, water, bed...) - PARKED until the core Tobi is done, see G
+C. ITEMS (food, water, bed...) - PARKED until the core Tobi is done, see G. The code foundation they need (the place model) is written in Phase 6.
 C.1  Items are Tobi's own objects. They are not desktop icons and do not touch the desktop layout.
 C.2  "Place items" mode in the panel: you drag items and put them wherever you want (above the taskbar, anywhere on the screen, on a second screen). Position is stored as a screen percentage.
 C.3  First items: food bowl, water bowl, bed. Later: cardboard box, toy ball or mouse, scratching board.
@@ -54,7 +56,7 @@ D. PHASES (each phase is roughly one session)
 
 Phase 0 - New foundation
   To do: Godot project; transparent Tobi window that passes clicks through; dragging; tray and menu bar icon (Open panel, Quit); sitting and blinking with the existing images; content folder and settings.json structure; empty Windows and macOS platform layers; Windows and macOS export settings; moving the old version into the legacy-windows folder.
-  Done when: it opens on Windows, Tobi sits and blinks, and clicks around it pass through to the window below. The macOS export setting is ready (testing in Phase 8).
+  Done when: it opens on Windows, Tobi sits and blinks, and clicks around it pass through to the window below. The macOS export setting is ready (testing in Phase 12).
   From you: install Godot 4.8 .NET and the .NET 10 SDK (steps in README.md), try it on Windows and tell me the result.
 
 Phase 1a - Moving the actions over
@@ -95,13 +97,62 @@ Phase 4 - New poses
 Phase 5 - Liveliness and rare moments
   To do: breathing; crouching before a jump and a slight squash on landing; slow blinking; zoomies; deliberately jumping off a window edge; startling at empty space; twitching in sleep; chasing its tail, missing and clinging on, and rubbing against the cursor once the drawings arrive.
 
-Phase 6 - Desktop and room
-  To do: moving the shelves and "Let Tobi tidy up" to the new system (Windows first); room package format (room.json: wallpaper, shelves, desk, chair, walkable surfaces); walking on shelves, sleeping on a chair; adjustable mischief (pushing an icon off a shelf with a paw, undo with one click, never touching files). Finder icons on macOS are evaluated separately.
+Phase 6 - Tobi tidies up your desktop
+  Goal: the legacy "Let Tobi tidy up" exactly as you loved it (old Features.txt section 14, legacy-windows/Kaynak/Carry.cs and Shelves.cs), in the new app, without shelves or a room wallpaper. Plus only the code foundation that bowls and a bed will need later; no items are added now.
+  To do:
+  - Tidy up, like the legacy one: Tobi takes the desktop icon nearest to him each time and moves it to its new spot, one by one. For each icon the dice pick the method: 67% carrying it in his mouth (walk to it, bend and bite, lift, carry, set down, lift his head and let go), 33% a paw swat (walk to it, get ready, swat) that sends the icon flying in a low arc to its spot, where it bounces once. The last icon uses a method that has not appeared yet, so both are seen.
+  - The moved image is the icon's real image, and while it is lifted its old spot looks empty, so it really looks picked up.
+  - Randomness from Phase 2: walking speeds, pauses, timings and arcs are ranges, he sometimes hesitates or looks at an icon first, and the brain shifts the mix (playful = more swats).
+  - Target layout without shelves: a neat grid on the main screen, sorted by kind or by name (chosen in the panel), This PC and the Recycle Bin in fixed corners; only positions change, files are never touched.
+  - Progress in the panel status and the tray ("3 / 12 - carrying - icon name"); Stop tidying (everything goes back) and Skip animation (the rest jumps into place); at the end "All tidy. N icons moved.", a heart and a meow, then he steps aside and jumps back to where he was. Nothing to move: "Everything is in its place" and a stretch.
+  - Layout records like the legacy: the layout before every tidy is saved (Undo last tidy), the very first layout is kept (Back to the first layout), and Remember this layout / Restore remembered layout; Windows' auto-arrange and align-to-grid settings are restored with them. If the resolution changes or Windows refuses to place an icon, he stops and puts everything back.
+  - Platform: desktop icon reading and moving behind the platform layer (Windows: the desktop list view, as in legacy Shell.cs); macOS Finder icons are evaluated separately (tidy up is off there for now).
+  - Foundation for later, code only: a generic "place" model (type, position per screen as a percentage, size relative to Tobi, spots where he stands, sits or lies, states), loaded from content folders, and a brain hook "go to the nearest place of type X". No place is shipped and nothing shows in the panel yet; G uses it for the bowls and the bed.
+  - Engineering: automatic tests for layout saving and restoring, target layout calculation, and the place model.
+  Done when: tidy up looks and feels like the legacy one with real randomness, Stop, Skip and all layout restores work on Windows, and the place model passes its tests.
 
-Phase 7 - Bond and memory
-  To do: bond level based on affection and time spent together; behaviors that unlock as the bond grows (slow blinking, following the cursor); gifts (bringing an icon near the cursor, then taking it back); laser mode.
 
-Phase 8 - Packaging
+Phase 7 - One Tobi look (art unification)
+  Goal: every frame looks like the same cat under the same light, so animations stop looking sketchy.
+  To do:
+  - Audit: contact sheets of every pose and every transition; measure colour, brightness, contrast and saturation per frame; list frames that do not match.
+  - Colour grading: automatic matching of every sheet to one reference look (tobi.png), plus hand-tuned corrections per sheet, kept as a repeatable script (tools/art) so originals stay untouched.
+  - Clicking and petting look clean: pressing on him keeps his current pose until a real drag starts (no flash into the drag pose when you click or spam-click to pet), and a drag starts and ends with a smooth pick-up and set-down.
+  - Alignment: paws anchored on the feet line (no sliding), same size across hand-offs (standing to walking, crouch to pounce, sit to head tracking), clean edges without fringes.
+  - Review: a visual review page where you flip through every animation; frames that cannot be fixed by grading get a redraw brief for the image agent.
+  Done when: you flip through every animation and nothing looks out of place.
+
+Phase 8 - Control panel redesign
+  Goal: keep the colours, make it clean and easy: no more random buttons everywhere.
+  To do:
+  - Design first: a few mockups to choose from before any code (structure, sections, wording).
+  - Clear structure, for example: Tobi now (status, mood, needs in plain words), Play with Tobi, Personality, Preferences, Quiet; rarely used things moved to a menu.
+  - Many more options (each with a short explanation): allow dragging him (off = he can only be petted, never moved by the mouse), lock his position, pet with a single click or only by holding, how lively he is overall, how often he roams and jumps onto windows, which screens he may use, sound and purr volume, quiet hours (a daily time range), Do not disturb length, start with the computer, keyboard key privacy (B.16), reset his brain and mood, show or hide the Why window button.
+  - Explanations everywhere: what each personality slider changes in his behaviour, with examples; short help for every option; friendly wording in English and Turkish.
+  - Polish: spacing, typography, icons, hover and pressed states, sizes at 100-150% scaling.
+  Done when: someone who has never seen Tobi understands every part of the panel without asking.
+
+Phase 9 - "Why did he do that?" redesign
+  Goal: a friendly diary, not a log.
+  To do: simple sentences ("Tobi jumped onto your browser because he felt curious and brave"); a clean timeline with small icons and times; his needs and mood as friendly meters with words; the numbers and weights moved to a hidden developer view; English and Turkish.
+  Done when: it reads like a short story of Tobi's day and every entry is understandable without numbers.
+
+Phase 10 - Typing on the AULA F75
+  Goal: Tobi types with you on a black and yellow AULA F75 (75% layout) and presses the same keys you press.
+  To do:
+  - The keyboard: a clean, accurate drawing of the AULA F75 in black and yellow, with every key able to light up and go down.
+  - Key-accurate paws: the left or right paw goes to the key you just pressed (by position on the board), with a short press; fast typing becomes quick alternating taps.
+  - Writing sessions: the brain decides when he joins (awake, in the mood, attention and personality), how long he stays, and when he gets bored; he can also start a session on his own.
+  - Key privacy (B.16): which key is pressed is used only for the animation, never stored or logged; an option to turn it off.
+  - Platform: physical key position on Windows (raw input scan codes) and macOS (needs Input Monitoring permission, tested in Phase 12).
+  From you: new art (E.8): typing paws over a keyboard and, if wanted, a reference photo of your keyboard.
+  Done when: the key he presses is the key you pressed, and it looks clean.
+
+Phase 11 - Polish rounds (repeat as often as needed)
+  Goal: moves, habits and randomness polished over time (A.8). Each round is one session: pick a theme, add art, tune, QA, build.
+  Ideas for rounds: walking and turning quality; transitions between every pair of poses; new habits (sitting by a window, grooming routines, kneading, yawning); optional drawings (chasing his tail, clinging to a window, rubbing against the cursor); timing from the real Tobi videos (E.6); brain tuning from real days with the Why window; more sounds if real recordings arrive (E.5).
+
+Phase 12 - Packaging (version 1.0)
   To do: installer or zip for Windows; .app and .dmg for macOS; testing and fixes on a friend's Mac; automatic start when the computer turns on; release notes.
 
 
@@ -121,15 +172,18 @@ E.4  Item images (parked, see G): food bowl (full and empty), water bowl (full a
 E.5  Sounds (optional): stretching, a chatter "ekekek" at a bird, sleep breathing, landing thud (food crunching and drinking only when G comes back). Best of all are real Tobi recordings: made with a phone, in a quiet room, 1-3 s each, as WAV, MP3 or M4A. The existing 8 sounds will be analyzed and cleaned in Phase 2b and turned into Tobi's voice.
 E.6  Video (optional): 5-20 s side-view clips of the real Tobi (walking, stretching, yawning, eating). I measure movement timing from the frames, so the animation timings resemble the real Tobi.
 E.7  What I can do: cut sheets, align them, clean white backgrounds, adjust frame timing, make temporary simple item drawings. I cannot generate new images in Tobi's style. For each sheet I will write the measurements and a ready brief to give to an image generation tool.
+E.8  Phase 10 art: front-view typing paws over a keyboard (left paw, right paw, both, resting; pressing at the left, middle and right of the board), in the Phase 4 style; the keyboard itself is drawn from the real AULA F75 layout. A brief will be written when Phase 10 starts.
 
 
 G. PARKED IDEAS (after the core Tobi is done; thought experiment for now)
-G.1  The core Tobi is Phases 0-8: a believable desk cat with a voice, a brain, new poses, liveliness, the desktop and room, bond and memory, and packaging.
+G.1  The core Tobi is Phases 0-12: a believable desk cat with a voice, a brain, poses and liveliness, a desktop engine, one clean look, a friendly panel and Why window, typing on your keyboard, polish rounds, and packaging.
 G.2  Hunger and thirst: two more needs for the brain (Brain.NeedNames is the one list to extend), with request meows when they grow.
 G.3  Items from section C: food bowl, water bowl, bed, later a box, a toy and a scratching board, placed freely and used by Tobi as needed. Bed means sleeping in the bed as a need; Tobi's normal sleep stays as it is.
 G.4  Gamifying Tobi (open question): for example caring for him (food, water, play) without ever punishing neglect, small daily moments, toys and items unlocked through the bond, a diary of what he did today. It must stay calm and respect A.7 (work computer).
 G.5  Needed when G starts: the bowl and bed images (E.4), eating, drinking and bed sheets (4 + 4 + 6 frames), and optional crunching and drinking sounds.
-G.6  Decide later whether G becomes one phase or several, and whether it is on by default.
+G.6  Bond and memory (moved here from the old Phase 7): bond level from affection and time together, behaviors that grow with the bond, gifts (bringing an icon near the cursor, then taking it back), laser mode.
+G.7  Mischief (moved here from the old Phase 6): pushing a desktop icon a little with a paw, with one-click undo, never touching files.
+G.8  Order: gamification comes only after the polish rounds, when Tobi looks clean everywhere. Decide then whether G becomes one phase or several, and whether it is on by default. Food and water bowls and the bed use the Phase 6 place engine.
 
 
 F. PROGRESS
@@ -156,4 +210,13 @@ F. PROGRESS
 - 17.12.2026: Order changed: Phase 5 before Phase 4 (Phase 5 needs no new images). Phase 5 code written (Main.Liveliness.cs): breathing, crouch before every jump and squash on landing, slow blink, twitching in sleep, rare moments rolled by the brain every 3-6 minutes (zoomies, startle at nothing, jumping off a window on purpose), test buttons in the Why window. Version 0.5.0.
 - 17.12.2026: Phase 4 art made by an image agent from docs/Phase4-Art-Brief.md (7 sheets: stand-sit, turn, stretch, sleep, look, hunt, twitch). Phase 4 code written (Main.Poses.cs): standing up and sitting down around walks, turning around, big stretch on waking, four sleep styles, head tracking, hunting the cursor, ear and tail twitches, Why test buttons. Version 0.5.5 (after 0.5.0). QA briefs: docs/Phase5-QA.md and docs/Phase4-QA.md, tested together.
 - 17.12.2026: Combined QA of Phases 4 and 5: build clean, 3 fixes: a window jump is cancelled if the window disappears during the crouch; Why test buttons (except Sleep style) do nothing while he sleeps; the slow blink after a pet no longer needs the cursor nearby. Curl and loaf sleep poses made bigger (scale 0.58 and 0.50) to match the classic sleep.
-- Next: focused retest of Phases 4 and 5, then build 0.5.5, then Phase 6 (desktop and room).
+- 17.12.2026: Phases 4 and 5 passed the focused retest. Build 0.5.5 exported (version 0.5.5.0).
+- 17.12.2026: Plan changed: Phase 6 is now a generic desktop engine (places) plus tidying up, no shelves or rooms. New phases: 7 One Tobi look (art unification), 8 Control panel redesign, 9 Why window redesign, 10 Typing on the AULA F75 (key-accurate, B.16 key privacy), 11 Polish rounds (repeatable), 12 Packaging (1.0). Bond, mischief and gamification moved to G, after the polish rounds. New A.8 quality bar.
+- 17.12.2026: Added to the plan: clean clicking and petting without the drag pose flashing (Phase 7), and many more panel options including "allow dragging" (Phase 8).
+- 17.12.2026: Phase 6 clarified: it is the legacy "Let Tobi tidy up" (mouth carry 67%, paw swat 33%, real icon images, Stop/Skip, layout records) with a grid instead of shelves, plus only the code foundation for places. No items.
+- 17.12.2026: Phase 6 code written by three fast agents, reviewed: Windows desktop icon layer (IDesktopIcons, WindowsDesktopIcons: COM folder view, real icon images, wallpaper patch), pure tidy logic and layout records (app/scripts/Tidy) with the place model foundation (app/scripts/Places) and a console test project (tools/tests, 19 checks), and the tidy behaviour (Main.Tidy.cs, Main.TidySteps.cs: carry 67% / swat 33% via the brain, Stop, Skip, layout records, Desktop group in the panel, tray items). Mouth and paw points measured from the sprites. Version 0.6.0. QA brief: docs/Phase6-QA.md.
+- 17.12.2026: Phase 6 QA round 1: 60 automated checks passed; fixed 3 CA1416 warnings (Windows-only desktop class), restore turns auto-arrange off before moving icons, Stop reports a failed flag restore, the mid-tidy display check reads the live screens, and the panel shrinks to fit instead of clipping (150% on 1080p). The live Explorer test could not run in the QA sandbox (E_ACCESSDENIED creating ShellWindows): it needs a normal desktop session.
+- 17.12.2026: Phase 6 retest passed (0 warnings, 60 checks, panel). The display check now covers every screen (position, size, work area, DPI). The live Explorer test is blocked in the QA sandbox again (E_ACCESSDENIED), so Efkan tests tidying live on a candidate build.
+- 17.12.2026: Live test by Efkan: the automatic grid wrecked his hand-made shelf layout, and Tobi's look during tidying was off. Added a layout designer (LayoutDesigner.cs: mockup of the real desktop with wallpaper and real icons, drag, multi-select, snap, undo, auto arrange as a start) and the tidy now goes back to the saved design ("my layout"); tidy-debug.json diagnostics.
+- 21.12.2026: Live fixes from Efkan's tests: designer buttons sized to their labels with tooltips; a placed icon's picture and patch stay 650-850 ms while Explorer repaints (no flash at the old spot); the icon image offset inside Explorer's item is now measured by template matching on screenshots (IconCalibration.cs, CaptureScreen), so the carried picture lands exactly on the real icon (no double icon) and the designer mockup draws icons where they really are.
+- Next: QA build of candidate 2 from an unchanged repository copy, then a live test by Efkan (designer, carry and swat looks), then build 0.6.0, then Phase 7 (one Tobi look).

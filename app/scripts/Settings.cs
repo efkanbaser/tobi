@@ -34,6 +34,7 @@ public sealed class Settings
     public GreetingSettings Greeting { get; set; } = new();
     public LivelinessSettings Liveliness { get; set; } = new();
     public PoseSettings Poses { get; set; } = new();
+    public TidySettings Tidy { get; set; } = new();
 
     public int ValidSize(int requested)
     {
@@ -705,6 +706,8 @@ public sealed class UserPrefs
     /// <summary>Mood of the day and the local date (yyyy-MM-dd) it was rolled on.</summary>
     public string Mood { get; set; }
     public string MoodDate { get; set; }
+    /// <summary>Order of the tidy-up: "kind" (default) or "name".</summary>
+    public string TidySort { get; set; }
 
     public static UserPrefs Load() => JsonFile.Read<UserPrefs>(FilePath) ?? new UserPrefs();
     public void Save() => JsonFile.Write(FilePath, this);

@@ -89,6 +89,7 @@ public partial class Main : Node2D
         UpdateTray();
         CreatePanel();
         CreateWhy();
+        CreateDesigner();
         OpenPanel();
 
         GD.Print($"Tobi started. Platform: {platform.Name}, size: {catSize} px, screens: {DisplayServer.GetScreenCount()}, position: {z}");
@@ -188,6 +189,16 @@ public partial class Main : Node2D
 
     void OnPressed()
     {
+        if (tidy != null)
+        {
+            // While he tidies up, a press does nothing: only a real drag stops him (DragUpdate).
+            pressed = true;
+            dragged = false;
+            pressMouse = DisplayServer.MouseGetPosition();
+            pressX = groundX;
+            pressY = groundY;
+            return;
+        }
         pressed = true;
         dragged = false;
         pressMouse = DisplayServer.MouseGetPosition();
@@ -219,6 +230,7 @@ public partial class Main : Node2D
         if (!dragged && Math.Abs(delta.X) + Math.Abs(delta.Y) > 4)
         {
             dragged = true;
+            if (tidy != null) EndTidy(Strings.T("tidy.stopped"));
             if (calmPress)
             {
                 calmPress = false;
@@ -362,6 +374,7 @@ public partial class Main : Node2D
         if (should != hidden)
         {
             hidden = should;
+            if (hidden && tidy != null) EndTidy(Strings.T("tidy.stopped"));
             pressed = false;
             sounds.Silence();
             prints.Clear();
@@ -388,7 +401,11 @@ public partial class Main : Node2D
 
     // ---------------------------------------------------------------- tray
 
-    void UpdateTray() => tray.Refresh(userHidden, roam, leavePrints, sounds.Enabled, catSize, snooze);
+    void UpdateTray()
+    {
+        tray.Refresh(userHidden, roam, leavePrints, sounds.Enabled, catSize, snooze);
+        UpdateTidyTray();
+    }
 
     void OnTrayChoice(int choice)
     {
@@ -427,6 +444,13 @@ public partial class Main : Node2D
                 QuitApp();
                 break;
 
+            case Tray.Tidy:
+            case Tray.TidyUndo:
+            case Tray.TidyFirst:
+            case Tray.TidyRemember:
+            case Tray.TidyRestore:
+                OnTidyTrayChoice(choice);
+                break;
             default:
                 int i = choice - Tray.FirstSize;
                 if (i >= 0 && i < settings.SizeOptions.Length) ChangeSize(settings.SizeOptions[i]);
@@ -463,6 +487,7 @@ public partial class Main : Node2D
 
     void QuitApp()
     {
+        if (tidy != null) EndTidy(Strings.T("tidy.stopped"));
         SavePosition();
         SavePrefs();
         brain?.Save();

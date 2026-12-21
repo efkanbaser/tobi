@@ -143,6 +143,11 @@ public partial class Main
 
     void BehaviorStep(long t)
     {
+        if (tidy != null)
+        {
+            RunTidyFrame(t);
+            return;
+        }
         if (crouching)
         {
             StepCrouch(t);
@@ -289,7 +294,7 @@ public partial class Main
 
     void React(string what)
     {
-        if (quiet || Airborne || crouching) return;
+        if (quiet || Airborne || crouching || tidy != null) return;
         if (what == "pet" && !snooze && Now < enoughUntil)
         {
             // He has had enough: no heart, no purr, and his swat or walk away goes on. The click still counts as interaction.

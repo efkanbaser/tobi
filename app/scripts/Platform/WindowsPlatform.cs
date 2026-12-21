@@ -153,6 +153,25 @@ public sealed class WindowsPlatform : IPlatform
         }
     }
 
+    public IDesktopIcons OpenDesktopIcons(out string error)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            error = "Tidying up is not available on this system yet.";
+            return null;
+        }
+        try
+        {
+            error = string.Empty;
+            return new WindowsDesktopIcons();
+        }
+        catch (Exception failure)
+        {
+            error = failure.Message;
+            return null;
+        }
+    }
+
     public bool? IsLeftButtonDown() => (GetAsyncKeyState(VkLButton) & 0x8000) != 0;
 
     public void Poll() { }

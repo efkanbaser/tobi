@@ -7,140 +7,398 @@
     "Geometry (sizes, hit regions, frame timings in tobi.json) stays fixed."
   ],
   "size": 150,
-  "sizeOptions": [100, 125, 150, 190, 235],
-  "start": { "fromLeftPx": 28, "fromBottomPx": 3 },
-
-  "boredom": { "memoryMs": [60000, 120000], "factor": 0.35 },
-  "frameJitter": [0.85, 1.15],
-
-  "blink": { "intervalMs": [2600, 6900], "durationMs": [150, 210] },
-
+  "sizeOptions": [
+    100,
+    125,
+    150,
+    190,
+    235
+  ],
+  "start": {
+    "fromLeftPx": 28,
+    "fromBottomPx": 3
+  },
+  "boredom": {
+    "memoryMs": [
+      60000,
+      120000
+    ],
+    "factor": 0.35
+  },
+  "frameJitter": [
+    0.85,
+    1.15
+  ],
+  "blink": {
+    "intervalMs": [
+      2600,
+      6900
+    ],
+    "durationMs": [
+      150,
+      210
+    ]
+  },
   "idle": {
-    "firstMs": [5600, 7600],
-    "intervalMs": [10500, 19500],
-    "restChangeIntervalMs": [9500, 18500],
-    "weights": { "changePose": 33, "groom": 33, "stretch": 17, "roll": 17 },
-    "afterTypingMs": [2100, 2900],
-    "afterSwatMs": [1300, 1700],
-    "afterPetMs": [1300, 1700]
-  },
-
-  "rest": {
-    "transitionMs": [175, 215],
-    "settleMs": [260, 340],
-    "fidgetCycleMs": [5700, 6900],
-    "fidgetStartMs": [4600, 5600],
-    "fidgetLengthMs": [700, 1050],
-    "firstBlinkMs": [2500, 4400],
-    "poseWeights": { "0": 25, "1": 25, "2": 25, "3": 25 }
-  },
-
-  "walk": {
-    "intervalMs": [18000, 34000],
-    "edgeMargin": 0.8,
-    "ramp": 0.23,
-    "speedMultiplier": [0.88, 1.12],
-    "gaitWeights": { "walk": 34, "sniff": 33, "trot": 33 },
-    "pause": { "chance": 0.3, "atRoute": [0.3, 0.7], "durationMs": [1000, 3000], "turnBackChance": 0.12 },
-    "rigStyle": {
-      "tailLift": [-0.12, 0.12],
-      "tailSwing": [0.85, 1.15],
-      "headTilt": [-0.05, 0.05],
-      "strideScale": [0.94, 1.06]
+    "firstMs": [
+      5600,
+      7600
+    ],
+    "intervalMs": [
+      10500,
+      19500
+    ],
+    "restChangeIntervalMs": [
+      9500,
+      18500
+    ],
+    "weights": {
+      "changePose": 33,
+      "groom": 33,
+      "stretch": 17,
+      "roll": 17
     },
-    "gaits": {
-      "walk":  { "speed": [0.66, 0.74], "length": [3.1, 4.1], "printMs": [300, 380] },
-      "sniff": { "speed": [0.45, 0.53], "length": [1.9, 2.5], "printMs": [370, 470] },
-      "trot":  { "speed": [1.70, 2.06], "length": [3.8, 5.1], "printMs": [150, 190] }
+    "afterTypingMs": [
+      2100,
+      2900
+    ],
+    "afterSwatMs": [
+      1300,
+      1700
+    ],
+    "afterPetMs": [
+      1300,
+      1700
+    ]
+  },
+  "rest": {
+    "transitionMs": [
+      175,
+      215
+    ],
+    "settleMs": [
+      260,
+      340
+    ],
+    "fidgetCycleMs": [
+      5700,
+      6900
+    ],
+    "fidgetStartMs": [
+      4600,
+      5600
+    ],
+    "fidgetLengthMs": [
+      700,
+      1050
+    ],
+    "firstBlinkMs": [
+      2500,
+      4400
+    ],
+    "poseWeights": {
+      "0": 25,
+      "1": 25,
+      "2": 25,
+      "3": 25
     }
   },
-
-  "pawPrints": { "lifeMs": 1650, "fadeMs": 500, "opacity": 150, "minSize": 11 },
-
-  "sleep": { "idleMs": [78000, 92000] },
-
+  "walk": {
+    "intervalMs": [
+      18000,
+      34000
+    ],
+    "edgeMargin": 0.8,
+    "ramp": 0.23,
+    "speedMultiplier": [
+      0.88,
+      1.12
+    ],
+    "gaitWeights": {
+      "walk": 34,
+      "sniff": 33,
+      "trot": 33
+    },
+    "pause": {
+      "chance": 0.3,
+      "atRoute": [
+        0.3,
+        0.7
+      ],
+      "durationMs": [
+        1000,
+        3000
+      ],
+      "turnBackChance": 0.12
+    },
+    "rigStyle": {
+      "tailLift": [
+        -0.12,
+        0.12
+      ],
+      "tailSwing": [
+        0.85,
+        1.15
+      ],
+      "headTilt": [
+        -0.05,
+        0.05
+      ],
+      "strideScale": [
+        0.94,
+        1.06
+      ]
+    },
+    "gaits": {
+      "walk": {
+        "speed": [
+          0.66,
+          0.74
+        ],
+        "length": [
+          3.1,
+          4.1
+        ],
+        "printMs": [
+          300,
+          380
+        ]
+      },
+      "sniff": {
+        "speed": [
+          0.45,
+          0.53
+        ],
+        "length": [
+          1.9,
+          2.5
+        ],
+        "printMs": [
+          370,
+          470
+        ]
+      },
+      "trot": {
+        "speed": [
+          1.7,
+          2.06
+        ],
+        "length": [
+          3.8,
+          5.1
+        ],
+        "printMs": [
+          150,
+          190
+        ]
+      }
+    }
+  },
+  "pawPrints": {
+    "lifeMs": 1650,
+    "fadeMs": 500,
+    "opacity": 150,
+    "minSize": 11
+  },
+  "sleep": {
+    "idleMs": [
+      78000,
+      92000
+    ]
+  },
   "mouseSwat": {
     "horizontal": 0.93,
     "verticalCenter": 0.56,
     "vertical": 0.55,
     "durationMs": 530,
-    "intervalMs": [1250, 1550],
-    "afterPetMs": [850, 1050],
-    "weights": { "swat": 45, "watch": 30, "ignore": 25, "hunt": 15 },
-    "watchMs": [800, 2000],
-    "redecideMs": [3000, 6000]
+    "intervalMs": [
+      1250,
+      1550
+    ],
+    "afterPetMs": [
+      850,
+      1050
+    ],
+    "weights": {
+      "swat": 45,
+      "watch": 30,
+      "ignore": 25,
+      "hunt": 15
+    },
+    "watchMs": [
+      800,
+      2000
+    ],
+    "redecideMs": [
+      3000,
+      6000
+    ]
   },
-
-  "petting": { "heartMs": 950, "eyesClosedMs": [520, 680] },
-
+  "petting": {
+    "heartMs": 950,
+    "eyesClosedMs": [
+      520,
+      680
+    ]
+  },
   "sounds": {
-    "meowCooldownMs": [1300, 1700],
-    "purrCooldownMs": [2700, 3300],
+    "meowCooldownMs": [
+      1300,
+      1700
+    ],
+    "purrCooldownMs": [
+      2700,
+      3300
+    ],
     "trillChance": 0.3333,
     "customVolume": 0.62,
     "customMaxMs": 5600,
-    "pitch": [0.97, 1.03],
-    "volumeDb": [-2.5, 0],
+    "pitch": [
+      0.97,
+      1.03
+    ],
+    "volumeDb": [
+      -2.5,
+      0
+    ],
     "purrStartDb": -14,
     "purrStepDb": 3,
     "purrMaxDb": -2,
     "purrFadeInMs": 450,
-    "purrHoldMs": [2200, 3200],
-    "purrFadeOutMs": [1300, 1900],
-    "purrPitch": [0.97, 1.03],
+    "purrHoldMs": [
+      2200,
+      3200
+    ],
+    "purrFadeOutMs": [
+      1300,
+      1900
+    ],
+    "purrPitch": [
+      0.97,
+      1.03
+    ],
     "noticeChirpChance": 0.35,
     "wakeGreetingChance": 0.4
   },
-
   "typing": {
-    "durationMs": [750, 950],
-    "tapPhaseMs": [280, 360],
+    "durationMs": [
+      750,
+      950
+    ],
+    "tapPhaseMs": [
+      280,
+      360
+    ],
     "tapFrameMs": 105,
-    "afterPetMs": [950, 1150],
-    "pauseMs": [3000, 6000],
-    "weights": { "accompany": 70, "watch": 20, "ignore": 10 }
+    "afterPetMs": [
+      950,
+      1150
+    ],
+    "pauseMs": [
+      3000,
+      6000
+    ],
+    "weights": {
+      "accompany": 70,
+      "watch": 20,
+      "ignore": 10
+    }
   },
-
   "perch": {
-    "focusDelayMs": [1500, 2600],
+    "focusDelayMs": [
+      1500,
+      2600
+    ],
     "minHeightPx": 64,
     "minWidth": 2.0,
     "topMargin": 1.12,
     "followGapMinPx": 24,
-    "followGap": 0.20,
-    "flightBaseMs": [240, 300],
-    "flightMsPerPx": [0.50, 0.60],
+    "followGap": 0.2,
+    "flightBaseMs": [
+      240,
+      300
+    ],
+    "flightMsPerPx": [
+      0.5,
+      0.6
+    ],
     "flightMinMs": 320,
     "flightMaxMs": 1650,
     "flightStepCapMs": 32,
     "minFlightPx": 2,
-    "arcSize": [0.58, 0.70],
-    "arcDistance": [0.21, 0.27],
-    "frameAt": [0.14, 0.43, 0.82],
-    "afterLandingMs": [5000, 7000],
+    "arcSize": [
+      0.58,
+      0.7
+    ],
+    "arcDistance": [
+      0.21,
+      0.27
+    ],
+    "frameAt": [
+      0.14,
+      0.43,
+      0.82
+    ],
+    "afterLandingMs": [
+      5000,
+      7000
+    ],
     "dropSnapMinPx": 30,
     "dropSnap": 0.3333,
     "groundGapPx": 3
   },
-
   "windowDecisions": {
-    "noticeMs": [300, 1200],
-    "weights": { "jump": 35, "walkUnder": 25, "lookStay": 25, "ignore": 15 },
-    "wiggleMs": [400, 1500],
+    "noticeMs": [
+      300,
+      1200
+    ],
+    "weights": {
+      "jump": 35,
+      "walkUnder": 25,
+      "lookStay": 25,
+      "ignore": 15
+    },
+    "wiggleMs": [
+      400,
+      1500
+    ],
     "wiggleStepMs": 110,
     "jigglePx": 2,
     "backOutChance": 0.05,
-    "lookStayMs": [1500, 3500],
-    "reconsiderMs": [20000, 40000],
-    "afterWalkWeights": { "jump": 55, "stay": 45 }
+    "lookStayMs": [
+      1500,
+      3500
+    ],
+    "reconsiderMs": [
+      20000,
+      40000
+    ],
+    "afterWalkWeights": {
+      "jump": 55,
+      "stay": 45
+    }
   },
-
-  "stepAside": { "clicks": 2, "windowMs": 4000, "horizontal": 0.6, "vertical": 1.2, "distance": [1.2, 2.0] },
-
-  "quiet": { "checkMs": 1000, "doNotDisturbMs": 3600000 },
-
-  "panel": { "refreshMs": 120, "restNameMs": 4200, "messageMs": 8000, "signalCheckMs": 500, "portraitSize": 120 },
-
+  "stepAside": {
+    "clicks": 2,
+    "windowMs": 4000,
+    "horizontal": 0.6,
+    "vertical": 1.2,
+    "distance": [
+      1.2,
+      2.0
+    ]
+  },
+  "quiet": {
+    "checkMs": 1000,
+    "doNotDisturbMs": 3600000
+  },
+  "panel": {
+    "refreshMs": 120,
+    "restNameMs": 4200,
+    "messageMs": 8000,
+    "signalCheckMs": 500,
+    "portraitSize": 120
+  },
   "brain": {
     "_about": [
       "Tobi's inner world. Needs are 0-1: energy, curiosity, play, attention (hunger and thirst come later).",
@@ -151,50 +409,188 @@
       "rhythm: [hour, alertness] points over 24 h in local time, linearly interpolated (wraps around midnight).",
       "minFactor / maxFactor: every multiplier the brain produces is kept inside this range. sleepIdleMinMs / sleepIdleMaxMs: range of the automatic sleep threshold."
     ],
-    "start": { "energy": 0.6, "curiosity": 0.5, "play": 0.5, "attention": 0.5 },
+    "start": {
+      "energy": 0.6,
+      "curiosity": 0.5,
+      "play": 0.5,
+      "attention": 0.5
+    },
     "driftAwakePerMin": {
-      "energy": [-0.006, -0.004],
-      "curiosity": [0.005, 0.008],
-      "play": [0.005, 0.008],
-      "attention": [0.008, 0.012]
+      "energy": [
+        -0.006,
+        -0.004
+      ],
+      "curiosity": [
+        0.005,
+        0.008
+      ],
+      "play": [
+        0.005,
+        0.008
+      ],
+      "attention": [
+        0.008,
+        0.012
+      ]
     },
     "driftAsleepPerMin": {
-      "energy": [0.025, 0.035],
-      "curiosity": [0.001, 0.002],
-      "play": [0.001, 0.002],
-      "attention": [0.002, 0.003]
+      "energy": [
+        0.025,
+        0.035
+      ],
+      "curiosity": [
+        0.001,
+        0.002
+      ],
+      "play": [
+        0.001,
+        0.002
+      ],
+      "attention": [
+        0.002,
+        0.003
+      ]
     },
     "events": {
-      "walk": { "energy": -0.004 },
-      "sniff": { "curiosity": -0.02, "energy": -0.002 },
-      "trot": { "energy": -0.010 },
-      "pounce": { "energy": -0.010, "play": -0.12 },
-      "paw": { "energy": -0.005, "play": -0.05 },
-      "roll": { "energy": -0.006, "play": -0.08 },
-      "swat": { "play": -0.03 },
-      "jump": { "curiosity": -0.10, "energy": -0.03 },
-      "notice": { "curiosity": -0.02 },
-      "pet": { "attention": -0.05 },
-      "typing": { "attention": -0.004 },
-      "greet": { "attention": -0.3 },
-      "zoomies": { "energy": -0.08, "play": -0.25 },
-      "startle": { "curiosity": -0.05 },
-      "hunt": { "play": -0.15, "energy": -0.03 }
-    },
-    "personality": { "energetic": 0.5, "brave": 0.5, "clingy": 0.5 },
-    "personalitySaveMs": 600,
-    "mood": {
-      "weights": { "playful": 18, "sleepy": 14, "curious": 18, "cuddly": 16, "independent": 12, "calm": 22 },
-      "factors": {
-        "playful": { "drift.play": 1.6, "swat": 1.4 },
-        "sleepy": { "drain.energy": 1.5, "walkInterval": 1.3 },
-        "curious": { "drift.curiosity": 1.6, "jump": 1.3 },
-        "cuddly": { "drift.attention": 1.6, "accompany": 1.3, "belly": 1.4 },
-        "independent": { "drift.attention": 0.6, "ignore": 1.4, "belly": 0.7 },
-        "calm": { "walkInterval": 1.15, "belly": 1.2 }
+      "walk": {
+        "energy": -0.004
+      },
+      "sniff": {
+        "curiosity": -0.02,
+        "energy": -0.002
+      },
+      "trot": {
+        "energy": -0.01
+      },
+      "pounce": {
+        "energy": -0.01,
+        "play": -0.12
+      },
+      "paw": {
+        "energy": -0.005,
+        "play": -0.05
+      },
+      "roll": {
+        "energy": -0.006,
+        "play": -0.08
+      },
+      "swat": {
+        "play": -0.03
+      },
+      "jump": {
+        "curiosity": -0.1,
+        "energy": -0.03
+      },
+      "notice": {
+        "curiosity": -0.02
+      },
+      "pet": {
+        "attention": -0.05
+      },
+      "typing": {
+        "attention": -0.004
+      },
+      "greet": {
+        "attention": -0.3
+      },
+      "zoomies": {
+        "energy": -0.08,
+        "play": -0.25
+      },
+      "startle": {
+        "curiosity": -0.05
+      },
+      "hunt": {
+        "play": -0.15,
+        "energy": -0.03
+      },
+      "tidy": {
+        "energy": -0.05,
+        "play": -0.05
       }
     },
-    "rhythm": [[0, 0.45], [6, 0.55], [8, 1.1], [11, 1.0], [13, 0.75], [15, 0.7], [17, 1.1], [20, 0.95], [23, 0.6]],
+    "personality": {
+      "energetic": 0.5,
+      "brave": 0.5,
+      "clingy": 0.5
+    },
+    "personalitySaveMs": 600,
+    "mood": {
+      "weights": {
+        "playful": 18,
+        "sleepy": 14,
+        "curious": 18,
+        "cuddly": 16,
+        "independent": 12,
+        "calm": 22
+      },
+      "factors": {
+        "playful": {
+          "drift.play": 1.6,
+          "swat": 1.4
+        },
+        "sleepy": {
+          "drain.energy": 1.5,
+          "walkInterval": 1.3
+        },
+        "curious": {
+          "drift.curiosity": 1.6,
+          "jump": 1.3
+        },
+        "cuddly": {
+          "drift.attention": 1.6,
+          "accompany": 1.3,
+          "belly": 1.4
+        },
+        "independent": {
+          "drift.attention": 0.6,
+          "ignore": 1.4,
+          "belly": 0.7
+        },
+        "calm": {
+          "walkInterval": 1.15,
+          "belly": 1.2
+        }
+      }
+    },
+    "rhythm": [
+      [
+        0,
+        0.45
+      ],
+      [
+        6,
+        0.55
+      ],
+      [
+        8,
+        1.1
+      ],
+      [
+        11,
+        1.0
+      ],
+      [
+        13,
+        0.75
+      ],
+      [
+        15,
+        0.7
+      ],
+      [
+        17,
+        1.1
+      ],
+      [
+        20,
+        0.95
+      ],
+      [
+        23,
+        0.6
+      ]
+    ],
     "minFactor": 0.15,
     "maxFactor": 3,
     "sleepIdleMinMs": 30000,
@@ -204,35 +600,47 @@
     "logSize": 40,
     "whyRefreshMs": 500
   },
-
   "petLimit": {
     "_about": [
       "Too many pets inside windowMs make him say enough. limit is rolled once per session, then multiplied by (clingyBase + clingySpan * clingy) and (attentionBase + attentionSpan * attention).",
       "Afterwards pets are ignored for ignoreMs; with Roam freely on he walks away with walkAwayChance."
     ],
-    "windowMs": [18000, 24000],
-    "limit": [6, 10],
+    "windowMs": [
+      18000,
+      24000
+    ],
+    "limit": [
+      6,
+      10
+    ],
     "clingyBase": 0.7,
     "clingySpan": 0.6,
     "attentionBase": 0.85,
     "attentionSpan": 0.3,
-    "ignoreMs": [8000, 15000],
+    "ignoreMs": [
+      8000,
+      15000
+    ],
     "walkAwayChance": 0.5,
     "walkAwayDelayMs": 600,
     "purrCutMs": 150
   },
-
   "greeting": {
     "_about": [
       "He greets you when input resumes after a break of breakMs (or after the screen was locked that long). At most one greeting per cooldownMs."
     ],
-    "breakMs": [600000, 600000],
-    "cooldownMs": [1200000, 1800000],
+    "breakMs": [
+      600000,
+      600000
+    ],
+    "cooldownMs": [
+      1200000,
+      1800000
+    ],
     "checkMs": 1000,
     "statusMs": 6000,
     "pendingMaxMs": 5400000
   },
-
   "liveliness": {
     "_about": [
       "Phase 5: small signs of life and rare moments (Main.Liveliness.cs).",
@@ -245,62 +653,138 @@
     ],
     "breathing": {
       "awakeAmplitude": 0.012,
-      "awakePeriodMs": [3200, 4200],
+      "awakePeriodMs": [
+        3200,
+        4200
+      ],
       "sleepAmplitude": 0.018,
-      "sleepPeriodMs": [4500, 5600],
+      "sleepPeriodMs": [
+        4500,
+        5600
+      ],
       "stepMs": 50,
       "quantum": 0.002
     },
     "jump": {
-      "crouchMs": [120, 200],
+      "crouchMs": [
+        120,
+        200
+      ],
       "crouchScaleY": 0.93,
       "crouchRampShare": 0.7,
-      "landMs": [140, 220],
+      "landMs": [
+        140,
+        220
+      ],
       "landScaleY": 0.9,
       "landScaleX": 1.06
     },
     "slowBlink": {
-      "stillMs": [1500, 2500],
-      "afterPetMs": [2000, 6000],
+      "stillMs": [
+        1500,
+        2500
+      ],
+      "afterPetMs": [
+        2000,
+        6000
+      ],
       "chance": 0.5,
-      "durationMs": [600, 900],
-      "intervalMs": [20000, 40000],
+      "durationMs": [
+        600,
+        900
+      ],
+      "intervalMs": [
+        20000,
+        40000
+      ],
       "nearHorizontal": 0.55,
       "nearVerticalCenter": 0.6,
       "nearVertical": 0.4,
       "stillTolerancePx": 3
     },
     "sleepTwitch": {
-      "intervalMs": [6000, 15000],
-      "durationMs": [60, 100],
-      "shakePx": [1, 2],
+      "intervalMs": [
+        6000,
+        15000
+      ],
+      "durationMs": [
+        60,
+        100
+      ],
+      "shakePx": [
+        1,
+        2
+      ],
       "shakeChance": 0.5,
       "squashScaleY": 0.96,
       "squashScaleX": 1.02,
       "doubleChance": 0.3,
-      "gapMs": [80, 160],
-      "dreamIntervalMs": [40000, 90000],
-      "dreamMs": [380, 420],
+      "gapMs": [
+        80,
+        160
+      ],
+      "dreamIntervalMs": [
+        40000,
+        90000
+      ],
+      "dreamMs": [
+        380,
+        420
+      ],
       "dreamStepMs": 50
     },
     "rare": {
-      "intervalMs": [180000, 360000],
-      "weights": { "zoomies": 12, "startle": 14, "jumpOff": 14, "none": 60 },
+      "intervalMs": [
+        180000,
+        360000
+      ],
+      "weights": {
+        "zoomies": 12,
+        "startle": 14,
+        "jumpOff": 14,
+        "none": 60
+      },
       "zoomies": {
-        "legs": [2, 3],
-        "legShare": [0.6, 0.9],
-        "speedMultiplier": [1.5, 1.8],
+        "legs": [
+          2,
+          3
+        ],
+        "legShare": [
+          0.6,
+          0.9
+        ],
+        "speedMultiplier": [
+          1.5,
+          1.8
+        ],
         "printFactor": 0.5,
-        "sitMs": [600, 1200]
+        "sitMs": [
+          600,
+          1200
+        ]
       },
       "startle": {
-        "freezeMs": [200, 400],
-        "hopMs": [260, 360],
+        "freezeMs": [
+          200,
+          400
+        ],
+        "hopMs": [
+          260,
+          360
+        ],
         "hopHeight": 0.25,
-        "lookMs": [1000, 2000],
+        "lookMs": [
+          1000,
+          2000
+        ],
         "soundChance": 0.5
       },
-      "jumpOff": { "lookDownMs": [400, 900] }
+      "jumpOff": {
+        "lookDownMs": [
+          400,
+          900
+        ]
+      }
     },
     "region": {
       "breathScaleY": 1.03,
@@ -309,7 +793,6 @@
       "shakePx": 3
     }
   },
-
   "poses": {
     "_about": [
       "Phase 4: new poses (Main.Poses.cs). The images and their frames are described in content/tobi/tobi.json.",
@@ -321,26 +804,61 @@
       "twitch: every intervalMs while he sits idle, an ear flick or a tail-tip curl (twitch.png), chosen by weights.",
       "hunt: when the cursor rests (restMs) on his ground level between minDistance and maxDistance sizes to the side, the mouse decision may pick hunt (see mouseSwat.weights). He stands up, crouches (crouchMs), wiggles (wiggleMs), gets ready (readyMs) and leaps toward the cursor (leapMs + leapMsPerSize per size of distance, stopShort sizes before it), then sits down."
     ],
-    "turnSideMs": [380, 520],
-    "standUpMs": [520, 720],
-    "turnAroundMs": [450, 650],
+    "turnSideMs": [
+      380,
+      520
+    ],
+    "standUpMs": [
+      520,
+      720
+    ],
+    "turnAroundMs": [
+      450,
+      650
+    ],
     "bigStretch": {
       "wakeChance": 0.7,
-      "reachMs": [900, 1300],
-      "holdMs": [500, 900],
-      "returnMs": [300, 450],
-      "backLegMs": [700, 1000]
+      "reachMs": [
+        900,
+        1300
+      ],
+      "holdMs": [
+        500,
+        900
+      ],
+      "returnMs": [
+        300,
+        450
+      ],
+      "backLegMs": [
+        700,
+        1000
+      ]
     },
     "sleep": {
-      "weights": { "curl": 30, "belly": 20, "loaf": 30, "classic": 20 },
+      "weights": {
+        "curl": 30,
+        "belly": 20,
+        "loaf": 30,
+        "classic": 20
+      },
       "breathAmplitudeFactor": 0.35,
-      "twitchFrameMs": [140, 220]
+      "twitchFrameMs": [
+        140,
+        220
+      ]
     },
     "look": {
       "radius": 4,
       "headHeight": 0.78,
-      "movedMs": [3000, 6000],
-      "changeMs": [180, 260],
+      "movedMs": [
+        3000,
+        6000
+      ],
+      "changeMs": [
+        180,
+        260
+      ],
       "centerBand": 0.3,
       "farBand": 1.1,
       "verticalBand": 0.5,
@@ -350,32 +868,166 @@
       "curiousChance": 0.6
     },
     "twitch": {
-      "intervalMs": [8000, 20000],
-      "earFrameMs": [120, 200],
-      "tailFrameMs": [150, 250],
-      "weights": { "earLeft": 30, "earRight": 30, "tail": 40 }
+      "intervalMs": [
+        8000,
+        20000
+      ],
+      "earFrameMs": [
+        120,
+        200
+      ],
+      "tailFrameMs": [
+        150,
+        250
+      ],
+      "weights": {
+        "earLeft": 30,
+        "earRight": 30,
+        "tail": 40
+      }
     },
     "hunt": {
-      "restMs": [600, 1200],
+      "restMs": [
+        600,
+        1200
+      ],
       "stillPx": 3,
       "minDistance": 1.5,
       "maxDistance": 5,
       "belowFeet": 0.3,
       "aboveFeet": 0.5,
-      "decideGapMs": [5000, 12000],
+      "decideGapMs": [
+        5000,
+        12000
+      ],
       "driftSize": 0.4,
-      "crouchMs": [400, 600],
-      "wiggleMs": [600, 1500],
-      "wiggleFrameMs": [90, 130],
-      "readyMs": [300, 500],
-      "leapMs": [260, 340],
-      "leapMsPerSize": [30, 50],
+      "crouchMs": [
+        400,
+        600
+      ],
+      "wiggleMs": [
+        600,
+        1500
+      ],
+      "wiggleFrameMs": [
+        90,
+        130
+      ],
+      "readyMs": [
+        300,
+        500
+      ],
+      "leapMs": [
+        260,
+        340
+      ],
+      "leapMsPerSize": [
+        30,
+        50
+      ],
       "stopShort": 0.5,
       "leapHeight": 0.4,
       "leapCoilShare": 0.12,
       "leapLandShare": 0.8,
-      "landHoldMs": [120, 200],
+      "landHoldMs": [
+        120,
+        200
+      ],
       "testDistance": 2.5
     }
+  },
+  "tidy": {
+    "_about": [
+      "Phase 6: Let Tobi tidy up the desktop. Speeds are sizes per second (one size = Tobi's height on screen). Durations are milliseconds. Ranges are [min, max] and are rolled on every use.",
+      "methods: base weights of the two ways to move an icon (carry in the mouth, or a paw swat). The brain multiplies swat by (0.5 + play).",
+      "walkMouth, biteMouth, pawPoint: [forward, up] in sizes, measured from his feet. Forward is the way he faces. holdDrop: how far below the mouth a carried icon hangs.",
+      "The moving icon is a small transparent window. The spot it left is patched with the desktop background (Backdrop), so it looks empty.",
+      "arcShare and arcMaxSizes: the arc of a swatted icon, height = min(arcShare x distance, arcMaxSizes x size). bounceSizes: bounce height after a swat landing (9 px at 150 px = 0.06).",
+      "asideSizes: the step he takes at the end. moveTolerancePx: how far an icon may be moved by you before he leaves it alone. stateCheckMs: how often the screen is checked. tipMs: how often the tray tooltip is refreshed. minWalkMs: shortest walk."
+    ],
+    "methods": {
+      "carry": 67,
+      "swat": 33
+    },
+    "carrySpeed": [
+      1.2,
+      1.6
+    ],
+    "walkSpeed": [
+      1.8,
+      2.4
+    ],
+    "asideSizes": 0.5,
+    "hesitateChance": 0.3,
+    "hesitateMs": [
+      300,
+      800
+    ],
+    "bendMs": [
+      260,
+      320
+    ],
+    "biteMs": [
+      700,
+      800
+    ],
+    "liftMs": [
+      480,
+      580
+    ],
+    "setDownMs": [
+      480,
+      580
+    ],
+    "releaseMs": [
+      560,
+      680
+    ],
+    "waitMs": [
+      350,
+      500
+    ],
+    "placeHoldMs": [650, 850],
+    "calibrateDelayMs": 150,
+    "calibrateIcons": 8,
+    "calibrateMaxError": 28,
+    "windupMs": [
+      550,
+      670
+    ],
+    "swatMs": [
+      120,
+      170
+    ],
+    "flyMs": [
+      360,
+      1350
+    ],
+    "arcShare": 0.16,
+    "arcMaxSizes": 0.88,
+    "bounceSizes": 0.06,
+    "bounceMs": [
+      140,
+      170
+    ],
+    "watchMs": [
+      350,
+      500
+    ],
+    "walkMouth": [0.58, 0.47],
+    "biteMouth": [0.57, 0.17],
+    "pawPoint": [0.62, 0.06],
+    "holdDrop": 0.1,
+    "moveTolerancePx": 3,
+    "stateCheckMs": 1000,
+    "tipMs": 500,
+    "minWalkMs": 120,
+    "designerWidth": 980,
+    "designerHeight": 700,
+    "designerSnap": true,
+    "designerLiveMs": 2000,
+    "designerDragPx": 3,
+    "designerUndoSteps": 100,
+    "designerSamePx": 2
   }
 }

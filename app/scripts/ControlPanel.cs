@@ -14,6 +14,7 @@ public sealed class PanelInfo
     /// <summary>"Today: playful" (already translated) and the three personality sliders (0-1).</summary>
     public string MoodText = "";
     public double Energetic = 0.5, Brave = 0.5, Clingy = 0.5;
+    public bool TidySupported, TidyRunning, HasLast, HasFirst, HasRemembered;
 }
 
 /// <summary>
@@ -23,7 +24,7 @@ public sealed class PanelInfo
 public partial class ControlPanel : Window
 {
     // Logical size; the real window size is this times the screen scale.
-    const int DesignWidth = 660, DesignHeight = 690;
+    const int DesignWidth = 660, DesignHeight = 790;
 
     static readonly Color Ivory = new(249 / 255f, 247 / 255f, 240 / 255f);
     static readonly Color Paper = new(255 / 255f, 253 / 255f, 248 / 255f);
@@ -118,8 +119,11 @@ public partial class ControlPanel : Window
 
     void ApplyScale(int screen)
     {
-        ContentScaleFactor = scale;
         Rect2I usable = DisplayServer.ScreenGetUsableRect(screen);
+        // If the design does not fit the screen at this scale (e.g. 150% on 1080p), shrink it until it fits instead of clipping.
+        scale = Math.Min(scale, Math.Min(usable.Size.X / (float)DesignWidth, usable.Size.Y / (float)DesignHeight));
+        scale = Math.Max(scale, 0.5f);
+        ContentScaleFactor = scale;
         int w = Math.Min((int)Math.Round(DesignWidth * scale), usable.Size.X);
         int h = Math.Min((int)Math.Round(DesignHeight * scale), usable.Size.Y);
         Size = new Vector2I(w, h);
@@ -152,6 +156,7 @@ public partial class ControlPanel : Window
     void Apply(PanelInfo i)
     {
         if (statusLabel.Text != i.Status) statusLabel.Text = i.Status;
+        ApplyDesktop(i);
         foreach (var button in reactionButtons) button.Disabled = i.Airborne || i.Quiet;
         Put(sleepButton, Strings.T(i.Snooze ? "panel.wake" : "panel.sleep"));
         roamButton.SetPressedNoSignal(i.Roam);
@@ -253,6 +258,8 @@ public partial class ControlPanel : Window
         prefs.AddChild(pick);
         meowButton = AddTo(prefs, Strings.T("panel.meow"), "meow");
         column.AddChild(prefs);
+        column.AddChild(Spacer(12));
+        column.AddChild(BuildDesktop());
         column.AddChild(Spacer(12));
         column.AddChild(BuildPersonality());
 
