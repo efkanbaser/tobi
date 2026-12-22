@@ -30,6 +30,8 @@ public sealed class TidySettings
     public RangeValue WaitMs { get; set; } = new(350, 500);
     /// <summary>How long a placed icon's picture and patch stay after the real move, while Explorer repaints.</summary>
     public RangeValue PlaceHoldMs { get; set; } = new(650, 850);
+    /// <summary>The patch covers the old spot this long after the picture of the lifted icon appeared over it.</summary>
+    public int PatchDelayMs { get; set; } = 60;
     /// <summary>Wait before measuring the icon image offset (the panel must be hidden first).</summary>
     public int CalibrateDelayMs { get; set; } = 150;
     /// <summary>How many icons are screenshotted to measure the offset.</summary>

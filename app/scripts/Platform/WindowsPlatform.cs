@@ -8,8 +8,10 @@ namespace Tobi;
 public sealed class WindowsPlatform : IPlatform
 {
     const int GwlStyle = -16, GwlExStyle = -20;
-    const long WsExToolWindow = 0x80, WsExAppWindow = 0x40000, WsExNoActivate = 0x08000000;
+    const long WsExToolWindow = 0x80, WsExAppWindow = 0x40000, WsExNoActivate = 0x08000000, WsExLayered = 0x80000, WsExTransparent = 0x20;
     const int SwHide = 0, SwShowNoActivate = 4, VkLButton = 0x01;
+    const uint LwaAlpha = 0x2, SwpNoSize = 0x1, SwpNoMove = 0x2, SwpNoActivate = 0x10;
+    static readonly IntPtr HwndTopmost = new(-1);
     const int DwmaCloaked = 14, DwmaExtendedFrameBounds = 9;
     const uint WmInput = 0x00FF;
     const uint RidevRemove = 0x1, RidevInputSink = 0x100;
@@ -64,6 +66,12 @@ public sealed class WindowsPlatform : IPlatform
 
     [DllImport("user32.dll")]
     static extern bool ShowWindow(IntPtr window, int command);
+
+    [DllImport("user32.dll")]
+    static extern bool SetLayeredWindowAttributes(IntPtr window, uint colorKey, byte alpha, uint flags);
+
+    [DllImport("user32.dll")]
+    static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
     [DllImport("user32.dll")]
     static extern short GetAsyncKeyState(int key);
@@ -151,6 +159,55 @@ public sealed class WindowsPlatform : IPlatform
         {
             GD.PushWarning("Could not hide the window from the taskbar: " + error.Message);
         }
+    }
+
+    static IntPtr HandleOf(Window window) =>
+        new(DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId()));
+
+    public bool SetClickThrough(Window window, bool through)
+    {
+        try
+        {
+            IntPtr h = HandleOf(window);
+            if (h == IntPtr.Zero) return false;
+            long style = GetWindowLongPtr(h, GwlExStyle).ToInt64();
+            // Only a layered window can let clicks through. It stays layered (fully opaque as a whole: its own transparency is untouched).
+            long updated = through ? style | WsExLayered | WsExTransparent : (style | WsExLayered) & ~WsExTransparent;
+            if (updated == style) return true;
+            SetWindowLongPtr(h, GwlExStyle, new IntPtr(updated));
+            if ((style & WsExLayered) == 0 && !SetLayeredWindowAttributes(h, 0, 255, LwaAlpha))
+            {
+                SetWindowLongPtr(h, GwlExStyle, new IntPtr(style));
+                return false;
+            }
+            return true;
+        }
+        catch (Exception error)
+        {
+            GD.PushWarning("Could not change how the window takes clicks: " + error.Message);
+            return false;
+        }
+    }
+
+    public bool BringToTop(Window window)
+    {
+        try
+        {
+            IntPtr h = HandleOf(window);
+            return h != IntPtr.Zero && SetWindowPos(h, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    public Image CaptureScreen(Rect2I area)
+    {
+        // Godot shifts screen coordinates when a monitor lies left of or above the primary one.
+        if (!OperatingSystem.IsWindows() || !GetCursorPos(out POINT cursor)) return null;
+        Vector2I offset = new Vector2I(cursor.X, cursor.Y) - DisplayServer.MouseGetPosition();
+        return WindowsDesktopIcons.Capture(new Rect2I(area.Position + offset, area.Size));
     }
 
     public IDesktopIcons OpenDesktopIcons(out string error)

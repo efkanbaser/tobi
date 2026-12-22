@@ -20,6 +20,7 @@ public partial class Main
         TidyRun r = tidy;
         try
         {
+            StepPatch(r, t);
             if (r.CloseIconAt > 0 && t >= r.CloseIconAt) CloseMovingIcon(r);
             if (t >= r.NextCheck)
             {
@@ -31,6 +32,15 @@ public partial class Main
             {
                 r.NextTip = t + settings.Tidy.TipMs;
                 tray.SetTip(TidyStatus());
+            }
+            if (seqKind != SeqKind.None)
+            {
+                // Standing up first (rig only).
+                var g = new Appearance { Pose = "sit", HeartFrame = -1 };
+                PlaySeq(t, ref g);
+                Render(g);
+                StepSeq(t);
+                return;
             }
             switch (r.Step)
             {
@@ -77,11 +87,11 @@ public partial class Main
         int face = centre.X >= groundX ? 1 : -1;
         if (r.Method == "carry")
         {
-            GoWalk(t, FeetFor(centre, face, settings.Tidy.BiteMouth), settings.Tidy.WalkSpeed, TidyStep.Hesitate, face);
+            GoWalk(t, FeetFor(centre, face, TidyBitePoint), settings.Tidy.WalkSpeed, TidyStep.Hesitate, face);
         }
         else
         {
-            GoWalk(t, FeetFor(centre, face, settings.Tidy.PawPoint), settings.Tidy.WalkSpeed, TidyStep.Windup, face);
+            GoWalk(t, FeetFor(centre, face, TidyPawPoint), settings.Tidy.WalkSpeed, TidyStep.Windup, face);
         }
     }
 
@@ -122,22 +132,37 @@ public partial class Main
         walkStyle = RollStyle();
         if (face != 0) facing = face;
         else if (Math.Abs(to.X - from.X) > 1) facing = to.X > from.X ? 1 : -1;
+        r.ArriveFace = facing;
+        // The rig walks the way it moves (no walking backwards); at the end it turns to the icon.
+        if (actor != null && Math.Abs(to.X - from.X) > catSize * 0.2) facing = to.X > from.X ? 1 : -1;
         double sizesPerSecond = Dice.Roll(speed);
         tidyCycle = settings.Walk.CycleForSpeed(sizesPerSecond);   // the drawn cycle that fits this speed (feet locked)
         double pxPerSecond = Math.Max(1.0, sizesPerSecond * catSize);
-        r.StepEnd = t + Math.Max(settings.Tidy.MinWalkMs, (long)Math.Round(dist / pxPerSecond * 1000));
+        if (FullRig && sideShown && (facing < 0) != sideMirrored) r.StepStart += (long)(settings.Rig.FlipFastMs * settings.Alive.Turn.WalkFrom);   // he turns around first
+        r.StepEnd = r.StepStart + Math.Max(settings.Tidy.MinWalkMs, (long)Math.Round(dist / pxPerSecond * 1000));
         if (dist < 1) ArriveWalk(t);
     }
 
     void StepTidyWalk(long t)
     {
         TidyRun r = tidy;
-        double u = TidyProgress(r, t);
+        double u = Math.Clamp((NowExact - r.StepStart) / Math.Max(1.0, r.StepEnd - r.StepStart), 0.0, 1.0);
         double p = 0.5 - 0.5 * Math.Cos(Math.PI * u);
         Vector2 at = r.WalkFrom.Lerp(r.WalkTo, (float)p);
         groundX = at.X;
         groundY = (int)Math.Round(at.Y);
         r.Walked = r.WalkDist * p;
+        if (actor != null)
+        {
+            MoveWindow();
+            Render(new Appearance { Pose = "rig", Side = SidePose.Walk, Mirrored = facing < 0, HeartFrame = -1, Cut = true });
+            if (r.Carrying) MoveIconTo(r, HeldCenter(at, facing));   // after drawing: the mouth of this frame
+            if (u < 1) return;
+            // He turns to the icon before he does anything with it.
+            facing = r.ArriveFace;
+            if (!FullRig || t - r.StepEnd > 1500 || (sideFlipAt < 0 && (facing < 0) == sideMirrored)) ArriveWalk(t);
+            return;
+        }
         if (r.Carrying) MoveIconTo(r, HeldCenter(at, facing));
         DrawnCycle cycle = settings.Walk.DrawnCycles ? content.Cycle(tidyCycle) : null;
         if (cycle != null)
@@ -174,6 +199,7 @@ public partial class Main
         TidyRun r = tidy;
         groundX = r.WalkTo.X;
         groundY = (int)Math.Round(r.WalkTo.Y);
+        facing = r.ArriveFace;
         MoveWindow();
         if (r.Carrying) MoveIconTo(r, HeldCenter(r.WalkTo, facing));
         if (r.Next == TidyStep.Return) EndTidyHome(t);
@@ -209,9 +235,10 @@ public partial class Main
                 }
                 r.BendMs = Dice.RollMs(cfg.BendMs);
                 r.StepEnd = t + Dice.RollMs(cfg.BiteMs);
+                if (staged) PreparePatch(r, r.Index);
                 break;
             case TidyStep.Lift:
-                OpenMovingIcon(r, r.Index);
+                OpenMovingIcon(r, r.Index, true);
                 r.IconFrom = ImageCenter(r, r.Items[r.Index].Position);
                 r.IconTo = HeldCenter(FeetF, facing);
                 r.StepEnd = t + Dice.RollMs(cfg.LiftMs);
@@ -226,13 +253,14 @@ public partial class Main
                 r.StepEnd = t + Dice.RollMs(cfg.ReleaseMs);
                 break;
             case TidyStep.Wait:
-                r.StepEnd = t + Dice.RollMs(cfg.WaitMs);
+                // The picture in his window stays until Explorer has drawn the icon; he looks at it that long.
+                r.StepEnd = Math.Max(t + Dice.RollMs(cfg.WaitMs), stageIcon != null ? r.CloseIconAt : 0);
                 break;
             case TidyStep.Windup:
                 r.StepEnd = t + Dice.RollMs(cfg.WindupMs);
                 break;
             case TidyStep.Swat:
-                OpenMovingIcon(r, r.Index);
+                OpenMovingIcon(r, r.Index, false);
                 r.IconFrom = ImageCenter(r, r.Items[r.Index].Position);
                 r.IconTo = ImageCenter(r, r.Targets[r.Index]);
                 r.StepEnd = t + Dice.RollMs(cfg.SwatMs);
@@ -283,7 +311,7 @@ public partial class Main
         Vector2 goal = ImageCenter(r, r.Targets[r.Index]);
         r.GoalCenter = goal;
         int face = goal.X >= groundX ? 1 : -1;
-        GoWalk(t, FeetFor(goal, face, settings.Tidy.BiteMouth), settings.Tidy.CarrySpeed, TidyStep.SetDown, face);
+        GoWalk(t, FeetFor(goal, face, TidyBitePoint), settings.Tidy.CarrySpeed, TidyStep.SetDown, face);
     }
 
     Vector2I PositionNow(TidyRun r) => r.Desk.PositionOf(r.Index);
@@ -294,6 +322,17 @@ public partial class Main
         TidyRun r = tidy;
         double u = TidyProgress(r, t);
         int quarter = Math.Min(3, (int)(u * 4));
+        if (actor != null)
+        {
+            SideTidyStep(r, t, u);
+            // The icon hangs at the mouth while the head moves.
+            if (r.Step == TidyStep.Lift) MoveIconTo(r, r.IconFrom.Lerp(HeldCenter(FeetF, facing), Ease(u * 1.6)));
+            else if (r.Step == TidyStep.SetDown) MoveIconTo(r, HeldCenter(FeetF, facing).Lerp(r.GoalCenter, Ease((u - 0.5) * 2.0)));
+            else if (r.Step == TidyStep.Fly) MoveIconTo(r, FlyCentre(r, u));
+            else if (r.Step == TidyStep.Bounce) MoveIconTo(r, r.IconTo - new Vector2(0, (float)(settings.Tidy.BounceSizes * catSize * Math.Sin(Math.PI * u))));
+            if (t >= r.StepEnd) LeaveStep(t);
+            return;
+        }
         switch (r.Step)
         {
             case TidyStep.Hesitate:

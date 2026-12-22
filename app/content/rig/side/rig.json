@@ -1,98 +1,34 @@
 {
-  "canvas": [
-    2048,
-    1024
-  ],
+  "canvas": [2048, 1024],
   "feetLine": 900,
+  "mouth": [1415, 345],
   "joints": {
-    "neck": [
-      1332,
-      342
-    ],
-    "headPivot": [
-      1470,
-      250
-    ],
-    "tailRoot": [
-      502,
-      402
-    ],
-    "tailTip": [
-      736,
-      154
-    ],
-    "nearShoulder": [
-      1314,
-      494
-    ],
-    "nearElbow": [
-      1294,
-      684
-    ],
-    "nearWrist": [
-      1348,
-      830
-    ],
-    "nearFrontToe": [
-      1400,
-      900
-    ],
-    "farShoulder": [
-      1154,
-      496
-    ],
-    "farElbow": [
-      1140,
-      692
-    ],
-    "farWrist": [
-      1134,
-      836
-    ],
-    "farFrontToe": [
-      1164,
-      900
-    ],
-    "nearHip": [
-      634,
-      516
-    ],
-    "nearKnee": [
-      730,
-      662
-    ],
-    "nearHock": [
-      684,
-      778
-    ],
-    "nearHindToe": [
-      810,
-      900
-    ],
-    "farHip": [
-      536,
-      500
-    ],
-    "farKnee": [
-      586,
-      644
-    ],
-    "farHock": [
-      482,
-      758
-    ],
-    "farHindToe": [
-      562,
-      900
-    ],
-    "earBase": [
-      1556,
-      182
-    ],
-    "eye": [
-      1622,
-      252
-    ]
+    "neck": [1164, 342],
+    "headPivot": [1267, 250],
+    "tailRoot": [502, 402],
+    "tailTip": [768, 160],
+    "nearShoulder": [1151, 494],
+    "nearElbow": [1117, 690],
+    "nearWrist": [1191, 826],
+    "nearFrontToe": [1255, 900],
+    "farShoulder": [1009, 496],
+    "farElbow": [947, 690],
+    "farWrist": [973, 828],
+    "farFrontToe": [1019, 900],
+    "nearHip": [634, 516],
+    "nearKnee": [730, 662],
+    "nearHock": [700, 776],
+    "nearHindToe": [810, 900],
+    "farHip": [536, 500],
+    "farKnee": [586, 644],
+    "farHock": [489, 756],
+    "farHindToe": [562, 900],
+    "earBase": [1336, 182],
+    "eye": [1387, 252],
+    "nearHindBall": [776, 872],
+    "farHindBall": [530, 872],
+    "nearFrontBall": [1229, 874],
+    "farFrontBall": [997, 874]
   },
   "layerOrder": [
     "far_hind_thigh.png",
@@ -115,5 +51,9 @@
   "previews": {
     "allLayers": "full.png",
     "eyesOpen": "full_open.png"
-  }
+  },
+  "_about": [
+    "Joints of the layered side-view Tobi, in canvas pixels. Ball = where the toes bend: the heel and the wrist lift over it at the end of a step.",
+    "The layers here are made by tools/art/rig_prepare.py from the untouched art in source/."
+  ]
 }

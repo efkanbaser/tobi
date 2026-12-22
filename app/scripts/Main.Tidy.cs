@@ -47,8 +47,13 @@ public partial class Main
         public long CalibrateAt;
         public Vector2 WalkFrom, WalkTo, IconFrom, IconTo, GoalCenter;
         public double WalkDist, Walked, ArcHeight;
+        /// <summary>The way he faces when the walk has ended (the rig looks where it walks meanwhile).</summary>
+        public int ArriveFace;
         public bool Carrying;
-        public TidyWindow Icon, Patch;
+        public ITidyPicture Icon, Patch;
+        /// <summary>The patch is ready but waits off the screen; at this time it goes over the spot the icon left (0: no patch waiting).</summary>
+        public long PatchAt;
+        public Vector2I PatchSpot;
         public long HomeWindow;
         public Vector2 HomeFeet;
         public string Result = "";
@@ -149,6 +154,13 @@ public partial class Main
             panel?.Hide();
             tidyBoredom = new Boredom(settings.Boredom);
             tidy = run;
+            if (actor != null && !OnFeet)
+            {
+                // He turns and stands up before the first walk.
+                NewSeq();
+                AddRise();
+                BeginSeq(SeqKind.ActivityRise, null);
+            }
             brain.LogEvent(Strings.T("tidy.why.start"), pending.Count + " icons to move");
             ShowMessage(Strings.T("tidy.starting"));
         }
@@ -182,6 +194,7 @@ public partial class Main
         TidyRun r = tidy;
         if (r == null) return;
         tidy = null;
+        StopSeq();
         CloseMovingIcon(r);
         string result = message;
         try
@@ -213,6 +226,7 @@ public partial class Main
     {
         TidyRun r = tidy;
         if (r == null) return;
+        StopSeq();
         CloseMovingIcon(r);
         try
         {
@@ -443,7 +457,7 @@ public partial class Main
     Vector2I MeasureImageOffset(IDesktopIcons desk, out bool measured)
     {
         var cfg = settings.Tidy;
-        Rect2I cat = new(window.Position, window.Size);
+        Rect2I cat = CatRect();
         bool panelShown = panel != null && panel.Visible;
         Rect2I panelRect = panelShown ? new Rect2I(panel.Position, panel.Size) : new Rect2I();
         Vector2I mouse = DisplayServer.MouseGetPosition();
@@ -458,8 +472,7 @@ public partial class Main
         return found.Value;
     }
 
-    static Vector2I TopLeftOf(Vector2 centre, int size) =>
-        new((int)Math.Round(centre.X - size / 2.0), (int)Math.Round(centre.Y - size / 2.0));
+    static Vector2 TopLeftOf(Vector2 centre, int size) => centre - new Vector2(size / 2f, size / 2f);
 
     /// <summary>The square the moving icon's window covers: the spot it left, with a little room for its label.</summary>
     static IntRect PatchRect(TidyRun r, IntPoint at)
@@ -486,34 +499,67 @@ public partial class Main
         return text.ToString();
     }
 
-    /// <summary>Shows the icon at its place and covers the spot it left with the desktop background.</summary>
-    void OpenMovingIcon(TidyRun r, int index)
+    /// <summary>Shows the icon at its place and covers the spot it left with the desktop background.
+    /// inMouth: he will carry it, so it is drawn in his own window; otherwise (a slap) it flies in a window of its own.</summary>
+    void OpenMovingIcon(TidyRun r, int index, bool inMouth)
     {
-        CloseMovingIcon(r);
         IntPoint at = r.Items[index].Position;
+        Image icon = r.Desk.IconImage(index, r.IconSize);
+        if (staged && inMouth)
+        {
+            // First the picture exactly over the real icon, a moment later the patch below it: no frame shows neither or two.
+            r.Icon?.Close();
+            stageIcon = new StageIcon(this, window, icon, ImageTopLeft(r, at), r.IconSize);
+            r.Icon = stageIcon;
+            if (r.Patch == null) PreparePatch(r, index);
+            r.PatchAt = Now + settings.Tidy.PatchDelayMs;
+            return;
+        }
+        CloseMovingIcon(r);
         IntRect spot = PatchRect(r, at);
         Image backdrop = r.Desk.Backdrop(ToRect(spot));
         if (backdrop != null)
         {
             r.Patch = new TidyWindow(this, platform, backdrop, new Vector2I(spot.X, spot.Y), new Vector2I(spot.Width, spot.Height));
         }
-        Image icon = r.Desk.IconImage(index, r.IconSize);
         r.Icon = new TidyWindow(this, platform, icon, ImageTopLeft(r, at), new Vector2I(r.IconSize, r.IconSize));
         RaiseTobi();
     }
 
-    /// <summary>Puts Tobi's own window back on top of the topmost band, so the carried icon stays behind his mouth.
-    /// Toggling AlwaysOnTop re-inserts the window at the top of the topmost windows (called only when windows open, not every frame).</summary>
+    /// <summary>Makes the patch for the spot an icon will leave and keeps it off the screen until it is needed (PatchAt).</summary>
+    void PreparePatch(TidyRun r, int index)
+    {
+        CloseMovingIcon(r);
+        IntRect spot = PatchRect(r, r.Items[index].Position);
+        Image backdrop = r.Desk.Backdrop(ToRect(spot));
+        if (backdrop == null) return;
+        r.PatchSpot = new Vector2I(spot.X, spot.Y);
+        var away = new Vector2I(ScreenSpan().X - spot.Width - 200, spot.Y);
+        r.Patch = new TidyWindow(this, platform, backdrop, away, new Vector2I(spot.Width, spot.Height));
+        RaiseTobi();
+    }
+
+    static void StepPatch(TidyRun r, long t)
+    {
+        if (r.PatchAt == 0 || t < r.PatchAt) return;
+        r.PatchAt = 0;
+        r.Patch?.MoveTo(r.PatchSpot);
+    }
+
+    /// <summary>Puts Tobi's own window back on top of the topmost band, so the carried icon stays behind his mouth
+    /// (called only when windows open, not every frame).</summary>
     void RaiseTobi()
     {
-        if (window == null) return;
+        if (window == null || platform.BringToTop(window)) return;
         window.AlwaysOnTop = false;
         window.AlwaysOnTop = true;
     }
 
-    static void CloseMovingIcon(TidyRun r)
+    void CloseMovingIcon(TidyRun r)
     {
         r.CloseIconAt = 0;
+        r.PatchAt = 0;
+        stageIcon = null;
         r.Icon?.Close();
         r.Icon = null;
         r.Patch?.Close();
@@ -544,10 +590,6 @@ public partial class Main
     /// <summary>The feet that put a point of Tobi on a screen point.</summary>
     Vector2 FeetFor(Vector2 target, int face, double[] point) =>
         new(target.X - face * (float)(point[0] * catSize), target.Y + (float)(point[1] * catSize));
-
-    /// <summary>The centre of a carried icon: a little below the mouth.</summary>
-    Vector2 HeldCenter(Vector2 feet, int face) =>
-        PointOnCat(feet, face, settings.Tidy.WalkMouth) + new Vector2(0, (float)(settings.Tidy.HoldDrop * catSize));
 
     static bool IconMovedByYou(TidyRun r, Vector2I now, int tolerance)
     {

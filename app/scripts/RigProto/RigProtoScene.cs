@@ -135,6 +135,15 @@ public partial class RigProtoScene : PanelContainer
         warmFrame = 0;
     }
 
+    /// <summary>Capture mode (--capture): stand 0-4 s, walk 4-10 s, trot 10-16 s, gallop 16-24 s; bone overlay from 20 s.</summary>
+    public void CaptureScript(double seconds)
+    {
+        double wanted = seconds < 4 ? 0.0 : seconds < 10 ? 1.0 : seconds < 16 ? 2.0 : 3.5;
+        if (Math.Abs(speedSlider.Value - wanted) > 0.001) speedSlider.Value = wanted;
+        bool overlay = seconds >= 20;
+        if (overlayBox.ButtonPressed != overlay) overlayBox.ButtonPressed = overlay;
+    }
+
     public override void _Process(double delta)
     {
         if (lanes == null || lanes.Size.X < 100f) return;

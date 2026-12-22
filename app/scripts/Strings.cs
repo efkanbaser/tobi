@@ -32,6 +32,22 @@ public static class Strings
         }
     }
 
+    public static string Language
+    {
+        get
+        {
+            Load();
+            return language;
+        }
+    }
+
+    /// <summary>Developer capture only: texts made from now on are in this language.</summary>
+    public static void Use(string lang)
+    {
+        Load();
+        language = lang;
+    }
+
     static string Find(string lang, string key) =>
         languages.TryGetValue(lang, out var table) && table.TryGetValue(key, out var text) ? text : null;
 

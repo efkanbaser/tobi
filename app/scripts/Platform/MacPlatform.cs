@@ -29,6 +29,12 @@ public sealed class MacPlatform : IPlatform
 
     public void PrepareWindow(Window window) { }
 
+    public bool SetClickThrough(Window window, bool through) => false;
+
+    public bool BringToTop(Window window) => false;
+
+    public Image CaptureScreen(Rect2I area) => null;
+
     public bool? IsLeftButtonDown()
     {
         if (buttonUnreadable) return null;

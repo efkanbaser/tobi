@@ -158,12 +158,14 @@ public partial class Main
 
         double[] at = cfg.FrameAt != null && cfg.FrameAt.Length >= 3 ? cfg.FrameAt : new[] { 0.14, 0.43, 0.82 };
         int step = u < at[0] ? 0 : u < at[1] ? 1 : u < at[2] ? 2 : 3;
-        Render(new Appearance { Pose = "jump", Step = step, Mirrored = facing < 0, HeartFrame = -1 });
+        if (actor != null) Render(new Appearance { Pose = "rig", Side = SidePose.Air, U = (float)u, Mirrored = facing < 0, HeartFrame = -1 });
+        else Render(new Appearance { Pose = "jump", Step = step, Mirrored = facing < 0, HeartFrame = -1 });
         MoveWindow();
         if (u >= 1)
         {
             Land();
-            BeginLandingSquash(t);
+            if (actor != null) BeginSideLanding();   // the legs bend instead of a squashed sprite
+            else BeginLandingSquash(t);
         }
     }
 

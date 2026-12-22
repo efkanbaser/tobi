@@ -7,7 +7,8 @@ namespace Tobi;
 
 /// <summary>
 /// Paw prints. The prints Tobi leaves behind while walking are drawn in a separate transparent window.
-/// The window is a thin strip as wide as the screen being walked on; clicks are captured only on the prints.
+/// The window is a thin strip as wide as the screen being walked on. Clicks go through it; where that is not possible,
+/// they are captured only on the prints.
 /// </summary>
 public partial class PawPrints : Node2D
 {
@@ -30,6 +31,7 @@ public partial class PawPrints : Node2D
     Window window;
     PawPrintSettings cfg = new();
     Rect2I strip;
+    bool clicksPass;
 
     public static PawPrints Create(Node parent, PawPrintSettings cfg)
     {
@@ -52,7 +54,14 @@ public partial class PawPrints : Node2D
         return layer;
     }
 
-    public void PrepareWindow(IPlatform platform) => platform.PrepareWindow(window);
+    public void PrepareWindow(IPlatform platform)
+    {
+        platform.PrepareWindow(window);
+        // Only Tobi's own window waits for the screen refresh; more waiting windows would slow him down.
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled, window.GetWindowId());
+        clicksPass = platform.SetClickThrough(window, true);
+        if (clicksPass) window.MousePassthroughPolygon = Array.Empty<Vector2>();
+    }
 
     /// <summary>At the start of a walk, places the strip as wide as the screen, just above the ground line.</summary>
     public void BeginWalk(Rect2I screen, int ground, int catSize)
@@ -94,12 +103,13 @@ public partial class PawPrints : Node2D
         int before = marks.Count;
         marks.RemoveAll(mark => t - mark.Born >= cfg.LifeMs);
         if (marks.Count != before) UpdateHitRegion();
-        QueueRedraw();
+        // The oldest print is the first; until it starts to fade nothing changes.
+        if (marks.Count != before || t - marks[0].Born >= cfg.LifeMs - cfg.FadeMs) QueueRedraw();
     }
 
     public override void _Draw()
     {
-        long t = (long)Time.GetTicksMsec();
+        long t = Main.Now;
         foreach (var mark in marks)
         {
             long age = t - mark.Born;
@@ -122,7 +132,7 @@ public partial class PawPrints : Node2D
     // On Windows nothing outside this region is drawn; each print stays inside its own box.
     void UpdateHitRegion()
     {
-        if (window == null) return;
+        if (window == null || clicksPass) return;
         if (marks.Count == 0)
         {
             window.MousePassthroughPolygon = Empty;

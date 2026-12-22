@@ -158,6 +158,9 @@ public partial class Sounds : Node
         return options[Dice.Pick(weights)];
     }
 
+    /// <summary>A meow or a trill is playing (not the purr and not the user's own recording).</summary>
+    public bool Speaking => voice != null && voice.Playing && customStopAt == 0;
+
     static bool IsVoiceKind(SoundDef def) => def.Kind == "meow" || def.Kind == "trill";
 
     static bool HasMeaning(SoundDef def, string meaning)

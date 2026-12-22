@@ -364,6 +364,8 @@ public sealed class Brain
             case "idle":
                 if (option == "stretch") f.Add("energy", 1.4 - e);                                 // stretch x (1.4-energy)
                 else if (option == "roll") f.Add("play", 0.5 + p);                                 // roll x (0.5+play)
+                else if (option == "fly") f.Add("curiosity", 0.5 + c);                             // fly x (0.5+curiosity)
+                else if (option == "knead") f.Add("clingy", 0.6 + 0.8 * Clingy);                   // knead x (0.6+0.8*clingy)
                 break;
             case "rare":
                 // zoomies x (0.3+energy) x (0.4+play) x alertness x (0.6+0.8*energetic)
@@ -378,6 +380,11 @@ public sealed class Brain
                 {
                     f.Add("curiosity", 0.5 + c);
                     f.Add("brave", 1.3 - 0.6 * Brave);
+                }
+                else if (option == "tailChase")                                                    // tailChase x (0.3+play) x (0.4+energy)
+                {
+                    f.Add("play", 0.3 + p);
+                    f.Add("energy", 0.4 + e);
                 }
                 else if (option == "jumpOff") f.Add("curiosity", 0.6 + c);                         // jumpOff x (0.6+curiosity); only offered when he sits on a window
                 break;

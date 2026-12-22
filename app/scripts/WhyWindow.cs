@@ -29,6 +29,7 @@ public partial class WhyWindow : Window
     static readonly string[] TestMoments =
     {
         "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt", "tidy",
+        "angry", "shake", "knead", "fly", "nuzzle", "tailChase",
         "walk", "gallop", "fallAsleep", "wakeUp", "sleepyPet",
     };
 

@@ -20,7 +20,7 @@ public partial class TidyPicture : Node2D
 /// desktop background over the spot an icon left. Like the paw print strip, the click region covers the whole picture,
 /// which is what makes it drawn on Windows.
 /// </summary>
-public sealed class TidyWindow
+public sealed class TidyWindow : ITidyPicture
 {
     readonly Window window;
 
@@ -49,9 +49,11 @@ public sealed class TidyWindow
             new Vector2(0, 0), new Vector2(size.X, 0), new Vector2(size.X, size.Y), new Vector2(0, size.Y),
         };
         platform?.PrepareWindow(window);
+        // Only Tobi's own window waits for the screen refresh.
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled, window.GetWindowId());
     }
 
-    public void MoveTo(Vector2I position) => window.Position = position;
+    public void MoveTo(Vector2 position) => window.Position = new Vector2I(Mathf.RoundToInt(position.X), Mathf.RoundToInt(position.Y));
 
     public void Close() => window.QueueFree();
 }

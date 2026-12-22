@@ -37,6 +37,10 @@ public sealed class Settings
     public TidySettings Tidy { get; set; } = new();
     /// <summary>Numbers of the rig prototype window (tobi.exe --rig-prototype).</summary>
     public RigProtoSettings RigProto { get; set; } = new();
+    /// <summary>Tobi drawn by the side rig whenever he is side-on.</summary>
+    public RigSettings Rig { get; set; } = new();
+    /// <summary>Signs of life of the full rig, his temper and the habits only the rig can do.</summary>
+    public AliveSettings Alive { get; set; } = new();
 
     public int ValidSize(int requested)
     {
@@ -73,10 +77,10 @@ public sealed class IdleSettings
     public RangeValue FirstMs { get; set; } = new(5600, 7600);
     public RangeValue IntervalMs { get; set; } = new(10500, 19500);
     public RangeValue RestChangeIntervalMs { get; set; } = new(9500, 18500);
-    /// <summary>What he does when he gets restless: changePose, groom, stretch, roll.</summary>
+    /// <summary>What he does when he gets restless: changePose, groom, scratch (behind the ear), stretch, roll.</summary>
     public Dictionary<string, double> Weights { get; set; } = new()
     {
-        ["changePose"] = 33, ["groom"] = 33, ["stretch"] = 17, ["roll"] = 17,
+        ["changePose"] = 30, ["groom"] = 26, ["scratch"] = 14, ["stretch"] = 15, ["roll"] = 15,
     };
     public RangeValue AfterTypingMs { get; set; } = new(2100, 2900);
     public RangeValue AfterSwatMs { get; set; } = new(1300, 1700);

@@ -46,7 +46,7 @@ public partial class Main
     int jumpOffPhase, jumpOffDir;             // jumpOffPhase: 1 walking to the edge, 2 looking down
     long jumpOffUntil;
 
-    bool MomentActive => zoomPhase != 0 || startlePhase != 0 || jumpOffPhase != 0 || huntPhase != 0;
+    bool MomentActive => zoomPhase != 0 || startlePhase != 0 || jumpOffPhase != 0 || huntPhase != 0 || spinPhase != 0;
 
     void StartLiveliness(long t)
     {
@@ -62,6 +62,7 @@ public partial class Main
         zoomGroomAt = 0;
         startlePhase = 0;
         jumpOffPhase = 0;
+        spinPhase = 0;
         CancelPoses();
     }
 
@@ -90,8 +91,9 @@ public partial class Main
         crouchWindow = window;
         crouchEdge = edge;
         crouchStart = t;
-        crouchUntil = t + Math.Max(1, Dice.RollMs(settings.Liveliness.Jump.CrouchMs));
+        crouchUntil = t + Math.Max(1, Dice.RollMs(OnFeet ? settings.Rig.Jump.CrouchMs : settings.Liveliness.Jump.CrouchMs));
         facing = target.X < Feet.X ? -1 : 1;
+        if (FullRig && sideShown && (facing < 0) != sideMirrored) crouchUntil += settings.Rig.FlipFastMs * 2 / 3;   // he turns to it first
         crouching = true;
         lastKey = "";
     }
@@ -113,6 +115,11 @@ public partial class Main
         var cfg = settings.Liveliness.Jump;
         double ramp = Math.Max(1.0, (crouchUntil - crouchStart) * cfg.CrouchRampShare);
         double k = Smooth((t - crouchStart) / ramp);
+        if (OnFeet)
+        {
+            Render(new Appearance { Pose = "rig", Side = SidePose.Crouch, U = (float)k, Mirrored = facing < 0, HeartFrame = -1 });
+            return;
+        }
         Render(new Appearance
         {
             Pose = "hunt",
@@ -135,7 +142,7 @@ public partial class Main
     /// <summary>Adds the scale and shake of this frame to a sprite pose (not to the walk rig).</summary>
     void ApplyLiveliness(long t, bool sleeping, ref Appearance g)
     {
-        if (g.UseRig) return;
+        if (g.UseRig || g.Side != SidePose.None) return;
         var lv = settings.Liveliness;
         float sx = 0, sy = 0;
         bool asleepPose = sleeping && IsSleepPose(g.Pose);
@@ -335,6 +342,7 @@ public partial class Main
         StepStartle(t);
         StepJumpOff(t);
         StepRare(t, sleeping);
+        if (FullRig) StepHabits(t, sleeping, mouse);
         StepSlowBlink(t, sleeping, mouse);
         StepPoses(t, sleeping, mouse);
     }
@@ -362,6 +370,20 @@ public partial class Main
             return true;
         }
         if (LeapLook(t, ref g)) return true;
+        if (spinPhase != 0)
+        {
+            g.Side = SidePose.Stand;
+            g.Mirrored = facing < 0;
+            return true;
+        }
+        if (jumpOffPhase == 2 && OnFeet)
+        {
+            // Looking down over the edge, still standing side-on.
+            g.Side = SidePose.Bite;
+            g.U = 0.5f;
+            g.Mirrored = facing < 0;
+            return true;
+        }
         if (jumpOffPhase == 2)
         {
             g.Pose = "bend";
@@ -394,10 +416,12 @@ public partial class Main
     {
         var weights = new Dictionary<string, double>(settings.Liveliness.Rare.Weights);
         if (perchId == 0 || IsEmpty(rail)) weights.Remove("jumpOff");
+        if (!Alive) weights.Remove("tailChase");
         string pick = brain.Decide("rare", weights, rareBoredom, t);
         if (pick == "zoomies") StartZoomies(t, "rolled by the rare-moment clock");
         else if (pick == "startle") StartStartle(t, "rolled by the rare-moment clock");
         else if (pick == "jumpOff") StartJumpOff(t, "rolled by the rare-moment clock");
+        else if (pick == "tailChase") StartTailChase(t, "rolled by the rare-moment clock");
     }
 
     // ---------------------------------------------------------------- zoomies
@@ -586,7 +610,7 @@ public partial class Main
 
     // ---------------------------------------------------------------- test buttons (Why window)
 
-    /// <summary>Starts a moment right now (zoomies, startle, jumpOff, slowBlink, standUp, turn, bigStretch, sleepStyle, hunt). If it cannot start, the reason goes to the Why log.</summary>
+    /// <summary>Starts a moment right now (zoomies, startle, jumpOff, slowBlink, standUp, turn, bigStretch, sleepStyle, hunt, angry, shake, knead, fly, nuzzle, tailChase). If it cannot start, the reason goes to the Why log.</summary>
     void RunMomentTest(string id)
     {
         long t = Now;
@@ -657,6 +681,10 @@ public partial class Main
         else if (id == "gallop") ok = TestGallop(t);
         else if (id == "hunt") ok = TestHunt(t);
         else if (id == "tidy") StartTidy();
+        else if (id == "tailChase") ok = StartTailChase(t, "test button");
+        else if (id == "shake") BeginShake(t);
+        else if (id == "angry") BeginAngry(t, "test button", true);
+        else if (id is "knead" or "fly" or "nuzzle") StartActivity(id, t);
         if (!ok) brain.LogEvent(title, "not possible: there is no room or he could not start");
         lastKey = "";
     }

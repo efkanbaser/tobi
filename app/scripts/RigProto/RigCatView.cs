@@ -97,7 +97,8 @@ public partial class RigCatView : Node2D
     static void DrawLayer(Rid item, RigSkinnedLayer layer, RigSkeleton skeleton, Vector2 offset, Vector2 scale)
     {
         if (layer.Indices.Length == 0) return;
-        layer.Skin(skeleton.Bones, offset, scale);
+        layer.CreateTexture();
+        layer.Skin(skeleton, offset, scale);
         RenderingServer.CanvasItemAddTriangleArray(item, layer.Indices, layer.Screen, layer.Colors, layer.Uvs, null, null, layer.TextureRid);
     }
 

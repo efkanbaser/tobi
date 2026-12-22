@@ -19,6 +19,16 @@ public interface IPlatform
     /// <summary>Hides one of Tobi's windows from the taskbar and Alt-Tab, and keeps it from stealing focus when clicked.</summary>
     void PrepareWindow(Window window);
 
+    /// <summary>Lets every click on a window go through to what is below it (through = true) or makes the window clickable again.
+    /// The window stays drawn as it is. Cheap when nothing changes, so it is called every frame. False: not possible on this system.</summary>
+    bool SetClickThrough(Window window, bool through);
+
+    /// <summary>Puts a window above the other always-on-top windows, without activating it. False: not possible on this system.</summary>
+    bool BringToTop(Window window);
+
+    /// <summary>What the screen shows in this rectangle (developer capture). Null when it cannot be read.</summary>
+    Image CaptureScreen(Rect2I area);
+
     /// <summary>Actual state of the left mouse button. Null if unknown.</summary>
     bool? IsLeftButtonDown();
 
@@ -64,6 +74,9 @@ public sealed class NullPlatform : IPlatform
 {
     public string Name => OS.GetName();
     public void PrepareWindow(Window window) { }
+    public bool SetClickThrough(Window window, bool through) => false;
+    public bool BringToTop(Window window) => false;
+    public Image CaptureScreen(Rect2I area) => null;
     public bool? IsLeftButtonDown() => null;
     public void Poll() { }
     public OsWindow? ForegroundWindow() => null;

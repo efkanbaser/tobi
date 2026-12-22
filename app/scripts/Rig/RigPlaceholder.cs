@@ -46,6 +46,7 @@ public static class RigPlaceholder
             ["earBase"] = new(1560, 405), ["eye"] = new(1595, 468),
         };
         foreach (var pair in joints) data.Joints[pair.Key] = pair.Value;
+        data.AddMissingBalls();
 
         Add(data, "far_hind_thigh", HindThigh(joints, "far"), 0.78f);
         Add(data, "far_hind_foot", HindFoot(joints, "far"), 0.78f);

@@ -36,6 +36,8 @@ public static class RigProtoLauncher
         var scene = new RigProtoScene(cfg);
         root.AddChild(scene);
         scene.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        DevCapture capture = DevCapture.Attach(root);
+        if (capture != null) capture.Script = scene.CaptureScript;
         GD.Print("Tobi rig prototype started.");
     }
 }

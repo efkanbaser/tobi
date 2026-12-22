@@ -1,0 +1,10 @@
+{
+  "_about": [
+    "The turned heads of the side rig, made by tools/art/rig_head.py from the untouched art in source/ (half its size).",
+    "at: where the centre of the picture lies on the canvas of the side rig. The ears turn around earNear and earFar (picture pixels)."
+  ],
+  "size": 512,
+  "centre": [256, 235],
+  "quarter": { "at": [1292, 250], "earNear": [208, 212], "earFar": [339, 180], "eyeNear": [286.5, 261], "eyeFar": [354, 259.5] },
+  "front": { "at": [1272, 250], "earNear": [170, 190], "earFar": [342, 190], "eyeNear": [210.5, 254], "eyeFar": [302, 254.5] }
+}

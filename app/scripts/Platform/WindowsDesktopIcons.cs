@@ -392,13 +392,20 @@ internal sealed class WindowsDesktopIcons : IDesktopIcons
 
     public Image CaptureScreen(Rect2I screenRect)
     {
-        if (disposed || screenRect.Size.X < 1 || screenRect.Size.Y < 1 || screenRect.Size.X > 4096 || screenRect.Size.Y > 4096) return null;
+        if (disposed) return null;
+        return Capture(new Rect2I(screenRect.Position + CursorOffset(), screenRect.Size));   // Godot -> Win32 screen point
+    }
+
+    /// <summary>What the screen shows in a rectangle of Win32 screen points.</summary>
+    internal static Image Capture(Rect2I screenRect)
+    {
+        if (screenRect.Size.X < 1 || screenRect.Size.Y < 1 || screenRect.Size.X > 4096 || screenRect.Size.Y > 4096) return null;
         int width = screenRect.Size.X;
         int height = screenRect.Size.Y;
         IntPtr screen = IntPtr.Zero, dc = IntPtr.Zero, bitmap = IntPtr.Zero, old = IntPtr.Zero;
         try
         {
-            Vector2I at = screenRect.Position + CursorOffset();   // Godot -> Win32 screen point
+            Vector2I at = screenRect.Position;
             screen = GetDC(IntPtr.Zero);
             if (screen == IntPtr.Zero) return null;
             dc = CreateCompatibleDC(screen);

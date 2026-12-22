@@ -29,7 +29,7 @@ public partial class TobiView : Node2D
     int step, catSize, shadowSize, keyboardStep = -1;
     bool mirrored;
     float scaleX = 1f, scaleY = 1f, shakeX;
-    float shadowWidth = -1;
+    float shadowWidth = -1, keyboardX;
     Vector2[][] shadows = Array.Empty<Vector2[]>();
     readonly Heart heart = new();
 
@@ -106,13 +106,43 @@ public partial class TobiView : Node2D
     public void ShowFrame(Frame newFrame, bool newMirrored, int newSize, int heartFrame, int newKeyboardStep = -1,
         float newScaleX = 1f, float newScaleY = 1f, float newShakeX = 0f)
     {
+        heart.Position = Vector2.Zero;
         frame = newFrame;
         rig = null;
+        keyboardX = 0f;
         keyboardStep = newKeyboardStep;
         scaleX = newScaleX;
         scaleY = newScaleY;
         shakeX = newShakeX;
         ApplyCommon(newFrame.ShadowWidth, newMirrored, newSize, heartFrame);
+    }
+
+    /// <summary>Only the heart, moved by offset: Tobi himself is drawn by the side rig (the old frame stays for the cross-fade).</summary>
+    public void ShowHeartOnly(int heartFrame, int newSize, Vector2 offset)
+    {
+        heart.Position = offset;
+        heart.SetFrame(heartFrame, newSize);
+    }
+
+    /// <summary>The keyboard he types on, x pixels beside the ground point (the rig draws him); step -1: none.</summary>
+    public void ShowKeyboard(int newStep, float x, int newSize)
+    {
+        if (newStep == keyboardStep && x == keyboardX && newSize == catSize && frame == null) return;
+        frame = null;
+        rig = null;
+        shadows = Array.Empty<Vector2[]>();
+        shadowWidth = -1;
+        keyboardStep = newStep;
+        keyboardX = x;
+        catSize = newSize;
+        QueueRedraw();
+    }
+
+    /// <summary>Adds the outline of the drawn frame to a region (while it cross-fades with the side rig).</summary>
+    public void AddFramePoints(RigHull hull)
+    {
+        if (frame == null) return;
+        foreach (Vector2 point in frame.Points) hull.Add(mirrored ? new Vector2(-point.X, point.Y) : point);
     }
 
     public void ShowRig(Rig newRig, Gait newGait, int newStep, bool newMirrored, int newSize, int heartFrame, RigStyle newStyle = null)
@@ -121,6 +151,7 @@ public partial class TobiView : Node2D
         rig = newRig;
         rigStyle = newStyle;
         keyboardStep = -1;
+        heart.Position = Vector2.Zero;
         gait = newGait;
         step = newStep;
         ApplyCommon(Rig.ShadowWidth, newMirrored, newSize, heartFrame);
@@ -174,7 +205,7 @@ public partial class TobiView : Node2D
     void DrawKeyboard()
     {
         float u = catSize / 160f;
-        DrawSetTransform(Vector2.Zero, 0, new Vector2(u, u));
+        DrawSetTransform(new Vector2(keyboardX, 0), 0, new Vector2(u, u));
         DrawColoredPolygon(KeyboardEdgeShape, KeyboardEdge);
         DrawPolygon(KeyboardBody, KeyboardBodyColors);
         for (int i = 0; i < KeyShapes.Length; i++)
@@ -236,7 +267,7 @@ public partial class TobiView : Node2D
     }
 
     // Six faint ellipses stacked, as in the old version.
-    static Vector2[][] BuildShadows(float width, int catSize)
+    internal static Vector2[][] BuildShadows(float width, int catSize)
     {
         float u = catSize / 160f;
         var result = new Vector2[6][];

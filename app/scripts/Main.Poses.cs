@@ -170,6 +170,12 @@ public partial class Main
     /// <summary>From the front-facing sit to standing, side view.</summary>
     void AddRise(int mirror = 0)
     {
+        if (FullRig)
+        {
+            // He sits side-on already.
+            AddFrames("standUp", 0, 7, Dice.RollMs(settings.Poses.StandUpMs), mirror);
+            return;
+        }
         AddFrames("turnSide", 0, 3, Dice.RollMs(settings.Poses.TurnSideMs), mirror);
         AddHold("turnSide", 3, Dice.RollMs(settings.Poses.SettleMs), mirror);   // a short pause between turning and rising
         AddFrames("standUp", 0, 7, Dice.RollMs(settings.Poses.StandUpMs), mirror);
@@ -179,6 +185,15 @@ public partial class Main
     /// <summary>From standing, side view, to the front-facing sit.</summary>
     void AddSit(int mirror = 0)
     {
+        if (FullRig)
+        {
+            if (OnFeet) AddHold("rigStand", 0, settings.Rig.SettleMs, mirror);
+            AddFrames("standUp", 7, 0, Dice.RollMs(settings.Poses.StandUpMs), mirror);
+            return;
+        }
+        if (OnFeet) AddHold("rigStand", 0, settings.Rig.SettleMs, mirror);   // the rig settles its paws first
+        // The standing drawing holds still while the rig fades out over it; only then he starts to sit down.
+        if (seqSteps.Count > 0 && seqSteps[^1].Pose.StartsWith("rig")) AddHold("standUp", 7, settings.Rig.HandoffMs, mirror);
         AddFrames("standUp", 7, 0, Dice.RollMs(settings.Poses.StandUpMs), mirror);
         AddHold("turnSide", 3, Dice.RollMs(settings.Poses.SettleMs), mirror);
         AddFrames("turnSide", 3, 0, Dice.RollMs(settings.Poses.TurnSideMs), mirror);
@@ -187,6 +202,13 @@ public partial class Main
     /// <summary>The turn sheet faces right in frame 0 and left in frame 5; left to right plays it mirrored.</summary>
     void AddTurnAround(int fromFacing, int toFacing)
     {
+        if (actor != null)
+        {
+            // The rig turns by itself when the direction changes.
+            if (!OnFeet) AddHold("rigStand", 0, settings.Rig.HandoffMs, Mirror(fromFacing));
+            AddHold("rigStand", 0, settings.Rig.FlipMs, Mirror(toFacing));
+            return;
+        }
         AddFrames("turnAround", 0, 5, Dice.RollMs(settings.Poses.TurnAroundMs), fromFacing > toFacing ? 1 : 2);
     }
 
@@ -212,6 +234,15 @@ public partial class Main
         g.Step = use.Step;
         g.Mirrored = use.Mirror == 0 ? facing < 0 : use.Mirror == 2;
         g.Fade = index == 0;   // the first frame of a sequence cross-fades from what was drawn before; the rest are the sequence
+        if (use.Pose == "rigStand")
+        {
+            g.Side = SidePose.Stand;
+        }
+        else if (use.Pose == "rigLand")
+        {
+            g.Side = SidePose.Land;
+            g.U = Mathf.Clamp(e / (float)Math.Max(1, use.Ms), 0f, 1f);
+        }
         return true;
     }
 
@@ -230,6 +261,7 @@ public partial class Main
             stoodUp = true;
             NewSeq();
             AddRise();
+            if (actor != null) AddHold("rigStand", 0, settings.Rig.HandoffMs);   // the standing sprite fades into the rig
             BeginSeq(SeqKind.WalkStart, null);
         }
         else if (previousFacing != facing)
@@ -644,7 +676,7 @@ public partial class Main
         {
             now = -was;
             AddTurnAround(was, now);
-            AddHold("turnAround", 5, 250, was > now ? 1 : 2);
+            if (actor == null) AddHold("turnAround", 5, 250, was > now ? 1 : 2);
             facing = now;
         }
         AddSit(Mirror(now));

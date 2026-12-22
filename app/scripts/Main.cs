@@ -38,7 +38,7 @@ public partial class Main : Node2D
     double pressX;
     int pressY;
 
-    static long Now => (long)Time.GetTicksMsec();
+    internal static long Now => (long)NowExact;
 
     public override void _Ready()
     {
@@ -77,6 +77,7 @@ public partial class Main : Node2D
 
         view = new TobiView();
         AddChild(view);
+        CreateSideRig();
 
         sounds = new Sounds { Config = settings.Sounds, Enabled = prefs.Sounds ?? true };
         AddChild(sounds);
@@ -89,6 +90,7 @@ public partial class Main : Node2D
         AddChild(tray);
 
         StartBrain();
+        SetUpStage();
         ApplyWindowSize();
         var z = StartGround();
         groundX = z.X;
@@ -104,13 +106,36 @@ public partial class Main : Node2D
         OpenPanel();
 
         GD.Print($"Tobi started. Platform: {platform.Name}, size: {catSize} px, screens: {DisplayServer.GetScreenCount()}, position: {z}");
+        // Developer capture (--capture folder): save frames and run a test walk and zoomies.
+        DevCapture capture = DevCapture.Attach(this);
+        if (capture != null)
+        {
+            capture.Around = CatRect;
+            capture.ReadScreen = platform.CaptureScreen;
+            var plan = new System.Collections.Generic.Queue<(double At, string What)>(new[]
+            {
+                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (92.0, "sleep"), (100.0, "panels"),
+            });
+            capture.Script = seconds =>
+            {
+                if (plan.Count == 0 || seconds < plan.Peek().At) return;
+                string what = plan.Dequeue().What;
+                if (what == "heads") headDemoAt = Now;
+                else if (what == "panels") panelShotStep = 0;
+                else if (what == "carry") carryDemoAt = Now;
+                else if (what is "groom" or "scratch" or "sleep" or "knead" or "fly") React(what);
+                else RunMomentTest(what);
+            };
+        }
     }
 
     public override void _Process(double delta)
     {
         if (disabled) return;
+        TickClock();
         long t = Now;
         platform.Poll();
+        CheckStage(t);
         CheckSignal(t);
         CheckQuiet(t);
         BrainStep(t);
@@ -120,28 +145,39 @@ public partial class Main : Node2D
             platform.PrepareWindow(window);
             prints.PrepareWindow(platform);
         }
+        StepStage();
 
+        StepCarryDemo(t);
+        StepPanelShots();
         if (pressed)
         {
-            if (platform.IsLeftButtonDown() == false) DragEnd();
+            if (demoHand == null && platform.IsLeftButtonDown() == false) DragEnd();
             else DragUpdate();
         }
         PollOutsideClicks(t);
 
         prints.Tick(t);
-        if (hidden) return;
+        if (hidden)
+        {
+            SetPace(false);
+            return;
+        }
         BehaviorStep(t);
+        SetPace(pressed || Airborne || SideMoving);
     }
 
     public override void _Input(InputEvent inputEvent)
     {
         if (hidden) return;
+        // The cursor may have left him since the last frame.
+        if (staged && inputEvent is InputEventMouseButton { Pressed: true } && !CursorOnTobi()) return;
         // Right click on Tobi opens his panel. A double left click is just two pets, so he can be petted as fast as you like.
         if (inputEvent is InputEventMouseButton menu && menu.ButtonIndex == MouseButton.Right && menu.Pressed)
         {
             OpenPanel();
             return;
         }
+        if (demoHand != null) return;     // developer capture: the real mouse must not take him out of the test hand
         if (inputEvent is InputEventMouseButton button && button.ButtonIndex == MouseButton.Left)
         {
             if (button.Pressed)
@@ -171,8 +207,24 @@ public partial class Main : Node2D
     void ApplyWindowSize()
     {
         windowSize = new Vector2I(catSize * 2 + 4, (int)(catSize * 1.45f) + 5);
+        bottomMargin = 0;
+        if (actor != null)
+        {
+            // Room for a stretched out cat (gallop, jump) and for paws below the ground line.
+            var cfg = settings.Rig;
+            bottomMargin = (int)Math.Ceiling(catSize * cfg.BottomMarginSizes);
+            windowSize = new Vector2I(Math.Max(windowSize.X, (int)Math.Ceiling(catSize * cfg.WindowWidthSizes)), Math.Max(windowSize.Y, (int)Math.Ceiling(catSize * cfg.TopMarginSizes)) + bottomMargin);
+        }
+        if (staged)
+        {
+            stageSpan = ScreenSpan();
+            stageLeft = stageSpan.X;
+            windowSize.X = stageSpan.Y - stageSpan.X;
+        }
         window.Size = windowSize;
-        view.Position = new Vector2(windowSize.X / 2, windowSize.Y);
+        view.Position = new Vector2(windowSize.X / 2, windowSize.Y - bottomMargin);
+        if (rigView != null) rigView.Position = view.Position;
+        ResetSide();
         view.CancelFade();
         lastRegion = null;
         lastKey = "";
@@ -180,11 +232,23 @@ public partial class Main : Node2D
 
     void MoveWindow()
     {
-        window.Position = new Vector2I((int)Math.Round(groundX) - windowSize.X / 2 + jiggleX, groundY - windowSize.Y + hopOffsetY);
+        int x = (int)Math.Round(groundX) + jiggleX, top = groundY - windowSize.Y + bottomMargin + hopOffsetY;
+        if (!staged)
+        {
+            window.Position = new Vector2I(x - windowSize.X / 2, top);
+            return;
+        }
+        // The strip only follows him up and down; sideways he moves inside it.
+        var at = new Vector2I(stageLeft, top);
+        if (window.Position != at) window.Position = at;
+        view.Position = new Vector2(x - stageLeft, windowSize.Y - bottomMargin);
+        if (rigView != null) rigView.Position = view.Position;
+        stageIcon?.Place();
     }
 
     // Clicks are captured only on the visible part of Tobi; the rest passes through to the window below.
-    // On Windows nothing outside this region is drawn; regions cover everything, including shadow and heart.
+    // On the stage the region is only remembered (StepStage asks whether the cursor is in it). Without it the system keeps the
+    // region; on Windows nothing outside it is drawn, so regions cover everything, including shadow and heart.
     static readonly Vector2[] EmptyRegion = { Vector2.Zero, new(1, 0), new(0, 1) };
 
     void SetHitRegion(Vector2[] region)
@@ -192,6 +256,7 @@ public partial class Main : Node2D
         if (hidden || region == null) region = EmptyRegion;
         if (ReferenceEquals(region, lastRegion)) return;
         lastRegion = region;
+        if (staged) return;
         if (ReferenceEquals(region, EmptyRegion))
         {
             window.MousePassthroughPolygon = EmptyRegion;
@@ -211,14 +276,16 @@ public partial class Main : Node2D
             // While he tidies up, a press does nothing: only a real drag stops him (DragUpdate).
             pressed = true;
             dragged = false;
-            pressMouse = DisplayServer.MouseGetPosition();
+            pressMouse = Hand;
             pressX = groundX;
             pressY = groundY;
             return;
         }
+        pressedOnSleeper = IsSleeping(Now);
+        NoteGrip();
         pressed = true;
         dragged = false;
-        pressMouse = DisplayServer.MouseGetPosition();
+        pressMouse = Hand;
         pressX = groundX;
         pressY = groundY;
         // A press alone changes nothing on screen: it may become a pet (a click) or a drag. Only a real drag stops
@@ -242,7 +309,7 @@ public partial class Main : Node2D
 
     void DragUpdate()
     {
-        Vector2I delta = DisplayServer.MouseGetPosition() - pressMouse;
+        Vector2I delta = Hand - pressMouse;
         if (!dragged && Math.Abs(delta.X) + Math.Abs(delta.Y) > 4)
         {
             dragged = true;
@@ -251,13 +318,23 @@ public partial class Main : Node2D
             {
                 calmPress = false;
                 InterruptPress();
+                NoteLift(Now, pressedOnSleeper);
+                BeginGrip(Now);
                 pickUpAt = Now;   // a short stretch as he is lifted (ApplyLiveliness)
             }
         }
         if (!dragged) return;
+        NoteCarry(Now);
         Detach();
-        groundX = pressX + delta.X;
-        groundY = pressY + delta.Y;
+        if (InHand)
+        {
+            CarryAlong(pressMouse + delta, Now);
+        }
+        else
+        {
+            groundX = pressX + delta.X;
+            groundY = pressY + delta.Y;
+        }
         MoveWindow();
     }
 
@@ -274,6 +351,8 @@ public partial class Main : Node2D
         }
         dragged = false;
         if (wasAsleep) Wake();
+        carried = false;
+        if (Alive && !IsAngry(Now) && Dice.Chance(settings.Alive.Shake.AfterCarryChance)) PlanShake(Now + 900);
         Settle();
         if (!Airborne) BeginLandingSquash(Now);   // set down softly (a jump to a window edge squashes when it lands)
         PlanWalk();
@@ -410,6 +489,7 @@ public partial class Main : Node2D
                 Wake();
             }
             view.Visible = !hidden;
+            ResetSide();
             view.CancelFade();
             lastGroup = "";
             lastKey = "";
@@ -437,6 +517,7 @@ public partial class Main : Node2D
             case Tray.Paw: React("paw"); break;
             case Tray.Stretch: React("stretch"); break;
             case Tray.Groom: React("groom"); break;
+            case Tray.Scratch: React("scratch"); break;
             case Tray.Roll: React("roll"); break;
             case Tray.Pounce: React("pounce"); break;
             case Tray.Walk: React("walk"); break;

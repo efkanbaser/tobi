@@ -87,6 +87,51 @@ public partial class Main
         AddChild(panel);
     }
 
+    // Developer capture: pictures of the panel in both languages at three scales (panel_en_125.png ...).
+    static readonly (string Language, float Scale)[] PanelShots = { ("en", 1f), ("en", 1.25f), ("en", 1.5f), ("tr", 1f), ("tr", 1.25f), ("tr", 1.5f) };
+    int panelShotStep = -1, panelShotFrames;
+    ControlPanel shotPanel;
+    string shotLanguage;
+
+    void StepPanelShots()
+    {
+        if (panelShotStep < 0) return;
+        if (shotPanel == null)
+        {
+            shotLanguage ??= Strings.Language;
+            if (panelShotStep >= PanelShots.Length)
+            {
+                panelShotStep = -1;
+                Strings.Use(shotLanguage);
+                return;
+            }
+            panel?.Hide();
+            Strings.Use(PanelShots[panelShotStep].Language);
+            shotPanel = new ControlPanel
+            {
+                Provider = BuildPanelInfo,
+                Portrait = size => content.GetFrame("swat", 1, size),
+                RefreshMs = settings.Panel.RefreshMs,
+                PortraitSize = settings.Panel.PortraitSize,
+                TestScale = PanelShots[panelShotStep].Scale,
+            };
+            AddChild(shotPanel);
+            shotPanel.Open(DisplayServer.MouseGetPosition());
+            panelShotFrames = 0;
+            return;
+        }
+        if (++panelShotFrames < 30) return;
+        var (language, scale) = PanelShots[panelShotStep];
+        Image picture = shotPanel.GetTexture().GetImage();
+        string name = $"panel_{language}_{(int)Math.Round(scale * 100)}.png";
+        picture?.SavePng(System.IO.Path.Combine(DevCapture.RequestedFolder(), name));
+        Vector2 needs = shotPanel.GetContentsMinimumSize();
+        GD.Print($"Capture: {name}, window {shotPanel.Size.X} x {shotPanel.Size.Y}, content needs {needs.X:0} x {needs.Y:0} at scale {shotPanel.ContentScaleFactor:0.00}");
+        shotPanel.QueueFree();
+        shotPanel = null;
+        panelShotStep++;
+    }
+
     void OpenPanel() => panel?.Open(DisplayServer.MouseGetPosition());
 
     void ShowMessage(string text)
@@ -103,6 +148,7 @@ public partial class Main
             return Strings.T("status.quiet");
         }
         if (tidy != null) return TidyStatus();
+        if (Alive && IsAngry(t)) return Strings.T("status.angry");
         if (t < enoughUntil) return Strings.T("status.enough");
         if (t < greetUntil && !snooze) return Strings.T("status.greeted");
         if (Airborne || crouching) return Strings.T("status.jumping");
@@ -110,6 +156,8 @@ public partial class Main
         if (startlePhase != 0) return Strings.T("status.startle");
         if (jumpOffPhase != 0) return Strings.T("status.jumpOff");
         if (huntPhase != 0) return Strings.T("status.hunt");
+        if (spinPhase != 0) return Strings.T(spinPhase == 3 ? "status.dizzy" : "status.tailChase");
+        if (activity is "knead" or "fly" or "nuzzle") return Strings.T("status." + activity);
         if (walking)
         {
             if (pauseUntil > 0) return Strings.T("status.pause");
@@ -162,7 +210,8 @@ public partial class Main
     {
         switch (id)
         {
-            case "pet": case "paw": case "stretch": case "groom": case "roll": case "pounce": case "walk": case "sleep": case "rest":
+            case "pet": case "paw": case "stretch": case "groom": case "scratch": case "roll": case "pounce": case "walk": case "sleep": case "rest":
+            case "knead": case "fly": case "shake": case "tailChase":
                 React(id);
                 break;
             case "roam": ToggleRoam(); break;

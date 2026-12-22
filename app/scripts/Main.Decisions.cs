@@ -150,9 +150,10 @@ public partial class Main
         EndDecision(false);
         if (backOut || !stillThere)
         {
-            // Changed his mind at the last moment: sits down instead.
+            // Changed his mind at the last moment: sits down instead (from standing side-on: the sit-down frames).
             firstRest = false;
-            SetRest(t, 0);
+            if (OnFeet) BeginSitDown(() => SetRest(Now, 0));
+            else SetRest(t, 0);
             lastKey = "";
             return;
         }
@@ -222,10 +223,15 @@ public partial class Main
         }
         if (mouseAction == "swat")
         {
-            if (t - swattedAt <= swatIntervalMs) return;
-            swattedAt = t;
+            if (t - swattedAt <= swatIntervalMs || !CanReachSide(mouse.X)) return;
+            long turnMs = FaceTo(mouse.X > groundX ? 1 : -1, t);
+            swattedAt = t + turnMs;
             brain.Event("swat");
-            facing = mouse.X > groundX ? 1 : -1;
+            if (Alive)
+            {
+                BeginStrike(t + turnMs, RollHits(), false);
+                Annoy(settings.Alive.Temper.Teased, "teased with the cursor", t);
+            }
             lastInteraction = t;
             RollGuards();
             PlanWalk();
@@ -233,7 +239,7 @@ public partial class Main
         else if (mouseAction == "watch")
         {
             mouseAction = "done";
-            facing = mouse.X > groundX ? 1 : -1;
+            FaceTo(mouse.X > groundX ? 1 : -1, t);
             lastInteraction = t;
             watchUntil = t + Dice.RollMs(swat.WatchMs);
             StartCurious(t);
@@ -261,6 +267,7 @@ public partial class Main
         if (burstStart)
         {
             typeMode = brain.Decide("typing", settings.Typing.Weights, keyBoredom, t) ?? "accompany";
+            HearSound(new Vector2((float)groundX + (sideMirrored ? -1 : 1) * catSize, groundY), t);
             typingHoldMs = Dice.RollMs(settings.Typing.DurationMs);
             typingTapMs = Dice.RollMs(settings.Typing.TapPhaseMs);
         }
@@ -293,6 +300,7 @@ public partial class Main
         // Clicks on Tobi's own panel do not count.
         if (panel != null && panel.Visible && new Rect2I(panel.Position, panel.Size).HasPoint(m)) return;
         if (whyWindow != null && whyWindow.Visible && new Rect2I(whyWindow.Position, whyWindow.Size).HasPoint(m)) return;
+        HearSound(m, t);
         if (Math.Abs(m.X - groundX) > catSize * cfg.Horizontal || m.Y > groundY || m.Y < groundY - catSize * cfg.Vertical) return;
 
         asideClicks.Add(t);

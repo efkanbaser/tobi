@@ -79,6 +79,7 @@ public partial class Main
     {
         if (sleeping == brainAsleep) return;
         brainAsleep = sleeping;
+        if (!sleeping && Alive && Dice.Chance(settings.Alive.Shake.AfterWakeChance)) PlanShake(t + 2500);
         if (sleeping)
         {
             ChooseSleepStyle(t);
@@ -114,8 +115,13 @@ public partial class Main
         petTimes.Clear();
         enoughUntil = t + Dice.RollMs(cfg.IgnoreMs);
         Vector2I mouse = DisplayServer.MouseGetPosition();
-        facing = mouse.X > groundX ? 1 : -1;
-        swattedAt = t;
+        long turnMs = FaceTo(mouse.X > groundX ? 1 : -1, t);
+        swattedAt = t + turnMs;
+        if (Alive)
+        {
+            if (CanReachSide(mouse.X)) BeginStrike(t + turnMs, 2 + Dice.Int(2), false);
+            BeginAngry(t, "petted too much", false);
+        }
         lastInteraction = t;
         RollGuards();
         sounds.EndPurr(cfg.PurrCutMs / 1000.0);

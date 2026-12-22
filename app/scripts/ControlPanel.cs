@@ -24,7 +24,7 @@ public sealed class PanelInfo
 public partial class ControlPanel : Window
 {
     // Logical size; the real window size is this times the screen scale.
-    const int DesignWidth = 660, DesignHeight = 790;
+    const int DesignWidth = 660, DesignHeight = 834;
 
     static readonly Color Ivory = new(249 / 255f, 247 / 255f, 240 / 255f);
     static readonly Color Paper = new(255 / 255f, 253 / 255f, 248 / 255f);
@@ -48,6 +48,9 @@ public partial class ControlPanel : Window
     public event Action<string> PurrPicked;
     /// <summary>A personality slider moved: its id (energetic, brave, clingy) and the new value (0-1).</summary>
     public event Action<string, double> PersonalityChanged;
+
+    /// <summary>Developer capture: this scale instead of the one of the screen (0: off).</summary>
+    public float TestScale;
 
     bool built, placed;
     float scale = 1f;
@@ -81,7 +84,7 @@ public partial class ControlPanel : Window
         if (!Visible)
         {
             int screen = ScreenAt(mouse);
-            scale = ScaleFor(screen);
+            scale = TestScale > 0f ? TestScale : ScaleFor(screen);
             if (!built) Build();
             ApplyScale(screen);
             if (!placed)
@@ -235,11 +238,16 @@ public partial class ControlPanel : Window
         // Give paw is out until it has drawings that look right (Phase 7 review); the activity stays in tobi.json.
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.stretch"), "stretch"));
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.groom"), "groom"));
+        reactionButtons.Add(AddTo(reactions, Strings.T("panel.scratch"), "scratch"));
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.roll"), "roll"));
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.pounce"), "pounce"));
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.walk"), "walk", false, Strings.T("tip.walk")));
         sleepButton = AddTo(reactions, Strings.T("panel.sleep"), "sleep");
         reactionButtons.Add(sleepButton);
+        reactionButtons.Add(AddTo(reactions, Strings.T("panel.knead"), "knead"));
+        reactionButtons.Add(AddTo(reactions, Strings.T("panel.fly"), "fly"));
+        reactionButtons.Add(AddTo(reactions, Strings.T("panel.tailChase"), "tailChase"));
+        reactionButtons.Add(AddTo(reactions, Strings.T("panel.shake"), "shake"));
         column.AddChild(reactions);
         column.AddChild(Spacer(12));
 

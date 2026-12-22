@@ -1,0 +1,43 @@
+TOBI / Turned head
+18 registered RGBA layers, 1024 x 1024 px. Keep the transparent margins.
+Coordinates are (x, y) from the upper left, +x right, +y down.
+Near = viewer left. Far = viewer right. The body faces screen right.
+The chin and nose positions refer to the neutral expression.
+
+Anchor                      front          quarter
+Near ear base              (341, 379)     (416, 425)
+Far ear base               (685, 379)     (678, 361)
+Near eye centre            (421, 508)     (573, 522)
+Far eye centre             (604, 509)     (708, 519)
+Nose centre                (512, 628)     (704, 619)
+Chin                       (512, 721)     (647, 721)
+Neck attachment            (512, 622)     (460, 644)
+
+The neck points are proposed pivots inside the upper ruff. They have not
+been tested on the live body. Keep the head centre at (512, 470).
+The ear tip to chin distance is approximately 500 px. Start at half
+scale against the side art. Do not trim the layers independently.
+
+Draw from back to front using a single prefix, front_ or quarter_
+  ear_far, head, eyes, pupils, optional lids, optional mouth, ear_near.
+For the neutral pose both lid layers and both mouth layers are hidden.
+Use lids_half OR lids_closed above the pupils. Use mouth_open OR
+mouth_yawn above the neutral muzzle. The longer canines are included
+in both angles. Their length follows Efkan's feedback, since the
+teeth are hidden in the reference photograph.
+
+Checks rendered directly from the exported layers
+  check_front / check_quarter    photo, light grey, dark grey
+  check_turn                     side, quarter, front at matched head size
+  check_eyes                     left, right, up, down by 12 px each
+  check_lids                     half blink, closed
+  check_ears                     both ears outward, then inward by 12 degrees
+  check_mouth                    meow, yawn
+On the two-row sheets, front is above quarter. The pupil test uses
+direct translations. The far pupil approaches the rim of the narrower
+quarter eye at the full offset. When moving diagonally, limit total
+travel to a 12 px radius. No gaps seen in the cardinal-direction tests.
+Lids cover the upper eye on the half blink and the entire iris when
+closed. Ear pivots were checked in both directions against grey.
+All runtime PNGs have a transparent perimeter. The photo and original
+side art appear only in the comparison sheets.

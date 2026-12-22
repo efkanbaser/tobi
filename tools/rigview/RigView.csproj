@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Optimize>true</Optimize>
+    <NoWarn>CS0649</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GodotSharp" Version="4.8.0" />
+    <Compile Include="*.cs" />
+    <Compile Include="..\..\app\scripts\Rig\*.cs" Exclude="..\..\app\scripts\Rig\RigView.cs" />
+    <Compile Include="..\..\app\scripts\RigProto\RigProtoSettings.cs" />
+    <Compile Include="..\..\app\scripts\AliveSettings.cs" />
+    <Compile Include="..\..\app\scripts\Dice.cs" />
+  </ItemGroup>
+
+</Project>

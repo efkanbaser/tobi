@@ -41,12 +41,28 @@ public sealed class RigData
         "earBase", "eye",
     };
 
+    /// <summary>Where the toes bend; placed a little behind the tip of the toes when rig.json does not have them.</summary>
+    public static readonly string[] BallNames = { "nearFrontBall", "farFrontBall", "nearHindBall", "farHindBall" };
+
     public bool Placeholder;
     /// <summary>Back-to-front draw order: layerOrder of rig.json when it is complete, else the order of the brief.</summary>
     public string[] Order = DrawOrder;
     public float FeetLine = 900f;
+    /// <summary>The mouth (lowest front point of the muzzle) on the canvas: "mouth" of rig.json.</summary>
+    public Vector2 Mouth = new(1662, 336);
     public readonly Dictionary<string, Vector2> Joints = new();
     public readonly Dictionary<string, RigLayerImage> Layers = new();
+
+    /// <summary>The turned heads (content/rig/head/): there when all their pictures and head.json are. Else he is only seen from the side.</summary>
+    public const string HeadFolder = "res://content/rig/head/";
+    public const int HeadPixels = 512;
+    public RigHeadView Quarter, Front;
+    public Vector2 HeadCentre;
+    public bool HasTurnedHeads => Quarter != null && Front != null && Layers.ContainsKey("neck");
+    /// <summary>Layers of the side view that are only shown sometimes.</summary>
+    public static readonly string[] Extras = { "neck", "tongue" };
+
+    public static string HeadLayer(int view, string part) => (view == 0 ? "quarter_" : "front_") + part;
 
     public Vector2 J(string name) => Joints[name];
 
@@ -74,6 +90,8 @@ public sealed class RigData
             using JsonDocument doc = JsonDocument.Parse(Godot.FileAccess.GetFileAsString(jsonPath));
             JsonElement root = doc.RootElement;
             if (root.TryGetProperty("feetLine", out JsonElement feet)) data.FeetLine = feet.GetSingle();
+            if (root.TryGetProperty("mouth", out JsonElement mouth) && mouth.GetArrayLength() >= 2)
+                data.Mouth = new Vector2(mouth[0].GetSingle(), mouth[1].GetSingle());
             JsonElement joints = root.GetProperty("joints");
             foreach (string name in JointNames)
             {
@@ -84,6 +102,13 @@ public sealed class RigData
                 }
                 data.Joints[name] = new Vector2(e[0].GetSingle(), e[1].GetSingle());
             }
+
+            foreach (string name in BallNames)
+            {
+                if (joints.TryGetProperty(name, out JsonElement e) && e.GetArrayLength() >= 2)
+                    data.Joints[name] = new Vector2(e[0].GetSingle(), e[1].GetSingle());
+            }
+            data.AddMissingBalls();
 
             if (root.TryGetProperty("layerOrder", out JsonElement order) && order.ValueKind == JsonValueKind.Array)
             {
@@ -109,12 +134,66 @@ public sealed class RigData
                 }
                 data.Layers[name] = layer;
             }
+            data.LoadExtras();
             return data;
         }
         catch (Exception error)
         {
             GD.PushWarning($"Rig art could not be read ({error.Message}): using the placeholder rig.");
             return null;
+        }
+    }
+
+    void LoadExtras()
+    {
+        foreach (string name in Extras)
+        {
+            if (!ResourceLoader.Exists(Folder + name + ".png")) continue;
+            RigLayerImage layer = FromTexture(name, GD.Load<Texture2D>(Folder + name + ".png"));
+            if (layer != null) Layers[name] = layer;
+        }
+        string path = HeadFolder + "head.json";
+        if (!Layers.ContainsKey("neck") || !Godot.FileAccess.FileExists(path)) return;
+        for (int view = 0; view < 2; view++)
+        {
+            foreach (string part in RigTurnedHead.Parts)
+            {
+                string name = HeadLayer(view, part), file = HeadFolder + name + ".png";
+                RigLayerImage layer = ResourceLoader.Exists(file) ? FromTexture(name, GD.Load<Texture2D>(file)) : null;
+                if (layer == null)
+                {
+                    GD.PushWarning($"The turned head is incomplete ({name}.png): Tobi is only seen from the side.");
+                    return;
+                }
+                Layers[name] = layer;
+            }
+        }
+        ReadHeads(Godot.FileAccess.GetFileAsString(path));
+    }
+
+    public void ReadHeads(string json)
+    {
+        using JsonDocument doc = JsonDocument.Parse(json);
+        Vector2 Point(JsonElement from, string name)
+        {
+            JsonElement e = from.GetProperty(name);
+            return new Vector2(e[0].GetSingle(), e[1].GetSingle());
+        }
+        RigHeadView View(string name)
+        {
+            JsonElement e = doc.RootElement.GetProperty(name);
+            return new RigHeadView { At = Point(e, "at"), EarNear = Point(e, "earNear"), EarFar = Point(e, "earFar"), EyeNear = Point(e, "eyeNear"), EyeFar = Point(e, "eyeFar") };
+        }
+        HeadCentre = Point(doc.RootElement, "centre");
+        Quarter = View("quarter");
+        Front = View("front");
+    }
+
+    public void AddMissingBalls()
+    {
+        foreach (string name in BallNames)
+        {
+            if (!Joints.ContainsKey(name)) Joints[name] = Joints[name.Replace("Ball", "Toe")] + new Vector2(-30, -28);
         }
     }
 
@@ -153,51 +232,64 @@ public sealed class RigData
         return new RigLayerImage { Name = name, Width = w, Height = h, Offset = new Vector2I(minX, minY), Rgba = cropped };
     }
 
+    // The tail as a coarse grid: how far each cell is from the root, measured inside the tail (it curls over itself).
+    const int TailStep = 4;
+    int tailW, tailH;
+    bool[] tailMask;
+    float[] tailDistance;
+    float tailTotal;
+    Vector2 tailOrigin;
+
+    bool MeasureTail()
+    {
+        if (tailDistance != null) return tailTotal > 0f;
+        tailDistance = Array.Empty<float>();
+        if (!Layers.TryGetValue("tail", out RigLayerImage image)) return false;
+        tailW = (image.Width + TailStep - 1) / TailStep;
+        tailH = (image.Height + TailStep - 1) / TailStep;
+        tailOrigin = new Vector2(image.Offset.X, image.Offset.Y);
+        tailMask = new bool[tailW * tailH];
+        for (int gy = 0; gy < tailH; gy++)
+        {
+            for (int gx = 0; gx < tailW; gx++)
+            {
+                int px = Math.Min(image.Width - 1, gx * TailStep + TailStep / 2), py = Math.Min(image.Height - 1, gy * TailStep + TailStep / 2);
+                tailMask[gy * tailW + gx] = image.Rgba[(py * image.Width + px) * 4 + 3] > 128;
+            }
+        }
+        int seed = NearestCell(tailMask, tailW, tailH, (J("tailRoot") - tailOrigin) / TailStep);
+        int tipCell = NearestCell(tailMask, tailW, tailH, (J("tailTip") - tailOrigin) / TailStep);
+        if (seed < 0 || tipCell < 0) return false;
+        float[] dist = GeodesicDistance(tailMask, tailW, tailH, seed);
+        if (float.IsInfinity(dist[tipCell]) || dist[tipCell] < 3f) return false;
+        tailDistance = dist;
+        tailTotal = dist[tipCell];
+        return true;
+    }
+
     /// <summary>
     /// Points along the medial line of the tail, from tailRoot to tailTip (bones + 1 points, about equally spaced).
-    /// Cross sections of the tail mask are found by the geodesic distance from the root; falls back to a straight line.
+    /// Cross sections of the tail are found by the distance from the root; falls back to a straight line.
     /// </summary>
     public Vector2[] TailPoints(int bones)
     {
         Vector2 root = J("tailRoot"), tip = J("tailTip");
-        var straight = new Vector2[bones + 1];
-        for (int i = 0; i <= bones; i++) straight[i] = root.Lerp(tip, i / (float)bones);
-        if (!Layers.TryGetValue("tail", out RigLayerImage image)) return straight;
+        var result = new Vector2[bones + 1];
+        for (int i = 0; i <= bones; i++) result[i] = root.Lerp(tip, i / (float)bones);
+        if (!MeasureTail()) return result;
 
-        const int Step = 4;
-        int gw = (image.Width + Step - 1) / Step, gh = (image.Height + Step - 1) / Step;
-        var mask = new bool[gw * gh];
-        for (int gy = 0; gy < gh; gy++)
-        {
-            for (int gx = 0; gx < gw; gx++)
-            {
-                int px = Math.Min(image.Width - 1, gx * Step + Step / 2), py = Math.Min(image.Height - 1, gy * Step + Step / 2);
-                mask[gy * gw + gx] = image.Rgba[(py * image.Width + px) * 4 + 3] > 128;
-            }
-        }
-
-        int seed = NearestCell(mask, gw, gh, (root - new Vector2(image.Offset.X, image.Offset.Y)) / Step);
-        int tipCell = NearestCell(mask, gw, gh, (tip - new Vector2(image.Offset.X, image.Offset.Y)) / Step);
-        if (seed < 0 || tipCell < 0) return straight;
-
-        float[] dist = GeodesicDistance(mask, gw, gh, seed);
-        float total = dist[tipCell];
-        if (float.IsInfinity(total) || total < 3f) return straight;
-
-        var result = (Vector2[])straight.Clone();
-        var origin = new Vector2(image.Offset.X, image.Offset.Y);
         for (int i = 1; i < bones; i++)
         {
-            float d = total * i / bones;
+            float d = tailTotal * i / bones;
             Vector2 sum = Vector2.Zero;
             int count = 0;
-            for (int c = 0; c < dist.Length; c++)
+            for (int c = 0; c < tailDistance.Length; c++)
             {
-                if (!mask[c] || Math.Abs(dist[c] - d) > 1.5f) continue;
-                sum += new Vector2(c % gw + 0.5f, c / gw + 0.5f);
+                if (!tailMask[c] || Math.Abs(tailDistance[c] - d) > 1.5f) continue;
+                sum += new Vector2(c % tailW + 0.5f, c / tailW + 0.5f);
                 count++;
             }
-            if (count > 0) result[i] = origin + sum / count * Step;
+            if (count > 0) result[i] = tailOrigin + sum / count * TailStep;
         }
 
         for (int pass = 0; pass < 2; pass++)
@@ -208,6 +300,61 @@ public sealed class RigData
         result[0] = root;
         result[bones] = tip;
         return result;
+    }
+
+    /// <summary>For the skin of the tail: how far along the tail a canvas point is, in bones (0 = root). Null when the tail cannot be measured.</summary>
+    public Func<Vector2, float> TailAlong(int bones)
+    {
+        if (!MeasureTail()) return null;
+        // Cells just outside the fur get the value of their neighbours, then everything is smoothed.
+        var field = (float[])tailDistance.Clone();
+        for (int pass = 0; pass < 24; pass++)
+        {
+            var next = (float[])field.Clone();
+            for (int c = 0; c < field.Length; c++)
+            {
+                if (!float.IsInfinity(field[c])) continue;
+                float mean = Around(field, c, out int found);
+                if (found > 0) next[c] = mean;
+            }
+            field = next;
+        }
+        for (int pass = 0; pass < 4; pass++)
+        {
+            var next = (float[])field.Clone();
+            for (int c = 0; c < field.Length; c++)
+            {
+                float mean = Around(field, c, out int found);
+                if (found > 0 && !float.IsInfinity(field[c])) next[c] = mean;
+            }
+            field = next;
+        }
+        return point =>
+        {
+            Vector2 cell = (point - tailOrigin) / TailStep;
+            int x = Math.Clamp((int)cell.X, 0, tailW - 1), y = Math.Clamp((int)cell.Y, 0, tailH - 1);
+            float d = field[y * tailW + x];
+            return float.IsInfinity(d) ? 0f : d / tailTotal * bones;
+        };
+    }
+
+    // Mean of the known cells in the 3 x 3 square around a cell of the tail grid.
+    float Around(float[] field, int cell, out int found)
+    {
+        int cx = cell % tailW, cy = cell / tailW;
+        float sum = 0f;
+        found = 0;
+        for (int y = Math.Max(0, cy - 1); y <= Math.Min(tailH - 1, cy + 1); y++)
+        {
+            for (int x = Math.Max(0, cx - 1); x <= Math.Min(tailW - 1, cx + 1); x++)
+            {
+                float d = field[y * tailW + x];
+                if (float.IsInfinity(d)) continue;
+                sum += d;
+                found++;
+            }
+        }
+        return found > 0 ? sum / found : 0f;
     }
 
     // The masked cell closest to a point (in cells), or -1.
