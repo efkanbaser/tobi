@@ -36,8 +36,8 @@ public sealed class TidySettings
     public int CalibrateIcons { get; set; } = 8;
     /// <summary>Largest mean colour difference (0-255) that still counts as the icon found.</summary>
     public double CalibrateMaxError { get; set; } = 28;
-    public RangeValue WindupMs { get; set; } = new(550, 670);
-    public RangeValue SwatMs { get; set; } = new(120, 170);
+    public RangeValue WindupMs { get; set; } = new(220, 320);
+    public RangeValue SwatMs { get; set; } = new(150, 210);
     /// <summary>Flight of a swatted icon; the duration grows with the distance it travels.</summary>
     public RangeValue FlyMs { get; set; } = new(360, 1350);
     /// <summary>Arc height of a swatted icon: min(ArcShare x distance, ArcMaxSizes x size).</summary>

@@ -119,6 +119,7 @@ public partial class Main
             Step = 11,
             Mirrored = facing < 0,
             HeartFrame = -1,
+            Fade = true,
             SY = (float)((cfg.CrouchScaleY - 1.0) * k),
         });
     }
@@ -144,6 +145,12 @@ public partial class Main
             double e = Smooth((t - landAt) / (double)landMs);
             sy += (float)((lv.Jump.LandScaleY - 1.0) * (1.0 - e));
             sx += (float)((lv.Jump.LandScaleX - 1.0) * (1.0 - e));
+        }
+        if (pressed && dragged && t - pickUpAt < lv.Jump.PickUpMs)
+        {
+            // Lifted: a quick stretch up that settles back (sin over pickUpMs).
+            double u = (t - pickUpAt) / (double)Math.Max(1, lv.Jump.PickUpMs);
+            sy += (float)((lv.Jump.PickUpScaleY - 1.0) * Math.Sin(Math.PI * u));
         }
         bool restful = !pressed && !walking && activity == null && decPhase != DecWiggle && startlePhase == 0 && jumpOffPhase == 0
             && (g.Pose == "sit" || g.Pose == "blink" || g.Pose == "rest" || g.Pose == "look" || g.Pose == "twitch" || IsSleepPose(g.Pose));
@@ -599,6 +606,26 @@ public partial class Main
             brain.LogEvent(title, "not possible: he is being held");
             return;
         }
+        if (id == "wakeUp" || id == "sleepyPet")
+        {
+            // These need him asleep; they must not wake him first.
+            if (!IsSleeping(t))
+            {
+                brain.LogEvent(title, "not possible: he is not asleep");
+                return;
+            }
+            if (id == "sleepyPet")
+            {
+                SleepyPet(t);
+            }
+            else
+            {
+                snooze = true;   // an automatic sleeper wakes like a manual one: through the tray / panel Wake route
+                React("sleep");
+            }
+            lastKey = "";
+            return;
+        }
         if (id != "sleepStyle" && IsSleeping(t))
         {
             brain.LogEvent(title, "not possible: he is asleep (wake him first)");
@@ -625,6 +652,9 @@ public partial class Main
         else if (id == "turn") TestStand(true);
         else if (id == "bigStretch") BeginBigStretch();
         else if (id == "sleepStyle") TestSleepStyle(title);
+        else if (id == "fallAsleep") TestFallAsleep();
+        else if (id == "walk") ok = TestWalk();
+        else if (id == "gallop") ok = TestGallop(t);
         else if (id == "hunt") ok = TestHunt(t);
         else if (id == "tidy") StartTidy();
         if (!ok) brain.LogEvent(title, "not possible: there is no room or he could not start");

@@ -1,0 +1,82 @@
+{
+  "_about": [
+    "One Tobi look (Phase 7). target = the shared look every sheet is moved toward, in CIELAB, measured on the cat's own pixels:",
+    "L = mean lightness (0-100), Lstd = contrast (spread of lightness), a/b = mean colour cast (a: green-red, b: blue-yellow), C = mean colourfulness.",
+    "The target is the middle of all sheets (median of the measured originals), so no sheet has to change a lot.",
+    "Per sheet: strength (0 = untouched, 1 = fully to the target), contrastStrength, castStrength, and optional hand tuning:",
+    "lightness (added to L), saturation (multiplies colourfulness). whiteMatte: the sheet has a white background instead of transparency. skip: leave it as it is.",
+    "Run: python3 tools/art/grade.py (reads app/content/tobi/source, writes app/content/tobi). --report only measures.",
+    "sharpen (0 = off, 0.6 = clearly crisper) and sharpenRadius: bring back fur strands and stripes on a sheet whose fur looks soft or airbrushed."
+  ],
+  "target": {
+    "L": 42.0,
+    "Lstd": 13.6,
+    "a": 6.0,
+    "b": 14.3,
+    "C": 15.6
+  },
+  "sheets": {
+    "tobi.png": {
+      "strength": 1.0
+    },
+    "rest.png": {
+      "strength": 1.0
+    },
+    "sheet4.png": {
+      "strength": 1.0
+    },
+    "gait.png": {
+      "strength": 1.0,
+      "whiteMatte": true
+    },
+    "moves.png": {
+      "strength": 1.0
+    },
+    "stand-sit.png": {
+      "strength": 1.0
+    },
+    "turn.png": {
+      "strength": 1.0
+    },
+    "stretch.png": {
+      "strength": 1.0
+    },
+    "hunt.png": {
+      "strength": 1.0
+    },
+    "sleep.png": {
+      "strength": 1.0,
+      "sharpen": 0.9,
+      "sharpenRadius": 2
+    },
+    "look.png": {
+      "strength": 1.0
+    },
+    "twitch.png": {
+      "strength": 1.0
+    },
+    "paw.png": {
+      "strength": 1.0
+    },
+    "slap.png": {
+      "strength": 1.0
+    },
+    "walk.png": {
+      "strength": 1.0
+    },
+    "trot.png": {
+      "strength": 1.0
+    },
+    "gallop.png": {
+      "strength": 1.0
+    },
+    "wake.png": {
+      "skip": true,
+      "_why": "made from graded cells (first and last frames are exact copies of graded poses); grading again would make those copies differ from the poses they hand over to"
+    },
+    "sleepy.png": {
+      "skip": true,
+      "_why": "made from graded cells (first and last frames are exact copies of graded poses); grading again would make those copies differ from the poses they hand over to"
+    }
+  }
+}

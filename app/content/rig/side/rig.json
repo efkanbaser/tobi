@@ -1,0 +1,119 @@
+{
+  "canvas": [
+    2048,
+    1024
+  ],
+  "feetLine": 900,
+  "joints": {
+    "neck": [
+      1332,
+      342
+    ],
+    "headPivot": [
+      1470,
+      250
+    ],
+    "tailRoot": [
+      502,
+      402
+    ],
+    "tailTip": [
+      736,
+      154
+    ],
+    "nearShoulder": [
+      1314,
+      494
+    ],
+    "nearElbow": [
+      1294,
+      684
+    ],
+    "nearWrist": [
+      1348,
+      830
+    ],
+    "nearFrontToe": [
+      1400,
+      900
+    ],
+    "farShoulder": [
+      1154,
+      496
+    ],
+    "farElbow": [
+      1140,
+      692
+    ],
+    "farWrist": [
+      1134,
+      836
+    ],
+    "farFrontToe": [
+      1164,
+      900
+    ],
+    "nearHip": [
+      634,
+      516
+    ],
+    "nearKnee": [
+      730,
+      662
+    ],
+    "nearHock": [
+      684,
+      778
+    ],
+    "nearHindToe": [
+      810,
+      900
+    ],
+    "farHip": [
+      536,
+      500
+    ],
+    "farKnee": [
+      586,
+      644
+    ],
+    "farHock": [
+      482,
+      758
+    ],
+    "farHindToe": [
+      562,
+      900
+    ],
+    "earBase": [
+      1556,
+      182
+    ],
+    "eye": [
+      1622,
+      252
+    ]
+  },
+  "layerOrder": [
+    "far_hind_thigh.png",
+    "far_hind_foot.png",
+    "far_front_upper.png",
+    "far_front_lower.png",
+    "tail.png",
+    "body.png",
+    "near_hind_thigh.png",
+    "near_hind_foot.png",
+    "near_front_upper.png",
+    "near_front_lower.png",
+    "head.png",
+    "far_ear.png",
+    "eye_closed.png"
+  ],
+  "hiddenAtRest": [
+    "eye_closed.png"
+  ],
+  "previews": {
+    "allLayers": "full.png",
+    "eyesOpen": "full_open.png"
+  }
+}

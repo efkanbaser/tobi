@@ -23,10 +23,14 @@ public partial class WhyWindow : Window
     /// <summary>Where the numbers and the log come from.</summary>
     public Brain Source;
     public int RefreshMs = 500;
-    /// <summary>Developer test buttons: raised with "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle" or "hunt".</summary>
+    /// <summary>Developer test buttons: raised with "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt", "tidy", "walk", "gallop", "fallAsleep", "wakeUp" or "sleepyPet".</summary>
     public event Action<string> TestRequested;
 
-    static readonly string[] TestMoments = { "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt", "tidy" };
+    static readonly string[] TestMoments =
+    {
+        "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt", "tidy",
+        "walk", "gallop", "fallAsleep", "wakeUp", "sleepyPet",
+    };
 
     bool built, placed;
     float scale = 1f;

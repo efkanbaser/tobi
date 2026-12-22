@@ -1,13 +1,5 @@
-Tobi Phase 4 art handoff
+Phase 7 art review drafts
 
-All seven required atlases are included as 1536 x 1024 RGBA PNGs with transparent backgrounds. Frames are numbered from zero in row-major order. The front-view grid uses three 341 px rows plus one spare transparent pixel row. At alpha >= 100, all occupied cell baselines are y=240 (side) or y=330 (front). All sprites have at least 8 px of transparent margin from their cell edges. Verify animated transitions against the original sprites before wiring in.
+All 20 frames were made as individual edits from the graded reference cells. Front frames use Tobi's right forepaw (viewer left); slap frames 2 and 3 reach above the ears. Both sheets are 1536 x 1024 RGBA. Frames line up at alpha bottom y330 (front) or y240 (side), relative to their cells. Unused slap cells are fully transparent. Colored contact sheets are included.
 
-stand-sit.png   0-11 present, 12-15 empty. The standing endpoint is narrower than the gait reference. Early sit-to-stand motion is subtle.
-turn.png        0-5 present, 6-15 empty. Final frame faces left by design. Check the neutral profile endpoints against gait.png.
-stretch.png     0-9 present, 10-15 empty. Frame 4 returns quickly from the deepest bow. The rear extension is subtle.
-sleep.png       0-11 present, no empty cells. Breathing and twitch changes are subtle. Check the fluffy outlines of the belly-up frames.
-look.png        0-7 present, 8-11 empty. Head angles are distinct. The seated body is visually close across frames but is not pixel-identical to the original sit sprite.
-hunt.png        0-11 present, 12-15 empty. The hip wiggle in 4-7 is subtle. Check its readability at desktop scale.
-twitch.png      0-7 present, 8-11 empty. The ear flicks read clearly. The tail-tip motion in 4-7 is very slight. The seated body is not pixel-identical to the original sit sprite.
-
-Optional atlases are outside this batch. No app or metadata changes are included.
+Visual self-check still flags body drift and uneven spacing between swat frames 9-11, plus a deeper crouch than intended in slap frame 6. The generated edits vary slightly in fur, scale and planted-paw positions. Review these as drafts before wiring them into animation.

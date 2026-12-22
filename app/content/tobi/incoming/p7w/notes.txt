@@ -1,0 +1,52 @@
+Tobi Phase 7 locomotion sprite sheets
+
+The three atlases are 1536 × 1024 RGBA. Each is a 4 × 4 grid of 384 × 256 cells.
+Count cells from left to right, then top to bottom. Background and unused cells are alpha zero.
+The drawings were generated one frame at a time from graded stand-sit.png cell 7.
+Feet line y=240. Fur edges were trimmed and matching visible paw contacts were aligned after drawing.
+HL and FL denote the far hind and front target tracks. HR and FR denote the near hind and front tracks.
+The tables list measured local (x,y) and target local (x,y) for each intended planted paw.
+Measurements use the median of the visible sole pixels near the bottom of the silhouette.
+An obscured contact could not be distinguished as a separate sole in that view.
+The strips translate the sprite by stride step × frame, including the last-to-first join.
+
+WALK
+12 frames at 9 px per frame. Visible contact checks within 3 px: 32/32.
+Largest measured deviation from the requested motion between consecutive planted frames: 0 px.
+00: HR 120,240 (target 120,240); FR 269,240 (target 269,240)
+01: HR 111,240 (target 111,240); HL 165,240 (target 165,240); FR 260,240 (target 260,240)
+02: HR 102,240 (target 102,240); HL 156,240 (target 156,240); FR 251,240 (target 251,240)
+03: HL 147,240 (target 147,240); FR 242,240 (target 242,240)
+04: HL 138,240 (target 138,240); FR 233,240 (target 233,240); FL 287,240 (target 287,240)
+05: HL 129,240 (target 129,240); FR 224,240 (target 224,240); FL 278,240 (target 278,240)
+06: HL 120,240 (target 120,240); FL 269,240 (target 269,240)
+07: HL 111,240 (target 111,240); HR 165,240 (target 165,240); FL 260,240 (target 260,240)
+08: HL 102,240 (target 102,240); HR 156,240 (target 156,240); FL 251,240 (target 251,240)
+09: HR 147,240 (target 147,240); FL 242,240 (target 242,240)
+10: HR 138,240 (target 138,240); FL 233,240 (target 233,240); FR 287,240 (target 287,240)
+11: HR 129,240 (target 129,240); FL 224,240 (target 224,240); FR 278,240 (target 278,240)
+
+TROT
+8 frames at 18 px per frame. Visible contact checks within 3 px: 16/16.
+Largest measured deviation from the requested motion between consecutive planted frames: 0.5 px.
+00: HL 136,240 (target 136,240); FR 296,240 (target 296,240)
+01: HL 118,240 (target 118,240); FR 278,240 (target 278,240)
+02: HL 100,240 (target 100,240); FR 260,240 (target 260,240)
+03: HL 81.5,240 (target 82,240); FR 242,240 (target 242,240)
+04: HR 167,240 (target 167,240); FL 296.5,240 (target 296,240)
+05: HR 149,240 (target 149,240); FL 278,240 (target 278,240)
+06: HR 131,240 (target 131,240); FL 260,240 (target 260,240)
+07: HR 113,240 (target 113,240); FL 242,240 (target 242,240)
+
+GALLOP
+8 frames at 30 px per frame. Visible contact checks within 3 px: 12/12.
+Largest measured deviation from the requested motion between consecutive planted frames: 0 px.
+00: flight (no planted paws)
+01: FR 300,240 (target 300,240)
+02: FR 270,240 (target 270,240); FL 310,240 (target 310,240)
+03: HR 215,240 (target 215,240); FR 240,240 (target 240,240); FL 280,240 (target 280,240)
+04: HL 148,240 (target 148,240); HR 185,240 (target 185,240); FL 250,240 (target 250,240)
+05: HL 118,240 (target 118,240); HR 155,240 (target 155,240)
+06: HL 88,240 (target 88,240)
+07: flight (no planted paws)
+

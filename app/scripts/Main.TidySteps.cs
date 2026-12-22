@@ -12,6 +12,8 @@ namespace Tobi;
 /// </summary>
 public partial class Main
 {
+    string tidyCycle = "walk";   // the drawn cycle of the current tidy walk
+
     /// <summary>Runs one frame of the tidy. Any error stops it and puts every icon back.</summary>
     void RunTidyFrame(long t)
     {
@@ -120,7 +122,9 @@ public partial class Main
         walkStyle = RollStyle();
         if (face != 0) facing = face;
         else if (Math.Abs(to.X - from.X) > 1) facing = to.X > from.X ? 1 : -1;
-        double pxPerSecond = Math.Max(1.0, Dice.Roll(speed) * catSize);
+        double sizesPerSecond = Dice.Roll(speed);
+        tidyCycle = settings.Walk.CycleForSpeed(sizesPerSecond);   // the drawn cycle that fits this speed (feet locked)
+        double pxPerSecond = Math.Max(1.0, sizesPerSecond * catSize);
         r.StepEnd = t + Math.Max(settings.Tidy.MinWalkMs, (long)Math.Round(dist / pxPerSecond * 1000));
         if (dist < 1) ArriveWalk(t);
     }
@@ -135,15 +139,32 @@ public partial class Main
         groundY = (int)Math.Round(at.Y);
         r.Walked = r.WalkDist * p;
         if (r.Carrying) MoveIconTo(r, HeldCenter(at, facing));
-        Render(new Appearance
+        DrawnCycle cycle = settings.Walk.DrawnCycles ? content.Cycle(tidyCycle) : null;
+        if (cycle != null)
         {
-            UseRig = true,
-            Gait = Gait.Walk,
-            Step = Rig.PoseAt(r.Walked, catSize, Gait.Walk, walkStyle.StrideScale),
-            Style = walkStyle,
-            Mirrored = facing < 0,
-            HeartFrame = -1,
-        });
+            // Drawn cycle, the frame follows the distance walked so his paws stay on the ground (also while he eases in and out).
+            Render(new Appearance
+            {
+                Pose = cycle.Pose,
+                Step = cycle.FrameAt(r.Walked, catSize),
+                Mirrored = facing < 0,
+                HeartFrame = -1,
+                Cut = true,
+            });
+        }
+        else
+        {
+            Render(new Appearance
+            {
+                UseRig = true,
+                Gait = Gait.Walk,
+                Step = Rig.PoseAt(r.Walked, catSize, Gait.Walk, walkStyle.StrideScale),
+                Style = walkStyle,
+                Mirrored = facing < 0,
+                HeartFrame = -1,
+                Cut = true,
+            });
+        }
         MoveWindow();
         if (u >= 1) ArriveWalk(t);
     }
@@ -296,10 +317,10 @@ public partial class Main
                 TidyShow("sit", 0);
                 break;
             case TidyStep.Windup:
-                TidyShow("strike", quarter);
+                TidyShow("slap", quarter);
                 break;
             case TidyStep.Swat:
-                TidyShow("strike", 4 + quarter);
+                TidyShow("slap", 4 + quarter);
                 break;
             case TidyStep.Fly:
                 TidyShow("look", 7);
@@ -324,6 +345,6 @@ public partial class Main
 
     void TidyShow(string pose, int step)
     {
-        Render(new Appearance { Pose = pose, Step = step, Mirrored = facing < 0, HeartFrame = -1 });
+        Render(new Appearance { Pose = pose, Step = step, Mirrored = facing < 0, HeartFrame = -1, Cut = true });
     }
 }

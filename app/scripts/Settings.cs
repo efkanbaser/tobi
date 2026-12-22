@@ -35,6 +35,8 @@ public sealed class Settings
     public LivelinessSettings Liveliness { get; set; } = new();
     public PoseSettings Poses { get; set; } = new();
     public TidySettings Tidy { get; set; } = new();
+    /// <summary>Numbers of the rig prototype window (tobi.exe --rig-prototype).</summary>
+    public RigProtoSettings RigProto { get; set; } = new();
 
     public int ValidSize(int requested)
     {
@@ -102,6 +104,13 @@ public sealed class WalkSettings
     public RangeValue IntervalMs { get; set; } = new(18000, 34000);
     public double EdgeMargin { get; set; } = 0.8;
     public double Ramp { get; set; } = 0.23;
+    /// <summary>True: walking plays the drawn cycles (walk.png, trot.png, gallop.png) with locked feet; false: the old puppet rig (Rig.cs).</summary>
+    public bool DrawnCycles { get; set; } = true;
+    /// <summary>Tidy-up walks pick a cycle by their speed (sizes per second): below TrotFromSpeed the walk, below GallopFromSpeed the trot, above it the gallop.</summary>
+    public double TrotFromSpeed { get; set; } = 1.0;
+    public double GallopFromSpeed { get; set; } = 3.0;
+    /// <summary>Zoomies gallop while the speed ramp is at least this far (0-1); while he speeds up or slows down at the ends of a leg he trots.</summary>
+    public double GallopMinRatio { get; set; } = 0.75;
     /// <summary>Every walk is this much faster or slower than the gait's own speed.</summary>
     public RangeValue SpeedMultiplier { get; set; } = new(0.88, 1.12);
     public Dictionary<string, double> GaitWeights { get; set; } = new()
@@ -111,6 +120,10 @@ public sealed class WalkSettings
     public PauseSettings Pause { get; set; } = new();
     public RigStyleSettings RigStyle { get; set; } = new();
     public GaitSet Gaits { get; set; } = new();
+
+    /// <summary>The drawn cycle for a walking speed in sizes per second.</summary>
+    public string CycleForSpeed(double sizesPerSecond) =>
+        sizesPerSecond >= GallopFromSpeed ? "gallop" : sizesPerSecond >= TrotFromSpeed ? "trot" : "walk";
 
     public GaitSettings ForGait(Gait gait) => gait switch
     {
@@ -186,7 +199,7 @@ public sealed class MouseSwatSettings
     /// <summary>What he does when the cursor comes close: swat, watch, ignore. hunt is only offered when the cursor rests farther away (see poses.hunt).</summary>
     public Dictionary<string, double> Weights { get; set; } = new()
     {
-        ["swat"] = 45, ["watch"] = 30, ["ignore"] = 25, ["hunt"] = 15,
+        ["swat"] = 0, ["watch"] = 50, ["ignore"] = 35, ["hunt"] = 15,
     };
     public RangeValue WatchMs { get; set; } = new(800, 2000);
     /// <summary>He decides again after the cursor left and came back, or after this long.</summary>
@@ -197,6 +210,10 @@ public sealed class PettingSettings
 {
     public int HeartMs { get; set; } = 950;
     public RangeValue EyesClosedMs { get; set; } = new(520, 680);
+    /// <summary>Chance that a click on sleeping Tobi is a sleepy pet (he stays asleep and purrs quietly) instead of waking him.</summary>
+    public double SleepyPetChance { get; set; } = 0.6;
+    /// <summary>Size of the heart of a sleepy pet (1 = normal).</summary>
+    public double SleepyHeartScale { get; set; } = 0.6;
 }
 
 public sealed class SoundSettings
@@ -221,6 +238,8 @@ public sealed class SoundSettings
     /// <summary>Chance of a curious chirp when he notices a window, and of a greeting when a click wakes him.</summary>
     public double NoticeChirpChance { get; set; } = 0.35;
     public double WakeGreetingChance { get; set; } = 0.4;
+    /// <summary>Level change (dB) of the purr of a sleepy pet.</summary>
+    public double SleepyPurrDb { get; set; } = -8;
 }
 
 public sealed class TypingSettings
@@ -488,6 +507,9 @@ public sealed class JumpFeelSettings
     public RangeValue LandMs { get; set; } = new(140, 220);
     public double LandScaleY { get; set; } = 0.9;
     public double LandScaleX { get; set; } = 1.06;
+    /// <summary>Picked up by a drag: he stretches up to this height for pickUpMs, then settles.</summary>
+    public double PickUpScaleY { get; set; } = 1.03;
+    public int PickUpMs { get; set; } = 180;
 }
 
 public sealed class SlowBlinkSettings
@@ -582,11 +604,49 @@ public sealed class PoseSettings
     public RangeValue StandUpMs { get; set; } = new(520, 720);
     /// <summary>Turning around in place (right to left; mirrored for left to right).</summary>
     public RangeValue TurnAroundMs { get; set; } = new(450, 650);
+    /// <summary>Ease in and out for pose sequences: how much longer the first and last frames are than the middle ones (0 = even).</summary>
+    public double Ease { get; set; } = 1.2;
+    /// <summary>Share of the mouse swat's duration for each frame of the swat arc (paw.png 6-11).</summary>
+    public double[] SwatShares { get; set; } = { 0.12, 0.16, 0.1, 0.24, 0.18, 0.2 };
+    /// <summary>Short pause between turning and rising, and after rising before the first step.</summary>
+    public RangeValue SettleMs { get; set; } = new(90, 170);
+    /// <summary>Phase 7 transitions: a short cross-fade when the drawn state changes and no transition frames exist.</summary>
+    public RangeValue CrossFadeMs { get; set; } = new(120, 180);
+    /// <summary>Length of each transition, by the name of its pose in tobi.json (wakeCurl, wakeBelly, wakeLoaf, sitToLoaf); "default" for any other.</summary>
+    public Dictionary<string, RangeValue> TransitionMs { get; set; } = new()
+    {
+        ["wakeCurl"] = new(700, 1000), ["wakeBelly"] = new(700, 1000), ["wakeLoaf"] = new(700, 1000),
+        ["sitToLoaf"] = new(500, 700), ["default"] = new(600, 900),
+    };
+    /// <summary>Activities drawn from the side: he turns and stands up first, and sits down again afterwards.</summary>
+    public string[] SideActivities { get; set; } = { "stretch", "pounce" };
+    public SleepyPoseSettings Sleepy { get; set; } = new();
     public BigStretchSettings BigStretch { get; set; } = new();
     public SleepStyleSettings Sleep { get; set; } = new();
     public LookSettings Look { get; set; } = new();
     public SitTwitchSettings Twitch { get; set; } = new();
     public HuntSettings Hunt { get; set; } = new();
+
+    /// <summary>The length range of the transition that uses this pose.</summary>
+    public RangeValue TransitionFor(string pose)
+    {
+        if (TransitionMs != null && pose != null && TransitionMs.TryGetValue(pose, out var own)) return own;
+        if (TransitionMs != null && TransitionMs.TryGetValue("default", out var fallback)) return fallback;
+        return new RangeValue(600, 900);
+    }
+}
+
+public sealed class SleepyPoseSettings
+{
+    /// <summary>Chance that he yawns (sleepy sit frames 0-3) before lying down.</summary>
+    public double FallAsleepYawnChance { get; set; } = 0.5;
+    public RangeValue YawnMs { get; set; } = new(900, 1300);
+    /// <summary>Chance that he is still sleepy after waking up (a blink or a yawn before the stretch), and the share of yawns among them.</summary>
+    public double WakeSleepyChance { get; set; } = 0.6;
+    public double WakeYawnShare { get; set; } = 0.5;
+    public RangeValue BlinkMs { get; set; } = new(450, 700);
+    /// <summary>Chance that a pet that wakes him is followed by the stretch before he is petted (otherwise he is petted at once).</summary>
+    public double StretchAfterPetChance { get; set; } = 0.4;
 }
 
 public sealed class BigStretchSettings

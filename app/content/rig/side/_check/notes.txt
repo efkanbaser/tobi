@@ -1,0 +1,29 @@
+Tobi – Side rig prototype
+
+Canvas 2048 × 1024. Foot line y=900. The artwork spans approximately 1,360 pixels.
+Stack the 13 transparent PNGs in rig.json layerOrder for the pixel-exact full.png.
+The closed-eye patch is an expression layer. Hide it for the neutral standing pose in full_open.png.
+For ear articulation the far ear can be rendered behind the head, as indicated in the brief.
+The pivots in rig.json are in full-resolution canvas pixels, measured from the top left.
+
+The body and adjoining leg sections contain overlapping fur at each joint. The reversal checks use rigid
+rotations with the torso stationary. The entire leg rotates around the shoulder or hip, then its lower
+section is tested separately around the elbow or hock. The sheet shows both ±25° directions.
+Every pose preserved the opaque join. The stacked PNG bytes were compared after decoding.
+
+Far hind whole -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far hind whole +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far hind lower -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far hind lower +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far front whole -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far front whole +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far front lower -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Far front lower +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near hind whole -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near hind whole +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near hind lower -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near hind lower +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near front whole -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near front whole +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near front lower -25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.
+Near front lower +25°: joint overlap 100%, clear pixels at pivot 0, enclosed gap pixels 0.

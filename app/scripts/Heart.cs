@@ -13,6 +13,9 @@ public partial class Heart : Node2D
 
     int frame = -1, heartSize = 150;
 
+    /// <summary>Size of the heart relative to normal (a sleepy pet has a small one). Takes effect with the next frame.</summary>
+    public float HeartScale { get; set; } = 1f;
+
     public void SetFrame(int newFrame, int newSize)
     {
         if (newFrame == frame && newSize == heartSize) return;
@@ -26,7 +29,7 @@ public partial class Heart : Node2D
         if (frame < 0) return;
         float u = heartSize / 160f;
         var pos = new Vector2(29 + Mathf.Sin(frame * .099f) * 3, -168 - frame * .602f) * u;
-        float grow = Mathf.Min(1f, .5f + frame * .066f) * u;
+        float grow = Mathf.Min(1f, .5f + frame * .066f) * u * HeartScale;
         float alpha = Mathf.Clamp((59 - frame) * 12, 0, 255) / 255f;
         DrawSetTransform(pos, 0, new Vector2(grow, grow));
         DrawPolyline(Outline, new Color(1f, 248 / 255f, 246 / 255f, alpha), 2f, true);

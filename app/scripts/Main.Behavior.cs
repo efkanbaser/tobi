@@ -23,6 +23,10 @@ public partial class Main
         public bool Mirrored, UseRig;
         public Gait Gait;
         public RigStyle Style;
+        /// <summary>A change of state may cross-fade into this frame (see Render). Cut: a running cross-fade ends at once.</summary>
+        public bool Fade, Cut;
+        /// <summary>A sleepy pet: the heart is smaller.</summary>
+        public bool SmallHeart;
     }
 
     /// <summary>Why he is walking: free roaming, walking under a window he noticed, or stepping aside from clicks.</summary>
@@ -38,7 +42,10 @@ public partial class Main
     long autoSleepEpoch = long.MinValue;   // the lastInteraction value he fell asleep at (automatic sleep)
 
     bool walking;
-    double distance, routeLength, walkSpeed;
+    double distance, routeLength, walkSpeed, walkRatio;
+    bool strideDone;           // the last stride of this route is finished (he stops where the cycle is close to standing)
+    string lastGroup = "", lastCycleId = "";   // what was drawn last (cross-fade), and the walking cycle last drawn
+    Gait? forcedGait;          // test button: the next walk uses this gait
     Gait gait;
     string lastGait;
     WalkKind walkKind;
@@ -49,11 +56,13 @@ public partial class Main
 
     string activity;
     long activityStart;
+    bool activitySit;          // a side-view activity: when it ends he sits down again
     int[] activityDur;         // step durations of this run (frame-time jitter)
 
     int restPose;
     long restStart;
     bool restMirrored, firstRest = true;
+    long restHead;             // ms of the rest pose's own frames that are skipped (the sit-to-loaf transition already showed them)
     long restTransA = 195, restTransB = 495, restCycle = 6300, restFidgetA = 5090, restFidgetB = 5960;
 
     Boredom gaitBoredom, restBoredom, idleBoredom, windowBoredom, mouseBoredom, keyBoredom;
@@ -129,7 +138,7 @@ public partial class Main
     bool IsSleeping(long t)
     {
         if (snooze) return true;
-        if (pressed || walking || activity != null || seqKind != SeqKind.None) return false;
+        if (pressed || walking || activity != null || (seqKind != SeqKind.None && seqKind != SeqKind.FallAsleep)) return false;
         if (autoSleepEpoch == lastInteraction) return true;
         if (t - lastInteraction > SleepAfter)
         {
@@ -211,23 +220,23 @@ public partial class Main
 
         var swat = settings.MouseSwat;
         var g = new Appearance { Pose = "sit" };
-        if (pressed && !calmPress) g.Pose = "sit";
-        else if (sleeping) SleepLook(ref g);
+        if (pressed && dragged)
+        {
+            g.Pose = "sit";
+            g.Cut = true;
+        }
+        else if (seqKind == SeqKind.FallAsleep && PlaySeq(t, ref g)) { }
+        else if (sleeping)
+        {
+            SleepLook(ref g);
+            g.Fade = true;
+        }
         else if (seqKind != SeqKind.None && PlaySeq(t, ref g)) { }
         else if (walking)
         {
             g.Mirrored = facing < 0;
-            if (pauseUntil > 0)
-            {
-                g.Pose = t > nextBlink ? "blink" : "sit";
-            }
-            else
-            {
-                g.UseRig = true;
-                g.Gait = gait;
-                g.Style = walkStyle;
-                g.Step = Rig.PoseAt(distance, catSize, gait, walkStyle.StrideScale);
-            }
+            if (pauseUntil > 0) g.Pose = t > nextBlink ? "blink" : "sit";
+            else WalkLook(ref g);
         }
         else if (MomentLook(t, ref g)) { }
         else if (PlayActivity(t, ref g)) { }
@@ -242,18 +251,33 @@ public partial class Main
         {
             g.Pose = "type";
             g.Step = t - typedAt < typingTapMs ? (int)(t / Math.Max(1, settings.Typing.TapFrameMs) % 2) : 2;
+            g.Cut = true;
         }
         else if (t - swattedAt < swat.DurationMs)
         {
-            long e = t - swattedAt;
-            g.Pose = "swat";
-            g.Step = e < 90 || e > 390 ? 0 : 1;
-            g.Mirrored = facing < 0;
+            // The swat arc (paw.png 6-11): each frame takes its share of the swat's duration (poses.swatShares).
+            // The drawn paw reaches to the viewer's left, so he is mirrored when the cursor is on his right.
+            double swatU = (t - swattedAt) / (double)Math.Max(1, swat.DurationMs);
+            double[] shares = settings.Poses.SwatShares;
+            int swatStep = 0;
+            double sum = 0, all = 0;
+            foreach (double share in shares) all += share;
+            for (int f = 0; f < shares.Length; f++)
+            {
+                sum += shares[f] / Math.Max(1e-6, all);
+                swatStep = f;
+                if (swatU < sum) break;
+            }
+            g.Pose = "swatArc";
+            g.Step = swatStep;
+            g.Mirrored = facing > 0;
+            g.Cut = true;
         }
         else ShowRest(t, ref g);
 
         ApplyLiveliness(t, sleeping, ref g);
         g.HeartFrame = t - pettedAt < settings.Petting.HeartMs ? (int)((t - pettedAt) / 16.667) : -1;
+        g.SmallHeart = sleeping;
         Render(g);
 
         if (!walking && !pressed && !sleeping && activity == null) content.Warm(catSize);
@@ -276,6 +300,20 @@ public partial class Main
         if (key == lastKey) return;
         lastKey = key;
 
+        // A change of drawn state with no frames of its own between the two cross-fades (the old frame fades out on top).
+        // Walking cycles, sequence frames, typing and swat frames, tidying and dragging never fade.
+        string group = FadeGroup(g);
+        if (g.Fade)
+        {
+            if (group != lastGroup && lastGroup.Length > 0 && !g.UseRig) view.BeginFade(Dice.RollMs(settings.Poses.CrossFadeMs));
+        }
+        else if (g.Cut)
+        {
+            view.CancelFade();
+        }
+        lastGroup = group;
+        view.HeartScale = g.SmallHeart ? (float)settings.Petting.SleepyHeartScale : 1f;
+
         bool showHeart = g.HeartFrame >= 0;
         if (g.UseRig)
         {
@@ -290,6 +328,46 @@ public partial class Main
         }
     }
 
+    /// <summary>The state a frame belongs to. The cross-fade runs when it changes (a blink stays in the sit, rest poses are told apart by their number).</summary>
+    static string FadeGroup(Appearance g)
+    {
+        if (g.UseRig) return "rig";
+        string pose = g.Pose == "blink" ? "sit" : g.Pose;
+        if (pose == "rest") pose = "rest" + g.Step / 4;
+        return g.Mirrored ? pose + "m" : pose;
+    }
+
+    /// <summary>
+    /// The drawn walking cycle of this walk: walk (and sniff), trot, and for zoomies the gallop (a trot while the speed ramps at the ends of a leg).
+    /// Null when drawn cycles are off or missing: the puppet rig walks.
+    /// </summary>
+    DrawnCycle WalkCycle()
+    {
+        if (!settings.Walk.DrawnCycles) return null;
+        string id = gait == Gait.Trot ? "trot" : "walk";
+        if (walkKind == WalkKind.Zoom) id = walkRatio >= settings.Walk.GallopMinRatio ? "gallop" : "trot";
+        return content.Cycle(id) ?? content.Cycle("walk");
+    }
+
+    /// <summary>One frame of a walk: the cycle frame that belongs to the distance walked (feet locked), or the rig.</summary>
+    void WalkLook(ref Appearance g)
+    {
+        DrawnCycle cycle = WalkCycle();
+        g.Cut = true;
+        if (cycle == null)
+        {
+            g.UseRig = true;
+            g.Gait = gait;
+            g.Style = walkStyle;
+            g.Step = Rig.PoseAt(distance, catSize, gait, walkStyle.StrideScale);
+            return;
+        }
+        g.Pose = cycle.Pose;
+        g.Step = cycle.FrameAt(distance, catSize);
+        g.Fade = lastCycleId.Length > 0 && lastCycleId != cycle.Pose;   // only when he changes between walk, trot and gallop
+        lastCycleId = cycle.Pose;
+    }
+
     // ---------------------------------------------------------------- reactions (click and tray menu)
 
     void React(string what)
@@ -300,6 +378,18 @@ public partial class Main
             // He has had enough: no heart, no purr, and his swat or walk away goes on. The click still counts as interaction.
             lastInteraction = Now;
             return;
+        }
+        // A pet on sleeping Tobi: usually a sleepy pet (he stays asleep), otherwise he wakes up gently and is petted when he is up.
+        // Either way the pet counts toward "enough" (Main.Transitions.cs).
+        bool sleeper = what == "pet" && !userHidden && IsSleeping(Now), sleeperEnough = false;
+        if (sleeper)
+        {
+            sleeperEnough = NotePet(Now);
+            if (!sleeperEnough && brain.Chance("sleepyPet", settings.Petting.SleepyPetChance))
+            {
+                SleepyPet(Now);
+                return;
+            }
         }
         if (userHidden) ToggleHidden();
         bool wasAsleep = snooze;
@@ -316,16 +406,17 @@ public partial class Main
         switch (what)
         {
             case "pet":
+                if (sleeper)
+                {
+                    WakeForPet(t, sleeperEnough);
+                    break;
+                }
                 if (NotePet(t))
                 {
                     BeginEnough(t);
                     break;
                 }
-                brain.Event("pet");
-                pettedAt = t;
-                SchedulePetBlink(t);
-                eyesClosedMs = Dice.RollMs(settings.Petting.EyesClosedMs);
-                sounds.Purr();
+                PetNow(t);
                 break;
             case "sleep":
                 if (!wasAsleep)
@@ -335,9 +426,12 @@ public partial class Main
                 }
                 else
                 {
-                    // Waking up: stretch (mostly the big one) and meow (sometimes a greeting).
-                    StartWakeStretch(t);
-                    if (!Dice.Chance(settings.Sounds.WakeGreetingChance) || !sounds.Say("greeting", force: true)) sounds.Meow(force: true);
+                    // Waking up: the wake-up frames, maybe a yawn, then the stretch (mostly the big one) and a meow (sometimes a greeting).
+                    BeginWakeUp(t, () =>
+                    {
+                        StartWakeStretch(Now);
+                        if (!Dice.Chance(settings.Sounds.WakeGreetingChance) || !sounds.Say("greeting", force: true)) sounds.Meow(force: true);
+                    });
                 }
                 break;
             case "walk":
@@ -373,9 +467,31 @@ public partial class Main
             double d = Math.Max(20, original * Dice.Roll(settings.FrameJitter));
             activityDur[i] = (int)Math.Round(d);
         }
+        brain.Event(id);
+        if (Array.IndexOf(settings.Poses.SideActivities, id) >= 0)
+        {
+            // Drawn from the side: turn and stand up first (unless he stands already), sit down again when it is over.
+            string playId = id;
+            int[] playDur = activityDur;
+            activity = null;
+            NewSeq();
+            if (!stoodUp) AddRise();
+            stoodUp = true;
+            if (seqSteps.Count > 0)
+            {
+                BeginSeq(SeqKind.ActivityRise, () =>
+                {
+                    activity = playId;
+                    activityStart = Now;
+                    activityDur = playDur;
+                    activitySit = true;
+                });
+                return;
+            }
+            activitySit = true;
+        }
         activity = id;
         activityStart = t;
-        brain.Event(id);
     }
 
     bool PlayActivity(long t, ref Appearance g)
@@ -398,6 +514,7 @@ public partial class Main
                 g.Pose = a.Pose;
                 g.Step = a.Steps[j];
                 g.Mirrored = facing < 0;
+                g.Fade = true;
                 if (a.Hop != null)
                 {
                     // Map this run's time back to written time step by step, so the hop stays on the frames it was written for.
@@ -413,6 +530,17 @@ public partial class Main
             writtenBefore += original;
         }
         activity = null;
+        if (activitySit)
+        {
+            // A side-view activity is over: he sits down (and turns back to the front) before he rests.
+            activitySit = false;
+            BeginSitDown(() =>
+            {
+                firstRest = false;
+                SetRest(Now, 0);
+            });
+            return PlaySeq(t, ref g);
+        }
         return false;
     }
 
@@ -428,7 +556,8 @@ public partial class Main
         restFidgetB = restFidgetA + Dice.RollMs(o.FidgetLengthMs);
     }
 
-    void NewRestPose(long t)
+    /// <summary>Picks a new rest pose. fromSit: he has just sat down in front (after a walk or an activity), whatever the old rest pose was.</summary>
+    void NewRestPose(long t, bool fromSit = false)
     {
         int pick;
         if (firstRest)
@@ -443,7 +572,31 @@ public partial class Main
         firstRest = false;
         pick = Math.Clamp(pick, 0, 3);
         if (pick == restPose) pick = (pick + 1) % 4;    // a pose never repeats immediately
+        if (seqKind == SeqKind.None && !hidden)
+        {
+            // Between the front sit and the tucked loaf (rest pose 1) there are drawings; every other change cross-fades.
+            if ((fromSit || restPose == 0) && pick == 1 && BeginRestTransition(false)) return;
+            if (!fromSit && restPose == 1 && pick == 0 && BeginRestTransition(true)) return;
+        }
         SetRest(t, pick);
+    }
+
+    bool BeginRestTransition(bool toSit)
+    {
+        NewSeq();
+        if (!(toSit ? AddTransition("restLoaf", "sit") : AddTransition("sit", "restLoaf")))
+        {
+            seqSteps.Clear();
+            return false;
+        }
+        int target = toSit ? 0 : 1;
+        BeginSeq(SeqKind.RestChange, () =>
+        {
+            firstRest = false;
+            SetRest(Now, target);
+            if (target == 1) restHead = restTransB;   // the transition ended on the loaf's open-eyes frame
+        });
+        return true;
     }
 
     void SetRest(long t, int pose)
@@ -451,6 +604,7 @@ public partial class Main
         restPose = pose;
         curiousLook = false;
         restStart = t;
+        restHead = 0;
         Rect2I area = WorkArea;
         restMirrored = restPose > 1 && groundX >= area.Position.X + area.Size.X * .5;
         RollRestTiming();
@@ -472,6 +626,7 @@ public partial class Main
     void ShowRest(long t, ref Appearance g)
     {
         bool eyesClosed = t > nextBlink || t - pettedAt < eyesClosedMs || t < slowBlinkUntil;
+        g.Fade = true;
         if (restPose == 0)
         {
             // While he follows the cursor or twitches, the body of look.png / twitch.png is shown and he does not blink (no closed-eyes frame).
@@ -481,7 +636,11 @@ public partial class Main
                 g.Step = lookFrame;
                 return;
             }
-            if (TwitchLook(t, ref g)) return;
+            if (TwitchLook(t, ref g))
+            {
+                g.Fade = false;   // a twitch is quick; fading into it would hide it
+                return;
+            }
             g.Pose = eyesClosed ? "blink" : "sit";
             return;
         }
@@ -492,7 +651,7 @@ public partial class Main
             g.Mirrored = restMirrored;
             return;
         }
-        long age = t - restStart;
+        long age = t - restStart + restHead;
         int frame = age < restTransA ? 0 : age < restTransB ? 1 : eyesClosed ? 3 : 2;
         long cycle = age % Math.Max(1, restCycle);
         if (frame == 2 && restPose != 1 && cycle > restFidgetA && cycle < restFidgetB) frame = 1;
@@ -534,6 +693,10 @@ public partial class Main
         {
             gait = Gait.Trot;
         }
+        else if (forcedGait != null)
+        {
+            gait = forcedGait.Value;   // test button
+        }
         else
         {
             lastGait = brain.Decide("gait", settings.Walk.GaitWeights, gaitBoredom, t, lastGait);
@@ -564,6 +727,9 @@ public partial class Main
         lastWalkTick = t;
         nextPrint = t;
         distance = 0;
+        walkRatio = 0;
+        strideDone = false;
+        lastCycleId = "";
         walking = true;
         prints.BeginWalk(WorkArea, groundY, catSize);
         BeginWalkTransition(previousFacing);
@@ -606,6 +772,7 @@ public partial class Main
         double remaining = routeLength - distance;
         double ramp = Math.Min(1, Math.Min(distance, remaining) / (catSize * settings.Walk.Ramp));
         double ratio = Math.Sqrt(.08 + .92 * Math.Max(0, ramp));
+        walkRatio = ratio;
         double stepDist = Math.Min(Math.Max(0, t - lastWalkTick), 48) * catSize * .001 * walkSpeed * ratio;
         lastWalkTick = t;
         int margin = (int)(catSize * settings.Walk.EdgeMargin);
@@ -614,7 +781,20 @@ public partial class Main
         distance += stepDist;
         groundX += facing * stepDist;
         MoveWindow();
-        if (room <= stepDist || distance >= routeLength - .001)
+        bool atEnd = room <= stepDist || distance >= routeLength - .001;
+        if (atEnd && !strideDone && room > stepDist + .001)
+        {
+            // The route is walked: he finishes the stride he is in, so he stops where the cycle is close to standing.
+            strideDone = true;
+            DrawnCycle cycle = WalkCycle();
+            double extra = cycle == null ? 0 : cycle.DistanceToStand(distance, catSize);
+            if (extra > .5 && room - stepDist > extra)
+            {
+                routeLength = distance + extra;
+                atEnd = false;
+            }
+        }
+        if (atEnd)
         {
             bool arrived = underPending, zoom = walkKind == WalkKind.Zoom, edge = walkKind == WalkKind.Edge;
             StopWalk();
@@ -646,6 +826,7 @@ public partial class Main
         routeLength = length;
         distance = 0;
         pauseAt = -1;
+        strideDone = false;
         walkSpeed = Dice.Roll(gaitCfg.Speed) * Dice.Roll(settings.Walk.SpeedMultiplier);
         lastWalkTick = Now;
     }

@@ -232,7 +232,7 @@ public partial class ControlPanel : Window
         column.AddChild(Spacer(6));
         var reactions = Grid(4);
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.pet"), "pet"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.paw"), "paw"));
+        // Give paw is out until it has drawings that look right (Phase 7 review); the activity stays in tobi.json.
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.stretch"), "stretch"));
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.groom"), "groom"));
         reactionButtons.Add(AddTo(reactions, Strings.T("panel.roll"), "roll"));

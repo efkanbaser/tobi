@@ -27,7 +27,7 @@ public partial class Tray : Node
         menu.AddItem(Strings.T("menu.openPanel"), OpenPanel);
         menu.AddSeparator();
         menu.AddItem(Strings.T("menu.pet"), Pet);
-        menu.AddItem(Strings.T("menu.paw"), Paw);
+        // Give paw is out for now (Phase 7 review).
         menu.AddItem(Strings.T("menu.stretch"), Stretch);
         menu.AddItem(Strings.T("menu.groom"), Groom);
         menu.AddItem(Strings.T("menu.roll"), Roll);

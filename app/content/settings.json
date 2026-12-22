@@ -110,6 +110,10 @@
     ],
     "edgeMargin": 0.8,
     "ramp": 0.23,
+    "drawnCycles": true,
+    "trotFromSpeed": 1.0,
+    "gallopFromSpeed": 3.0,
+    "gallopMinRatio": 0.75,
     "speedMultiplier": [
       0.88,
       1.12
@@ -219,12 +223,7 @@
       850,
       1050
     ],
-    "weights": {
-      "swat": 45,
-      "watch": 30,
-      "ignore": 25,
-      "hunt": 15
-    },
+    "weights": {"swat": 0, "watch": 50, "ignore": 35, "hunt": 15},
     "watchMs": [
       800,
       2000
@@ -239,7 +238,9 @@
     "eyesClosedMs": [
       520,
       680
-    ]
+    ],
+    "sleepyPetChance": 0.6,
+    "sleepyHeartScale": 0.6
   },
   "sounds": {
     "meowCooldownMs": [
@@ -278,7 +279,8 @@
       1.03
     ],
     "noticeChirpChance": 0.35,
-    "wakeGreetingChance": 0.4
+    "wakeGreetingChance": 0.4,
+    "sleepyPurrDb": -8
   },
   "typing": {
     "durationMs": [
@@ -677,7 +679,9 @@
         220
       ],
       "landScaleY": 0.9,
-      "landScaleX": 1.06
+      "landScaleX": 1.06,
+      "pickUpScaleY": 1.03,
+      "pickUpMs": 180
     },
     "slowBlink": {
       "stillMs": [
@@ -802,8 +806,29 @@
       "sleep: the sleeping style is rolled each time he falls asleep (curl, belly, loaf, classic = the old pose); the brain shifts the weights. The new styles breathe with two frames, so the procedural breathing shrinks to breathAmplitudeFactor; a twitch shows the style's twitch frame for twitchFrameMs.",
       "look: while he sits upright and the cursor is within radius sizes of his head and moved in the last movedMs, his head follows it (look.png). Bands are in sizes: centerBand and farBand decide straight / slight / far sideways, verticalBand decides up and down. The frame changes at most every changeMs.",
       "twitch: every intervalMs while he sits idle, an ear flick or a tail-tip curl (twitch.png), chosen by weights.",
-      "hunt: when the cursor rests (restMs) on his ground level between minDistance and maxDistance sizes to the side, the mouse decision may pick hunt (see mouseSwat.weights). He stands up, crouches (crouchMs), wiggles (wiggleMs), gets ready (readyMs) and leaps toward the cursor (leapMs + leapMsPerSize per size of distance, stopShort sizes before it), then sits down."
+      "hunt: when the cursor rests (restMs) on his ground level between minDistance and maxDistance sizes to the side, the mouse decision may pick hunt (see mouseSwat.weights). He stands up, crouches (crouchMs), wiggles (wiggleMs), gets ready (readyMs) and leaps toward the cursor (leapMs + leapMsPerSize per size of distance, stopShort sizes before it), then sits down.",
+      "Phase 7 transitions (Main.Transitions.cs): crossFadeMs = the old frame fades out over this long when the drawn state changes and no transition frames exist. transitionMs = length of each transition from tobi.json (by its pose name; default for others). sideActivities = activities drawn from the side: he turns and stands up first and sits down again after. sleepy: fallAsleepYawnChance = a yawn before lying down; wakeSleepyChance = a sleepy blink or yawn after waking (wakeYawnShare of them yawns); stretchAfterPetChance = a pet that wakes him is followed by the stretch before the pet."
     ],
+    "crossFadeMs": [
+      120,
+      180
+    ],
+    "transitionMs": {
+      "wakeCurl": [700, 1000],
+      "wakeBelly": [700, 1000],
+      "wakeLoaf": [700, 1000],
+      "sitToLoaf": [500, 700],
+      "default": [600, 900]
+    },
+    "sideActivities": ["stretch", "pounce"],
+    "sleepy": {
+      "fallAsleepYawnChance": 0.5,
+      "yawnMs": [900, 1300],
+      "wakeSleepyChance": 0.6,
+      "wakeYawnShare": 0.5,
+      "blinkMs": [450, 700],
+      "stretchAfterPetChance": 0.4
+    },
     "turnSideMs": [
       380,
       520
@@ -816,6 +841,9 @@
       450,
       650
     ],
+    "ease": 1.2,
+    "swatShares": [0.12, 0.16, 0.1, 0.24, 0.18, 0.2],
+    "settleMs": [90, 170],
     "bigStretch": {
       "wakeChance": 0.7,
       "reachMs": [
@@ -950,8 +978,8 @@
       "swat": 33
     },
     "carrySpeed": [
-      1.2,
-      1.6
+      0.7,
+      0.9
     ],
     "walkSpeed": [
       1.8,
@@ -991,14 +1019,8 @@
     "calibrateDelayMs": 150,
     "calibrateIcons": 8,
     "calibrateMaxError": 28,
-    "windupMs": [
-      550,
-      670
-    ],
-    "swatMs": [
-      120,
-      170
-    ],
+    "windupMs": [220, 320],
+    "swatMs": [150, 210],
     "flyMs": [
       360,
       1350
@@ -1029,5 +1051,109 @@
     "designerDragPx": 3,
     "designerUndoSteps": 100,
     "designerSamePx": 2
+  },
+  "rigProto": {
+    "_about": "Rig prototype (tobi.exe --rig-prototype): canvas pixels are pixels of the 2048 x 1024 art; sizes are cat sizes (1 size = 1 / canvasToSize canvas pixels); speeds are sizes per second.",
+    "canvasToSize": 0.00085,
+    "windowWidth": 1280,
+    "windowHeight": 640,
+    "defaultSize": 150,
+    "minSize": 100,
+    "maxSize": 235,
+    "defaultSpeed": 0.8,
+    "maxSpeed": 4,
+    "walkBelow": 1.2,
+    "trotBelow": 2.6,
+    "bandSizes": 0.25,
+    "accelSizes": 3,
+    "endPauseSec": 0.35,
+    "slowMotion": 0.25,
+    "gaitBlendSec": 0.12,
+    "goAboveSizes": 0.06,
+    "stopBelowSizes": 0.03,
+    "stopFactorSizes": 0.35,
+    "settleSwingSec": 0.3,
+    "settleTolerancePx": 14,
+    "footErrorDecay": 10,
+    "pawCurlFront": 0.5,
+    "pawCurlHind": 0.35,
+    "maxReachShare": 0.995,
+    "maxHalfSpanShare": 0.62,
+    "bobGain": 1.0,
+    "pitchGain": 0.9,
+    "flightRiseSec": 0.05,
+    "headStabilise": 0.8,
+    "neckShare": 0.35,
+    "breathHz": 0.35,
+    "breathPx": 3,
+    "breathDeg": 0.5,
+    "tailBones": 9,
+    "tailSpring": 60,
+    "tailDamping": 5.5,
+    "tailCoupling": 0.55,
+    "tailSwayDeg": 4,
+    "tailGaitSwayDeg": 3,
+    "tailSwayHz": 0.55,
+    "tailAccelGain": 4e-05,
+    "tailRiseGain": 0.0006,
+    "tailBendLimitDeg": 22,
+    "earTwitchMinSec": 3,
+    "earTwitchMaxSec": 8,
+    "earTwitchDeg": 16,
+    "blinkMinSec": 2.6,
+    "blinkMaxSec": 6.9,
+    "blinkSec": 0.17,
+    "gridPx": 24,
+    "minAlpha": 8,
+    "falloffPx": 50,
+    "bodyBlendPx": 190,
+    "walk": {
+      "strideSizes": 0.5,
+      "duty": 0.7,
+      "legOffsets": [
+        0,
+        0.25,
+        0.5,
+        0.75
+      ],
+      "stepHeight": 55,
+      "flightRise": 0,
+      "nodDeg": 1.5,
+      "nodCycles": 2,
+      "spineFlexDeg": 0,
+      "spineFlexPhase": 0
+    },
+    "trot": {
+      "strideSizes": 0.85,
+      "duty": 0.46,
+      "legOffsets": [
+        0,
+        0.5,
+        0.5,
+        0
+      ],
+      "stepHeight": 75,
+      "flightRise": 16,
+      "nodDeg": 2,
+      "nodCycles": 2,
+      "spineFlexDeg": 1.5,
+      "spineFlexPhase": 0
+    },
+    "gallop": {
+      "strideSizes": 1.2,
+      "duty": 0.3,
+      "legOffsets": [
+        0.5,
+        0.12,
+        0.62,
+        0
+      ],
+      "stepHeight": 95,
+      "flightRise": 55,
+      "nodDeg": 3,
+      "nodCycles": 1,
+      "spineFlexDeg": 9,
+      "spineFlexPhase": 0.1
+    }
   }
 }

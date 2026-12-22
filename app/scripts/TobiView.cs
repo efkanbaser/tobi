@@ -33,11 +33,69 @@ public partial class TobiView : Node2D
     Vector2[][] shadows = Array.Empty<Vector2[]>();
     readonly Heart heart = new();
 
+    // Cross-fade: the previous frame is drawn on top of the new one with falling opacity (BeginFade).
+    Frame fadeFrame;
+    bool fadeMirrored;
+    float fadeScaleX = 1f, fadeScaleY = 1f, fadeShakeX;
+    long fadeStart, fadeMs = 1;
+
     public TobiView()
     {
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.PremultAlpha };
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         AddChild(heart);
+        SetProcess(false);
+    }
+
+    /// <summary>Size of the heart relative to normal.</summary>
+    public float HeartScale
+    {
+        set => heart.HeartScale = value;
+    }
+
+    /// <summary>
+    /// Call just before ShowFrame with the new frame: the frame that is drawn now fades out over durationMs on top of the new one.
+    /// Nothing happens if a puppet rig is drawn now.
+    /// </summary>
+    public void BeginFade(long durationMs)
+    {
+        if (frame == null || durationMs <= 0)
+        {
+            CancelFade();
+            return;
+        }
+        fadeFrame = frame;
+        fadeMirrored = mirrored;
+        fadeScaleX = scaleX;
+        fadeScaleY = scaleY;
+        fadeShakeX = shakeX;
+        fadeStart = (long)Time.GetTicksMsec();
+        fadeMs = durationMs;
+        SetProcess(true);
+    }
+
+    /// <summary>Ends a running cross-fade at once (a drag, hiding, a new size).</summary>
+    public void CancelFade()
+    {
+        if (fadeFrame == null) return;
+        fadeFrame = null;
+        SetProcess(false);
+        QueueRedraw();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (fadeFrame == null)
+        {
+            SetProcess(false);
+            return;
+        }
+        if ((long)Time.GetTicksMsec() - fadeStart >= fadeMs)
+        {
+            fadeFrame = null;
+            SetProcess(false);
+        }
+        QueueRedraw();
     }
 
     /// <summary>keyboardStep: -1 = no keyboard; 0 and 1 = a key lights up; 2 = keyboard without a lit key.</summary>
@@ -92,6 +150,14 @@ public partial class TobiView : Node2D
             // Scaling is anchored at the foot line: its height stays fixed while the sprite squashes or breathes.
             DrawSetTransform(new Vector2(shakeX, frame.FootY * (1f - scaleY)), 0, new Vector2(mirrored ? -scaleX : scaleX, scaleY));
             DrawTexture(frame.Texture, frame.TopLeft);
+            if (fadeFrame != null)
+            {
+                // The old frame on top, fading out (premultiplied alpha: all four channels scale together).
+                float k = Mathf.Clamp(((long)Time.GetTicksMsec() - fadeStart) / (float)fadeMs, 0f, 1f);
+                float a = 1f - k;
+                DrawSetTransform(new Vector2(fadeShakeX, fadeFrame.FootY * (1f - fadeScaleY)), 0, new Vector2(fadeMirrored ? -fadeScaleX : fadeScaleX, fadeScaleY));
+                DrawTexture(fadeFrame.Texture, fadeFrame.TopLeft, new Color(a, a, a, a));
+            }
         }
         else if (rig != null)
         {

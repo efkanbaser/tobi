@@ -13,7 +13,9 @@ namespace Tobi;
 /// </summary>
 public partial class Main
 {
-    enum SeqKind { None, WalkStart, PauseDown, SitDown, Stretch, HuntPrep, Test }
+    // FallAsleep: lying down into a sleeping style (he counts as asleep). WakeUp: the wake row and the sleepy yawn. ActivityRise: standing up for a side-view activity.
+    // RestChange: the front sit to the tucked loaf and back.
+    enum SeqKind { None, WalkStart, PauseDown, SitDown, Stretch, HuntPrep, Test, FallAsleep, WakeUp, ActivityRise, RestChange }
 
     /// <summary>One frame of a sequence. Mirror: 0 = follows the way he faces, 1 = as drawn, 2 = mirrored.</summary>
     struct SeqStep
@@ -74,7 +76,8 @@ public partial class Main
         StepHuntTrigger(t, sleeping, mouse);
         StepLook(t, sleeping, mouse);
         StepSitTwitch(t, sleeping);
-        if (!walking && seqKind == SeqKind.None && huntPhase == 0) stoodUp = false;
+        if (activity == null) activitySit = false;
+        if (!walking && seqKind == SeqKind.None && huntPhase == 0 && !activitySit) stoodUp = false;
     }
 
     // ---------------------------------------------------------------- the sequencer
@@ -100,7 +103,7 @@ public partial class Main
     /// <summary>Typing and other input cut every sequence short except the big stretch.</summary>
     void StopSeqForInput()
     {
-        if (seqKind != SeqKind.None && seqKind != SeqKind.Stretch) StopSeq();
+        if (seqKind != SeqKind.None && seqKind != SeqKind.Stretch && seqKind != SeqKind.WakeUp) StopSeq();
     }
 
     /// <summary>Stops a sequence and a hunt (something else took over).</summary>
@@ -131,11 +134,31 @@ public partial class Main
     void AddFrames(string pose, int first, int last, long totalMs, int mirror = 0)
     {
         int count = Math.Abs(last - first) + 1, dir = last >= first ? 1 : -1;
-        double each = Math.Max(count * 20L, totalMs) / (double)count;
+        var list = new int[count];
+        for (int i = 0; i < count; i++) list[i] = first + i * dir;
+        AddFrameList(pose, list, false, totalMs, mirror);
+    }
+
+    /// <summary>Adds the listed frames (backwards if reversed) spread over totalMs, eased and jittered like AddFrames.</summary>
+    void AddFrameList(string pose, int[] list, bool reversed, long totalMs, int mirror = 0)
+    {
+        int count = list.Length;
+        double total = Math.Max(count * 20L, totalMs);
+        // Ease in and out: the first and last frames last longer than the middle ones, so a move starts and ends
+        // softly instead of ticking through evenly spaced frames (which looked robotic). poses.ease = 0 is even.
+        double ease = Math.Max(0, settings.Poses.Ease);
+        var weights = new double[count];
+        double sum = 0;
         for (int i = 0; i < count; i++)
         {
-            int ms = (int)Math.Max(20, Math.Round(each * Dice.Roll(settings.FrameJitter)));
-            seqSteps.Add(new SeqStep { Pose = pose, Step = first + i * dir, Ms = ms, Mirror = mirror });
+            double edge = count == 1 ? 0 : Math.Abs(2.0 * i / (count - 1) - 1.0);
+            weights[i] = 1.0 + ease * edge * edge;
+            sum += weights[i];
+        }
+        for (int i = 0; i < count; i++)
+        {
+            int ms = (int)Math.Max(20, Math.Round(total * weights[i] / sum * Dice.Roll(settings.FrameJitter)));
+            seqSteps.Add(new SeqStep { Pose = pose, Step = list[reversed ? count - 1 - i : i], Ms = ms, Mirror = mirror });
         }
     }
 
@@ -148,13 +171,16 @@ public partial class Main
     void AddRise(int mirror = 0)
     {
         AddFrames("turnSide", 0, 3, Dice.RollMs(settings.Poses.TurnSideMs), mirror);
+        AddHold("turnSide", 3, Dice.RollMs(settings.Poses.SettleMs), mirror);   // a short pause between turning and rising
         AddFrames("standUp", 0, 7, Dice.RollMs(settings.Poses.StandUpMs), mirror);
+        AddHold("standUp", 7, Dice.RollMs(settings.Poses.SettleMs), mirror);    // standing still a moment before the first step
     }
 
     /// <summary>From standing, side view, to the front-facing sit.</summary>
     void AddSit(int mirror = 0)
     {
         AddFrames("standUp", 7, 0, Dice.RollMs(settings.Poses.StandUpMs), mirror);
+        AddHold("turnSide", 3, Dice.RollMs(settings.Poses.SettleMs), mirror);
         AddFrames("turnSide", 3, 0, Dice.RollMs(settings.Poses.TurnSideMs), mirror);
     }
 
@@ -171,6 +197,7 @@ public partial class Main
         if (seqKind == SeqKind.None || seqSteps.Count == 0) return false;
         long e = t - seqStart;
         SeqStep use = seqSteps[seqSteps.Count - 1];
+        int index = 0;
         foreach (SeqStep s in seqSteps)
         {
             if (e < s.Ms)
@@ -179,10 +206,12 @@ public partial class Main
                 break;
             }
             e -= s.Ms;
+            index++;
         }
         g.Pose = use.Pose;
         g.Step = use.Step;
         g.Mirrored = use.Mirror == 0 ? facing < 0 : use.Mirror == 2;
+        g.Fade = index == 0;   // the first frame of a sequence cross-fades from what was drawn before; the rest are the sequence
         return true;
     }
 
@@ -231,26 +260,36 @@ public partial class Main
     }
 
     /// <summary>A walk has ended: he sits down and then picks a rest pose.</summary>
-    void RestAfterWalk() => BeginSitDown(() => NewRestPose(Now));
+    void RestAfterWalk() => BeginSitDown(() => NewRestPose(Now, true));
 
     // ---------------------------------------------------------------- waking up: the big stretch
 
-    void StartWakeStretch(long t)
+    /// <summary>After waking up: the big stretch (or the small one). With done, it is always the big stretch (a sequence) and done runs when he sits again.</summary>
+    void StartWakeStretch(long t, Action done = null)
     {
-        if (brain.Chance("bigStretch", settings.Poses.BigStretch.WakeChance)) BeginBigStretch();
+        if (done != null || brain.Chance("bigStretch", settings.Poses.BigStretch.WakeChance)) BeginBigStretch(done);
         else StartActivity("stretch", t);
     }
 
-    void BeginBigStretch()
+    /// <summary>The big stretch is drawn from the side: he turns and stands up first, and sits down again at the end.</summary>
+    void BeginBigStretch(Action done = null)
     {
         var c = settings.Poses.BigStretch;
         NewSeq();
         activity = null;
+        if (!stoodUp) AddRise();
         AddFrames("bigStretch", 0, 3, Dice.RollMs(c.ReachMs));
         AddHold("bigStretch", 3, Dice.RollMs(c.HoldMs));
         AddFrames("bigStretch", 4, 5, Dice.RollMs(c.ReturnMs));
         AddFrames("bigStretch", 6, 9, Dice.RollMs(c.BackLegMs));
-        BeginSeq(SeqKind.Stretch, null);
+        AddSit();
+        stoodUp = false;
+        BeginSeq(SeqKind.Stretch, () =>
+        {
+            firstRest = false;
+            SetRest(Now, 0);
+            done?.Invoke();
+        });
         brain.Event("stretch");
     }
 
@@ -259,7 +298,7 @@ public partial class Main
     {
         if (snooze || pressed || activity != null || seqKind != SeqKind.None || t - typedAt > 700) return;
         facing = TowardCenter(WorkArea);
-        StartWakeStretch(t);
+        BeginWakeUp(t, () => StartWakeStretch(Now));
     }
 
     // ---------------------------------------------------------------- sleeping styles
@@ -529,7 +568,7 @@ public partial class Main
             }
             else
             {
-                BeginSitDown(() => NewRestPose(Now));
+                BeginSitDown(() => NewRestPose(Now, true));
             }
         }
         else if (huntPhase == 2)
@@ -549,7 +588,7 @@ public partial class Main
         double travel = LeapTravel(facing, cursorX);
         if (travel < catSize * 0.2)
         {
-            BeginSitDown(() => NewRestPose(Now));
+            BeginSitDown(() => NewRestPose(Now, true));
             return;
         }
         Rect2I area = WorkArea;
@@ -574,7 +613,7 @@ public partial class Main
         AddHold("pounce", 3, Dice.RollMs(settings.Poses.Hunt.LandHoldMs));
         AddSit();
         stoodUp = false;
-        BeginSeq(SeqKind.SitDown, () => NewRestPose(Now));
+        BeginSeq(SeqKind.SitDown, () => NewRestPose(Now, true));
     }
 
     /// <summary>The pose of the leap (called by MomentLook).</summary>

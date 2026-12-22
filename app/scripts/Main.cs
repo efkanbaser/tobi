@@ -31,8 +31,9 @@ public partial class Main : Node2D
     Vector2[] lastRegion;
 
     bool pressed, dragged;
-    bool pressedWhileAsleep;   // a plain click on sleeping Tobi wakes him with a stretch
-    bool calmPress;            // pressed while he has had enough petting: nothing is interrupted unless it becomes a drag
+    bool pressedWhileAsleep;   // pressed while he (manually) slept: a drag wakes him; a plain click is a sleepy pet or a gentle wake-up
+    bool calmPress;            // pressed, not dragged yet: nothing is interrupted and his pose stays until it becomes a drag
+    long pickUpAt = -1000000;  // when the current drag lifted him
     Vector2I pressMouse;
     double pressX;
     int pressY;
@@ -41,6 +42,16 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
+        if (RigProtoLauncher.Requested())
+        {
+            // Developer window (--rig-prototype): none of the normal behavior starts.
+            disabled = true;
+            SetProcess(false);
+            SetProcessInput(false);
+            RigProtoLauncher.Start(this);
+            return;
+        }
+
         if (!AcquireInstanceLock())
         {
             // Another Tobi is running (it will open its panel). Create nothing and quit.
@@ -125,13 +136,18 @@ public partial class Main : Node2D
     public override void _Input(InputEvent inputEvent)
     {
         if (hidden) return;
+        // Right click on Tobi opens his panel. A double left click is just two pets, so he can be petted as fast as you like.
+        if (inputEvent is InputEventMouseButton menu && menu.ButtonIndex == MouseButton.Right && menu.Pressed)
+        {
+            OpenPanel();
+            return;
+        }
         if (inputEvent is InputEventMouseButton button && button.ButtonIndex == MouseButton.Left)
         {
             if (button.Pressed)
             {
                 ownPressFrame = (long)Engine.GetProcessFrames();
-                if (button.DoubleClick) OpenPanel();
-                else OnPressed();
+                OnPressed();
             }
             else if (pressed) DragEnd();
         }
@@ -157,6 +173,7 @@ public partial class Main : Node2D
         windowSize = new Vector2I(catSize * 2 + 4, (int)(catSize * 1.45f) + 5);
         window.Size = windowSize;
         view.Position = new Vector2(windowSize.X / 2, windowSize.Y);
+        view.CancelFade();
         lastRegion = null;
         lastKey = "";
     }
@@ -204,11 +221,11 @@ public partial class Main : Node2D
         pressMouse = DisplayServer.MouseGetPosition();
         pressX = groundX;
         pressY = groundY;
-        // While he has had enough petting, a press does not interrupt him (his swat or his walk away);
-        // only a real drag does, once it starts (see DragUpdate).
-        calmPress = !snooze && Now < enoughUntil;
-        if (calmPress) return;
-        InterruptPress();
+        // A press alone changes nothing on screen: it may become a pet (a click) or a drag. Only a real drag stops
+        // what he is doing and picks him up (DragUpdate). Before, every press switched him to the held pose at once,
+        // so clicking quickly to pet him flashed that pose (Phase 7, clean clicking).
+        pressedWhileAsleep = snooze;
+        calmPress = true;
     }
 
     /// <summary>Stops whatever Tobi is doing because he is being pressed or dragged.</summary>
@@ -218,7 +235,6 @@ public partial class Main : Node2D
         activity = null;
         StopWalk();
         CancelMoments();
-        pressedWhileAsleep = snooze;
         EndDecision(true);
         watchUntil = 0;
         if (!snooze) Wake();
@@ -235,6 +251,7 @@ public partial class Main : Node2D
             {
                 calmPress = false;
                 InterruptPress();
+                pickUpAt = Now;   // a short stretch as he is lifted (ApplyLiveliness)
             }
         }
         if (!dragged) return;
@@ -252,12 +269,13 @@ public partial class Main : Node2D
         pressedWhileAsleep = false;
         if (!dragged)
         {
-            React(wasAsleep ? "sleep" : "pet");   // "sleep" while asleep = wake up with a stretch and a meow
+            React("pet");   // on a sleeper this is a sleepy pet, or a gentle wake-up and then the pet (Main.Transitions.cs)
             return;
         }
         dragged = false;
         if (wasAsleep) Wake();
         Settle();
+        if (!Airborne) BeginLandingSquash(Now);   // set down softly (a jump to a window edge squashes when it lands)
         PlanWalk();
         DropPet();
         SavePosition();
@@ -392,6 +410,8 @@ public partial class Main : Node2D
                 Wake();
             }
             view.Visible = !hidden;
+            view.CancelFade();
+            lastGroup = "";
             lastKey = "";
             SetHitRegion(null);
         }

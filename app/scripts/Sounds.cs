@@ -215,8 +215,9 @@ public partial class Sounds : Node
     // ---------------------------------------------------------------- purr
 
     /// <summary>One pet. With the user's own recording: plays it (cooldown applies unless forced).
-    /// Otherwise: the first pet of a session may start with a trill and starts the purr loop; each further pet makes it louder and keeps it going.</summary>
-    public void Purr(bool force = false)
+    /// Otherwise: the first pet of a session may start with a trill and starts the purr loop; each further pet makes it louder and keeps it going.
+    /// quietDb (negative) makes it quieter, without a trill (a sleepy pet).</summary>
+    public void Purr(bool force = false, double quietDb = 0)
     {
         if (!Enabled || Quiet) return;
         long t = Now;
@@ -226,7 +227,7 @@ public partial class Sounds : Node
             purrReadyAt = t + Dice.RollMs(Config.PurrCooldownMs);
             voice.Stream = customStream;
             voice.PitchScale = 1f;
-            voice.VolumeDb = Mathf.LinearToDb((float)Config.CustomVolume);
+            voice.VolumeDb = Mathf.LinearToDb((float)Config.CustomVolume) + (float)quietDb;
             voice.Play();
             customStopAt = Now + Config.CustomMaxMs;
             return;
@@ -238,14 +239,14 @@ public partial class Sounds : Node
         if (!purrActive)
         {
             // Start of a session (the purr may still be fading out from the last one: then it just picks up again).
-            if ((force || t >= purrReadyAt) && Dice.Chance(Config.TrillChance))
+            if (quietDb >= 0 && (force || t >= purrReadyAt) && Dice.Chance(Config.TrillChance))
             {
                 purrReadyAt = t + Dice.RollMs(Config.PurrCooldownMs);
                 SoundDef trill = PickSound(d => d.Kind == "trill");
                 if (trill != null) PlayVoice(trill);
             }
             purrActive = true;
-            purrTargetDb = (float)Config.PurrStartDb;
+            purrTargetDb = (float)(Config.PurrStartDb + quietDb);
             float fadeSeconds = Math.Max(0.05f, (float)Config.PurrFadeInMs / 1000f);
             purrRiseDbPerSec = Math.Max(1f, (purrTargetDb - SilentDb) / fadeSeconds);
             if (!purrPlayer.Playing)
@@ -259,7 +260,7 @@ public partial class Sounds : Node
         }
         else
         {
-            purrTargetDb = Math.Min((float)Config.PurrMaxDb, purrTargetDb + (float)Config.PurrStepDb);
+            purrTargetDb = Math.Min((float)(Config.PurrMaxDb + quietDb), purrTargetDb + (float)Config.PurrStepDb);
         }
         purrHoldUntil = t + Dice.RollMs(Config.PurrHoldMs);
     }

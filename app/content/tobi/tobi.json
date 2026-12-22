@@ -7,7 +7,10 @@
     "foot: height of the feet above the ground (at 160 px scale, negative = up). shadow: shadow width (at 160 px scale, 0 = no shadow). shadows (optional): one shadow width per frame.",
     "Phase 4 poses: standUp (sit to stand, side view), turnSide (front sit to side sit), turnAround (right to left), bigStretch, sleepCurl / sleepBelly / sleepLoaf (frames 0-1 breathe, 2-3 twitch), look (head directions 0-4, up 5, down 6, tilt 7), twitch (ears 0-3, tail tip 4-7), hunt (crouch 0-3, hip wiggle 4-7, ready 8-11). Their scales make the cat the same size as pose sit (front view) and the walk rig (side view); tools/poses has the scripts that measured them.",
     "activities: steps = [pose frame, duration ms, pose frame, duration ms, ...]. hop: time and height of the jump into the air (height as a multiple of the size).",
-    "rig: cell numbers of the fur, foreleg and hindleg textures used while walking."
+    "rig: cell numbers of the fur, foreleg and hindleg textures used while walking.",
+    "Phase 7: standUp and bigStretch use one center per frame so the paws that stay on the ground do not slide (front paws for standUp, the planted paws for bigStretch; measured from the graded sheets).",
+    "Phase 7 paw moves: givePaw (paw.png 0-5: lift, reach, offer, lower) for Give paw; cell 2 (paw curled across the chest) is skipped because it made the arm flip; swatArc (paw.png 6-11) for the mouse swat; slap (slap.png) for the tidy-up swat: a quick cat slap with few in-betweens: stand, paw up (cell 3), slap down (cell 5), back (cell 7).",
+    "Phase 7 transitions: transitions[] lists frame sequences from one state to another; the reverse direction plays the frames backwards (sit -> sleepCurl = wakeCurl 3,2,1,0). wake.png and sleepy.png start and end with exact copies of the poses they connect. locomotion: drawn walk, trot and gallop cycles with foot locking."
   ],
   "sheets": {
     "main": {
@@ -31,8 +34,8 @@
     },
     "gait": {
       "file": "gait.png",
-      "alphaThreshold": 22,
-      "alphaRange": 213,
+      "alphaThreshold": 48,
+      "alphaRange": 190,
       "whiteMatte": true,
       "rows": [0, 256, 512, 768, 1024],
       "columns": [[0, 384, 768, 1152, 1536]]
@@ -90,6 +93,55 @@
       "file": "twitch.png",
       "alphaThreshold": 22,
       "alphaRange": 213,
+      "rows": [0, 341, 682, 1023],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "paw": {
+      "file": "paw.png",
+      "alphaThreshold": 22,
+      "alphaRange": 213,
+      "rows": [0, 341, 682, 1023],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "slap": {
+      "file": "slap.png",
+      "alphaThreshold": 22,
+      "alphaRange": 213,
+      "rows": [0, 256, 512, 768, 1024],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "walkSheet": {
+      "file": "walk.png",
+      "alphaThreshold": 10,
+      "alphaRange": 245,
+      "rows": [0, 256, 512, 768, 1024],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "trotSheet": {
+      "file": "trot.png",
+      "alphaThreshold": 10,
+      "alphaRange": 245,
+      "rows": [0, 256, 512, 768, 1024],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "gallopSheet": {
+      "file": "gallop.png",
+      "alphaThreshold": 10,
+      "alphaRange": 245,
+      "rows": [0, 256, 512, 768, 1024],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "wakeSheet": {
+      "file": "wake.png",
+      "alphaThreshold": 0,
+      "alphaRange": 255,
+      "rows": [0, 341, 682, 1023],
+      "columns": [[0, 384, 768, 1152, 1536]]
+    },
+    "sleepySheet": {
+      "file": "sleepy.png",
+      "alphaThreshold": 0,
+      "alphaRange": 255,
       "rows": [0, 341, 682, 1023],
       "columns": [[0, 384, 768, 1152, 1536]]
     }
@@ -203,7 +255,7 @@
     "standUp": {
       "sheet": "standSit",
       "frames": [0, 1, 2, 3, 4, 5, 6, 7],
-      "center": [192],
+      "center": [192, 199, 183, 180, 183, 194, 199, 200],
       "base": [240],
       "scale": [0.685],
       "shadow": 185,
@@ -230,7 +282,7 @@
     "bigStretch": {
       "sheet": "stretchBig",
       "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-      "center": [192],
+      "center": [192, 190, 192, 192, 198, 198, 198, 198, 198, 198],
       "base": [240],
       "scale": [0.68],
       "shadow": 190,
@@ -289,6 +341,94 @@
       "scale": [0.67],
       "shadow": 190,
       "shadows": [190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190]
+    },
+    "givePaw": {
+      "sheet": "paw",
+      "frames": [0, 1, 2, 3, 4, 5],
+      "center": [209],
+      "base": [330],
+      "scale": [0.49],
+      "shadow": 117
+    },
+    "swatArc": {
+      "sheet": "paw",
+      "frames": [6, 7, 8, 9, 10, 11],
+      "center": [209],
+      "base": [330],
+      "scale": [0.49],
+      "shadow": 117
+    },
+    "slap": {
+      "sheet": "slap",
+      "frames": [0, 0, 3, 3, 5, 5, 5, 7],
+      "center": [199],
+      "base": [240],
+      "scale": [0.63],
+      "shadow": 184
+    },
+    "walkCycle": {
+      "sheet": "walkSheet",
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      "center": [198],
+      "base": [240],
+      "scale": [0.65],
+      "shadow": 184
+    },
+    "trotCycle": {
+      "sheet": "trotSheet",
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7],
+      "center": [198],
+      "base": [240],
+      "scale": [0.65],
+      "shadow": 184
+    },
+    "gallopCycle": {
+      "sheet": "gallopSheet",
+      "frames": [0, 1, 2, 3, 4, 5, 6, 7],
+      "center": [198],
+      "base": [240],
+      "scale": [0.65],
+      "shadow": 184
+    },
+    "wakeCurl": {
+      "sheet": "wakeSheet",
+      "frames": [0, 1, 2, 3],
+      "center": [192, 196, 202, 208],
+      "base": [330],
+      "scale": [0.58, 0.565, 0.55, 0.535],
+      "shadow": 117
+    },
+    "wakeBelly": {
+      "sheet": "wakeSheet",
+      "frames": [4, 5, 6, 7],
+      "center": [192, 196, 202, 208],
+      "base": [330],
+      "scale": [0.55, 0.545, 0.54, 0.535],
+      "shadow": 117
+    },
+    "wakeLoaf": {
+      "sheet": "wakeSheet",
+      "frames": [8, 9, 10, 11],
+      "center": [192, 196, 202, 208],
+      "base": [330],
+      "scale": [0.5, 0.512, 0.524, 0.535],
+      "shadow": 117
+    },
+    "sleepySit": {
+      "sheet": "sleepySheet",
+      "frames": [0, 1, 2, 3],
+      "center": [208],
+      "base": [330],
+      "scale": [0.535],
+      "shadow": 117
+    },
+    "sitToLoaf": {
+      "sheet": "sleepySheet",
+      "frames": [4, 5, 6, 7],
+      "center": [208, 205, 203, 200],
+      "base": [330],
+      "scale": [0.535, 0.507, 0.478, 0.45],
+      "shadow": 117
     }
   },
   "activities": {
@@ -298,7 +438,7 @@
     },
     "groom": {
       "pose": "groom",
-      "steps": [0, 280, 1, 195, 0, 175, 1, 250, 2, 185, 3, 215, 2, 145, 0, 240, 1, 215, 2, 165, 3, 240, 2, 190, 0, 250]
+      "steps": [0, 500, 0, 420, 1, 380, 0, 420, 1, 380, 0, 420, 1, 380, 0, 420, 1, 380, 0, 300, 2, 330, 3, 360, 2, 330, 3, 360, 2, 330, 3, 360, 2, 300, 0, 450, 0, 420, 1, 380, 0, 420, 1, 380, 0, 420, 1, 380, 2, 330, 3, 360, 2, 330, 3, 360, 2, 330, 3, 360, 2, 330, 3, 360, 2, 280, 0, 400, 0, 420, 1, 380, 0, 420, 1, 380, 0, 420, 1, 380, 0, 420, 1, 380, 0, 420, 1, 380, 0, 600]
     },
     "roll": {
       "pose": "roll",
@@ -315,8 +455,8 @@
       }
     },
     "paw": {
-      "pose": "swat",
-      "steps": [0, 325, 1, 245, 0, 215, 1, 340, 0, 210],
+      "pose": "givePaw",
+      "steps": [0, 170, 1, 170, 3, 190, 4, 700, 3, 170, 1, 160, 0, 200],
       "meow": true
     }
   },
@@ -325,5 +465,48 @@
     "fur": 0,
     "foreLeg": 1,
     "hindLeg": 2
-  }
+  },
+  "locomotion": {
+    "_about": "Drawn cycles (Phase 7): planted paws slide back stepPx (cell pixels) every frame; the app moves Tobi forward by stepPx x scale, so the paws stay on the ground. Frame = distance walked / step, so it stays locked at any speed. standFrames: frames where the cycle is close to standing; a walk finishes its stride at one of them before he sits down.",
+    "walk": {
+      "pose": "walkCycle",
+      "stepPx": 9,
+      "standFrames": [0, 6]
+    },
+    "trot": {
+      "pose": "trotCycle",
+      "stepPx": 18,
+      "standFrames": [0, 4]
+    },
+    "gallop": {
+      "pose": "gallopCycle",
+      "stepPx": 30
+    }
+  },
+  "transitions": [
+    {
+      "from": "sleepCurl",
+      "to": "sit",
+      "pose": "wakeCurl",
+      "frames": [0, 1, 2, 3]
+    },
+    {
+      "from": "sleepBelly",
+      "to": "sit",
+      "pose": "wakeBelly",
+      "frames": [0, 1, 2, 3]
+    },
+    {
+      "from": "sleepLoaf",
+      "to": "sit",
+      "pose": "wakeLoaf",
+      "frames": [0, 1, 2, 3]
+    },
+    {
+      "from": "sit",
+      "to": "restLoaf",
+      "pose": "sitToLoaf",
+      "frames": [0, 1, 2, 3]
+    }
+  ]
 }

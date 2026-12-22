@@ -79,8 +79,15 @@ public partial class Main
     {
         if (sleeping == brainAsleep) return;
         brainAsleep = sleeping;
-        if (sleeping) ChooseSleepStyle(t);
-        else NoteWake(t);
+        if (sleeping)
+        {
+            ChooseSleepStyle(t);
+            BeginFallAsleep(t);
+        }
+        else
+        {
+            NoteWake(t);
+        }
         if (sleeping && !snooze)
             brain.LogEvent("Fell asleep", $"no interaction for {(t - lastInteraction) / 1000} s; threshold {SleepAfter / 1000} s (rolled {sleepAfterMs / 1000} s)");
     }
@@ -191,7 +198,7 @@ public partial class Main
         }
         Wake();
         facing = TowardCenter(WorkArea);
-        if (wasAsleep) StartWakeStretch(t);
+        if (wasAsleep) BeginWakeUp(t, () => StartWakeStretch(Now));
         pettedAt = t;   // the heart above his head
         sounds.Say("greeting", force: true);
         greetUntil = t + cfg.StatusMs;

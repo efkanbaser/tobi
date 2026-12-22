@@ -112,6 +112,7 @@ public sealed class Content
     readonly Dictionary<string, Frame> frames = new();
     readonly Dictionary<string, Vector2[]> rigPoints = new();
     readonly Dictionary<string, Vector2[]> rigRegions = new();
+    readonly Dictionary<string, DrawnCycle> cycles = new();
     readonly List<(string pose, int step)> warmupList = new();
     int warmupSize, warmupIndex;
     Rig rig;
@@ -127,6 +128,38 @@ public sealed class Content
 
     public ActivityDefinition Activity(string id) =>
         id != null && definition.Activities.TryGetValue(id, out var a) ? a : null;
+
+    /// <summary>A drawn walking cycle ("walk", "trot" or "gallop"), or null when tobi.json has no usable one.</summary>
+    public DrawnCycle Cycle(string id)
+    {
+        if (id == null) return null;
+        if (cycles.TryGetValue(id, out var cached)) return cached;
+        LocomotionDefinition l = definition.Locomotion;
+        CycleDefinition d = l == null ? null : id == "walk" ? l.Walk : id == "trot" ? l.Trot : id == "gallop" ? l.Gallop : null;
+        DrawnCycle result = null;
+        if (d?.Pose != null && d.StepPx > 0 && definition.Poses.TryGetValue(d.Pose, out var p) && p.Frames != null && p.Frames.Length > 0)
+            result = new DrawnCycle(d.Pose, p.Frames.Length, d.StepPx, ValueAt(p.Scale, 0, 0.65f), d.StandFrames);
+        cycles[id] = result;
+        return result;
+    }
+
+    /// <summary>The transition between two states (either direction); reversed = it plays backwards. Null when there is none.</summary>
+    public TransitionDefinition FindTransition(string from, string to, out bool reversed)
+    {
+        reversed = false;
+        if (definition.Transitions == null) return null;
+        foreach (TransitionDefinition t in definition.Transitions)
+        {
+            if (t.Pose == null || t.Frames == null || t.Frames.Length == 0 || !definition.Poses.ContainsKey(t.Pose)) continue;
+            if (t.From == from && t.To == to) return t;
+            if (t.From == to && t.To == from)
+            {
+                reversed = true;
+                return t;
+            }
+        }
+        return null;
+    }
 
     public Rig Rig
     {
@@ -315,6 +348,75 @@ public sealed class ContentDefinition
     public Dictionary<string, PoseDefinition> Poses { get; set; } = new();
     public Dictionary<string, ActivityDefinition> Activities { get; set; } = new();
     public RigDefinition Rig { get; set; }
+    public LocomotionDefinition Locomotion { get; set; }
+    public List<TransitionDefinition> Transitions { get; set; } = new();
+}
+
+public sealed class LocomotionDefinition
+{
+    public CycleDefinition Walk { get; set; }
+    public CycleDefinition Trot { get; set; }
+    public CycleDefinition Gallop { get; set; }
+}
+
+public sealed class CycleDefinition
+{
+    public string Pose { get; set; }
+    /// <summary>Cell pixels the planted paws slide back per frame.</summary>
+    public double StepPx { get; set; }
+    /// <summary>Frames in which the cycle is close to standing (a walk can end there).</summary>
+    public int[] StandFrames { get; set; }
+}
+
+public sealed class TransitionDefinition
+{
+    public string From { get; set; }
+    public string To { get; set; }
+    public string Pose { get; set; }
+    public int[] Frames { get; set; }
+}
+
+/// <summary>
+/// A drawn walking cycle. The planted paws slide back StepPx cell pixels per frame in the drawings, so moving Tobi forward by
+/// the same distance on screen (StepScreen) keeps his paws on the ground: the frame follows the distance walked, at any speed.
+/// </summary>
+public sealed class DrawnCycle
+{
+    public readonly string Pose;
+    public readonly int Frames;
+    readonly double stepPx, scale;
+    readonly int[] standFrames;
+
+    public DrawnCycle(string pose, int frames, double stepPx, double scale, int[] standFrames)
+    {
+        Pose = pose;
+        Frames = frames;
+        this.stepPx = stepPx;
+        this.scale = scale;
+        this.standFrames = standFrames ?? Array.Empty<int>();
+    }
+
+    /// <summary>Screen pixels one frame of the cycle covers at this Tobi size.</summary>
+    public double StepScreen(int size) => stepPx * scale * size / 160.0;
+
+    public int FrameAt(double distance, int size)
+    {
+        int n = (int)Math.Floor(Math.Max(0, distance) / StepScreen(size));
+        return n % Frames;
+    }
+
+    /// <summary>How much farther he must walk until the cycle shows a frame close to standing (0 if it does already).</summary>
+    public double DistanceToStand(double distance, int size)
+    {
+        if (standFrames.Length == 0) return 0;
+        double step = StepScreen(size), phase = Math.Max(0, distance) / step, whole = Math.Floor(phase);
+        if (Array.IndexOf(standFrames, (int)whole % Frames) >= 0) return 0;
+        for (int j = 1; j <= Frames; j++)
+        {
+            if (Array.IndexOf(standFrames, (int)(whole + j) % Frames) >= 0) return (whole + j - phase) * step;
+        }
+        return 0;
+    }
 }
 
 public sealed class SheetDefinition
