@@ -27,7 +27,7 @@ public partial class Main
     void BeginHabit(string id, long t)
     {
         habitPurrAt = 0;
-        if (id != "fly" || actor == null) return;
+        if (id != "fly") return;
         flySeed = Dice.Range(0, 100);
         flyFrom = t;
         flyGoneAt = -1;
@@ -76,8 +76,9 @@ public partial class Main
         if (posture is "sleep" or "sleepLoaf")
         {
             // Asleep he shows his face, a little tilted.
-            head.LidsGoal = postureEyesShut ? 1f : 0.5f;
-            head.TiltGoal = sleepTilt;
+            float peek = Peek(t);
+            head.LidsGoal = postureEyesShut && peek < 0.55f ? 1f : 0.5f;
+            head.TiltGoal = (sleepTilt + lie[LieTilt] * Deg) * (1f - 0.7f * peek);
             return sleepZone;
         }
         if (spinPhase == 1) return Behind;
@@ -94,6 +95,7 @@ public partial class Main
             head.LidsGoal = Math.Sin(sec * 0.7) > 0.55 ? 1f : 0.5f;
             return Math.Sin(sec * 0.31) > 0 ? Viewer : Quarter;
         }
+        if (posture == "givePaw") return Viewer;
         if (posture == "nuzzle")
         {
             head.LidsGoal = 1f;

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace Tobi;
@@ -38,11 +40,46 @@ public partial class Main
         clock = Math.Abs(drift) > 80 ? Math.Max(raw, clock) : Math.Max(clock, next + drift * 0.04);
     }
 
-    /// <summary>Full speed (one step per screen refresh) while he moves; otherwise the loop sleeps most of the time.</summary>
-    void SetPace(bool busy)
+    /// <summary>Full speed (one step per screen refresh) while he moves across the screen; what he does on the spot is smooth with fewer; ears, eyes, a tapping tail and small shifts need fewer
+    /// pictures; breathing fewer still, and asleep the fewest. The loop sleeps the rest of the time.</summary>
+    void SetPace(bool full)
     {
-        int sleep = busy ? 500 : settings.Rig?.IdleSleepUsec ?? 15000;
+        var r = settings.Rig;
+        int sleep = full ? (pressed || Airborne || SideTravels ? 500 : r.OnTheSpotSleepUsec) : !sideStill && !hidden ? r.CalmSleepUsec : IsSleeping(Now) || hidden ? r.AsleepSleepUsec : r.IdleSleepUsec;
+        CountPace(full);
         if (OS.LowProcessorUsageModeSleepUsec != sleep) OS.LowProcessorUsageModeSleepUsec = sleep;
+    }
+
+    // Developer flag --stats: every 30 s a line in the log about how much he works. The panel stays closed.
+    static readonly bool Stats = Array.IndexOf(OS.GetCmdlineArgs(), "--stats") >= 0 || Array.IndexOf(OS.GetCmdlineUserArgs(), "--stats") >= 0;
+    long statsAt;
+    int statLoops, statFull, statDrawn;
+    double statCpu;
+    readonly Dictionary<string, int> statWhy = new();
+
+    /// <summary>Why he is drawn at full speed right now (--stats).</summary>
+    void CountWhy(string why) => statWhy[why] = statWhy.GetValueOrDefault(why) + 1;
+
+    void CountPace(bool full)
+    {
+        if (!Stats) return;
+        statLoops++;
+        if (full) statFull++;
+        long t = Now;
+        if (statsAt == 0)
+        {
+            statsAt = t;
+            statCpu = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime.TotalMilliseconds;
+        }
+        if (t - statsAt < 30000) return;
+        double cpu = System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime.TotalMilliseconds, seconds = (t - statsAt) / 1000.0;
+        GD.Print($"Stats: {(IsSleeping(t) ? "asleep" : walking ? "walking" : "awake")}, posture {posture}, {statLoops / seconds:0} loops/s, {statDrawn / seconds:0} pictures/s, "
+            + $"full speed {100.0 * statFull / Math.Max(1, statLoops):0}% of loops, CPU {(cpu - statCpu) / seconds / 10.0:0.0}% of one core; full speed for: "
+            + string.Join(", ", statWhy.OrderByDescending(w => w.Value).Select(w => $"{w.Key} {w.Value}")));
+        statWhy.Clear();
+        statsAt = t;
+        statCpu = cpu;
+        statLoops = statFull = statDrawn = 0;
     }
 
     // ---------------------------------------------------------------- the strip
@@ -71,6 +108,8 @@ public partial class Main
         stageCheckAt = t + 1000;
         float rate = DisplayServer.ScreenGetRefreshRate(FindScreen(Ground));
         refreshMs = rate > 20f ? 1000.0 / rate : 1000.0 / 60.0;
+        // Normally the screen sets the pace; this only holds the loop back where it does not.
+        Engine.MaxFps = (int)Math.Ceiling(1000.0 / refreshMs * 1.15);
         if (!staged || ScreenSpan() == stageSpan) return;
         ApplyWindowSize();
         MoveWindow();
@@ -93,7 +132,7 @@ public partial class Main
     /// <summary>The part of the screen Tobi can cover.</summary>
     Rect2I CatRect()
     {
-        if (FullRig && actor.Hang.Grip != RigGrip.None)
+        if (actor.Hang.Grip != RigGrip.None)
         {
             // Hanging he needs more room: all the height there is.
             return new Rect2I((int)Math.Round(groundX) - catSize * 3 / 2, groundY - (windowSize.Y - bottomMargin), catSize * 3, windowSize.Y);

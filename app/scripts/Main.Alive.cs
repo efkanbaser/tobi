@@ -26,7 +26,7 @@ public partial class Main
     int pawLeg;
     bool pawBoth;
     long sighAt, sighStart = -1, sniffAt, sniffStart = -1, sniffMs;
-    long shakeAt = -1, shakePlan, shakeMs = 1;
+    long shakeAt = -1, shakePlan, shakeVoiceAt, shakeMs = 1;
     long dreamRunAt, dreamRunStart = -1, dreamRunMs = 1;
     long strollAt, strollUntil;
     int strollZone;
@@ -47,14 +47,18 @@ public partial class Main
     long behindSince = -1, behindNeedMs;
     bool behindWill;
 
-    bool Alive => FullRig && settings.Alive is { Enabled: true };
+    bool Alive => settings.Alive is { Enabled: true };
 
     bool Shaking(long t) => shakeAt >= 0 && t < shakeAt + shakeMs;
     bool Striking(long t) => t >= strikeAt && t < strikeAt + strikeMs;
 
+    /// <summary>Quick movements that need every picture (the rest of AliveBusy is slow and small).</summary>
+    bool AliveLively(long t) => actor.Hang.Grip != RigGrip.None || Alive && (IsAngry(t) || anger > 0.05f || fright > 0.3f || happy > 0.3f || Shaking(t) || Striking(t)
+        || spinPhase != 0 || peekStart >= 0 || activity is "knead" or "fly" or "nuzzle");
+
     /// <summary>Something of this file is moving right now: every refresh of the screen counts.</summary>
-    bool AliveBusy(long t) => FullRig && actor.Hang.Grip != RigGrip.None || Alive && (IsAngry(t) || anger > 0.02f || fright > 0.02f || happy > 0.02f || puffed > 0.02f || Shaking(t) || Striking(t)
-        || tapStart >= 0 || pawStart >= 0 || sighStart >= 0 || sniffStart >= 0 || dreamRunStart >= 0 || spinPhase != 0 || activity is "knead" or "fly" or "nuzzle");
+    bool AliveBusy(long t) => actor.Hang.Grip != RigGrip.None || Alive && (IsAngry(t) || anger > 0.02f || fright > 0.02f || happy > 0.02f || puffed > 0.02f || Shaking(t) || Striking(t)
+        || tapStart >= 0 || pawStart >= 0 || sighStart >= 0 || sniffStart >= 0 || dreamRunStart >= 0 || LieBusy || spinPhase != 0 || activity is "knead" or "fly" or "nuzzle");
 
     // ---------------------------------------------------------------- moods and clocks
 
@@ -71,7 +75,7 @@ public partial class Main
 
         StepTemper(t);
         anger = To(anger, IsAngry(t) ? 1f : 0f, 0.1);
-        bool scared = startlePhase is 1 or 2;
+        bool scared = startlePhase is 1 or 2 || falling;
         fright = To(fright, scared ? 1f : 0f, scared ? 0.05 : c.Tail.PuffSec);
         bool thrilled = posture == "hunt" || huntPhase != 0 || zoomPhase == 1 || decPhase == DecWiggle || activity == "fly" || spinPhase is 1 or 2 || Striking(t);
         excited = To(excited, thrilled ? 1f : 0f, thrilled ? 0.2 : 0.9);
@@ -82,13 +86,17 @@ public partial class Main
         actor.Cat.Puffed = (float)RigMath.Smooth01(puffed);
         actor.Cat.TailPuff = fright;
         actor.NeckShown = posture == "sleep" ? 1f - (float)RigMath.Smooth01(((now - postureAt) / postureMs - 0.45) / 0.4) : Mathf.MoveToward(actor.NeckShown, 1f, aliveDt * 5f);
+        if (posture == "sleep") actor.NeckShown = Math.Max(actor.NeckShown, (float)RigMath.Smooth01(Peek(t) * 1.4f));
         if (posture is "sleep" or "sleepLoaf" != sleepFace)
         {
             sleepFace = !sleepFace;
+            if (sleepFace) BeginLying(t);
+            else EndLying();
             sleepZone = Dice.Chance(c.Sleep.ViewerChance) ? Viewer : Quarter;
             sleepTilt = (float)Dice.Roll(c.Sleep.TiltDeg) * Deg * (sleepZone == Quarter || Dice.Chance(0.5) ? 1f : -1f);
         }
 
+        StepLying(t);
         bool resting = idle && !asleep && !pressed && activity == null && seqKind == SeqKind.None && !Shaking(t) && !Striking(t) && spinPhase == 0;
         Clock(ref tapAt, ref tapStart, tapMs, resting && !walking, c.Tail.TapEveryMs, t, () =>
         {
@@ -114,6 +122,11 @@ public partial class Main
             () => sniffMs = Dice.RollMs(c.Body.SniffMs), null);
         Clock(ref dreamRunAt, ref dreamRunStart, dreamRunMs, asleep && posture is "sleep" or "sleepLoaf", c.Dream.EveryMs, t, () => dreamRunMs = Dice.RollMs(c.Dream.Ms), null);
 
+        if (shakeVoiceAt > 0 && t >= shakeVoiceAt)
+        {
+            shakeVoiceAt = 0;
+            if (Shaking(t)) sounds.Grumble();
+        }
         if (shakePlan > 0 && t >= shakePlan)
         {
             // As soon as he has his paws free, or not at all.
@@ -157,6 +170,7 @@ public partial class Main
         shakeAt = t;
         shakeMs = Math.Max(1, Dice.RollMs(settings.Alive.Shake.Ms));
         shakePlan = 0;
+        shakeVoiceAt = Dice.Chance(settings.Alive.Shake.SoundChance) ? t + settings.Alive.Shake.SoundAfterMs : 0;
         brain.LogEvent("Shakes himself", "");
     }
 
@@ -180,6 +194,7 @@ public partial class Main
         }
         var c = settings.Alive;
         bool asleep = IsSleeping(t);
+        head.Drowsy = asleep;
 
         // Eyes: they never rest on one point for long.
         if (t >= eyeJumpAt)
@@ -294,8 +309,15 @@ public partial class Main
         if (shake > 0f) RigLife.ShakeBody(ref pose, c.Shake, shaken, shake);
         if (dreamRunStart >= 0) RigLife.Dream(ref pose, paws, c.Dream, sec, Mathf.Min(1f, 1.5f * Bump(t, dreamRunStart, dreamRunMs)));
 
+        LieBody(ref pose, t);
         HabitBody(ref pose, paws, sec, t);
         HangBody(ref pose, paws, sec);
+        if (falling)
+        {
+            // The tail goes round to turn him upright, the paws feel for the ground.
+            pose.TailLean += 0.5f * (float)Math.Sin(sec * Math.Tau * 3.2);
+            pose.TailTip += 0.8f * (float)Math.Cos(sec * Math.Tau * 3.2);
+        }
         Strike(ref pose, t);
     }
 
@@ -373,7 +395,7 @@ public partial class Main
     /// <summary>He is turning around and does not walk yet.</summary>
     bool TurningFirst()
     {
-        if (actor == null || !FullRig || !sideShown) return false;
+        if (!sideShown) return false;
         if (sideFlipAt < 0) return (facing < 0) != sideMirrored && posture == Standing;
         return Now - sideFlipAt < sideFlipMs * (settings.Alive?.Turn.WalkFrom ?? 0.72);
     }

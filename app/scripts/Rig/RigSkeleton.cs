@@ -286,6 +286,11 @@ public sealed class RigSkeleton
             Name = "neck", Bones = specs["head"].Bones, Joints = specs["head"].Joints, Pulls = specs["head"].Pulls, Bends = specs["head"].Bends,
             Parent = Chest, ParentBend = specs["head"].ParentBend,
         };
+        specs["neck_back"] = new RigSkinSpec
+        {
+            Name = "neck_back", Bones = specs["head"].Bones, Joints = specs["head"].Joints, Pulls = specs["head"].Pulls, Bends = specs["head"].Bends,
+            Parent = Chest, ParentBend = specs["head"].ParentBend,
+        };
         specs["tongue"] = new RigSkinSpec
         {
             Name = "tongue", Bones = new[] { Tongue }, Joints = new[] { Bones[Tongue].RestPos, Bones[Tongue].RestPos + new Vector2(20, 30) },

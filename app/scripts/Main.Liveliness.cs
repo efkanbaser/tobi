@@ -66,17 +66,6 @@ public partial class Main
         CancelPoses();
     }
 
-    // ---------------------------------------------------------------- hit region of a scaled sprite
-
-    /// <summary>Bucket 0: unscaled. 1: breathing. 2: squash or shake. The regions are enlarged to cover the biggest scale of the bucket.</summary>
-    Vector2[] FrameRegion(Frame frame, bool mirrored, bool heart, int bucket)
-    {
-        var r = settings.Liveliness.Region;
-        if (bucket <= 0) return frame.HitRegion(mirrored, heart, catSize);
-        if (bucket == 1) return frame.HitRegion(mirrored, heart, catSize, 1, 1f, (float)r.BreathScaleY, 0f);
-        return frame.HitRegion(mirrored, heart, catSize, 2, (float)r.SquashScaleX, (float)r.SquashScaleY, (float)r.ShakePx);
-    }
-
     // ---------------------------------------------------------------- crouch and landing
 
     void BeginCrouch(Vector2I target, long window, Rect2I edge, long t)
@@ -93,7 +82,7 @@ public partial class Main
         crouchStart = t;
         crouchUntil = t + Math.Max(1, Dice.RollMs(OnFeet ? settings.Rig.Jump.CrouchMs : settings.Liveliness.Jump.CrouchMs));
         facing = target.X < Feet.X ? -1 : 1;
-        if (FullRig && sideShown && (facing < 0) != sideMirrored) crouchUntil += settings.Rig.FlipFastMs * 2 / 3;   // he turns to it first
+        if (sideShown && (facing < 0) != sideMirrored) crouchUntil += settings.Rig.FlipFastMs * 2 / 3;   // he turns to it first
         crouching = true;
         lastKey = "";
     }
@@ -142,7 +131,7 @@ public partial class Main
     /// <summary>Adds the scale and shake of this frame to a sprite pose (not to the walk rig).</summary>
     void ApplyLiveliness(long t, bool sleeping, ref Appearance g)
     {
-        if (g.UseRig || g.Side != SidePose.None) return;
+        if (g.Side != SidePose.None) return;
         var lv = settings.Liveliness;
         float sx = 0, sy = 0;
         bool asleepPose = sleeping && IsSleepPose(g.Pose);
@@ -342,7 +331,7 @@ public partial class Main
         StepStartle(t);
         StepJumpOff(t);
         StepRare(t, sleeping);
-        if (FullRig) StepHabits(t, sleeping, mouse);
+        StepHabits(t, sleeping, mouse);
         StepSlowBlink(t, sleeping, mouse);
         StepPoses(t, sleeping, mouse);
     }

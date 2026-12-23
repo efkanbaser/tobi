@@ -12,6 +12,7 @@ static class Program
         var names=new List<string>(); foreach(var it in r.GetProperty("layerOrder").EnumerateArray()) names.Add(it.GetString().Replace(".png","")); d.Order=names.ToArray();
         foreach(var n in RigData.DrawOrder) d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),2048,1024);
         foreach(var n in RigData.Extras) d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),2048,1024);
+        {var n=RigData.BackHead;d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),RigData.HeadPixels,RigData.HeadPixels);}
         for(int v=0;v<2;v++)foreach(var p in RigTurnedHead.Parts){var n=RigData.HeadLayer(v,p);d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),RigData.HeadPixels,RigData.HeadPixels);}
         d.ReadHeads(File.ReadAllText(Path.Combine(Path.GetDirectoryName(rigJson),"..","head","head.json")));
         return d;

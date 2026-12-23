@@ -153,9 +153,9 @@ public static class RigLife
         if (to == Vector2.Zero || at < 0.6f) to = aim;
 
         RigLegDef leg = skeleton.Legs[RigSkeleton.NearFront];
-        Vector2 back = new Vector2(0.42f, -0.12f) * reach;
-        Vector2 paw = back.Lerp(to, at) + new Vector2(0, -26f * Mathf.Sin(Mathf.Pi * at));
-        float turn = Mathf.Lerp(-58f * Deg, Mathf.Wrap(RigMath.AngleOf(to) - leg.PawAngle, -Mathf.Pi, Mathf.Pi) + 22f * Deg, at);
+        Vector2 back = new Vector2(0.52f, 0.34f) * reach;
+        Vector2 paw = back.Lerp(to, at) + new Vector2(0, -0.22f * reach * Mathf.Sin(Mathf.Pi * at));
+        float turn = Mathf.Lerp(-22f * Deg, Mathf.Wrap(RigMath.AngleOf(to) - leg.PawAngle, -Mathf.Pi, Mathf.Pi) + 40f * Deg, at);
         Vector2 place = shoulder + paw - leg.StandToe;
         pose.SlapX = Mathf.Lerp(pose.SlapX, place.X, weight);
         pose.SlapY = Mathf.Lerp(pose.SlapY, place.Y, weight);

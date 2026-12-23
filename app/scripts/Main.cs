@@ -42,16 +42,6 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
-        if (RigProtoLauncher.Requested())
-        {
-            // Developer window (--rig-prototype): none of the normal behavior starts.
-            disabled = true;
-            SetProcess(false);
-            SetProcessInput(false);
-            RigProtoLauncher.Start(this);
-            return;
-        }
-
         if (!AcquireInstanceLock())
         {
             // Another Tobi is running (it will open its panel). Create nothing and quit.
@@ -67,7 +57,7 @@ public partial class Main : Node2D
 
         settings = Settings.Load();
         prefs = UserPrefs.Load();
-        content = new Content { Style = settings.Walk.RigStyle };
+        content = new Content();
         platform = Platforms.Create();
 
         catSize = settings.ValidSize(prefs.Size ?? settings.Size);
@@ -94,7 +84,7 @@ public partial class Main : Node2D
         ApplyWindowSize();
         var z = StartGround();
         groundX = z.X;
-        groundY = z.Y;
+        groundY = Floor(Ground);      // no floating in mid-air, wherever he was last time
         MoveWindow();
         StartBehavior();
         platform.KeyActivity += OnKeyActivity;
@@ -103,7 +93,7 @@ public partial class Main : Node2D
         CreatePanel();
         CreateWhy();
         CreateDesigner();
-        OpenPanel();
+        if (!Stats) OpenPanel();
 
         GD.Print($"Tobi started. Platform: {platform.Name}, size: {catSize} px, screens: {DisplayServer.GetScreenCount()}, position: {z}");
         // Developer capture (--capture folder): save frames and run a test walk and zoomies.
@@ -114,16 +104,17 @@ public partial class Main : Node2D
             capture.ReadScreen = platform.CaptureScreen;
             var plan = new System.Collections.Generic.Queue<(double At, string What)>(new[]
             {
-                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (92.0, "sleep"), (100.0, "panels"),
+                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "panels"),
             });
             capture.Script = seconds =>
             {
                 if (plan.Count == 0 || seconds < plan.Peek().At) return;
                 string what = plan.Dequeue().What;
                 if (what == "heads") headDemoAt = Now;
+                else if (what.StartsWith("sleep") && what.Length > 5) ShiftSleep(what[5..].ToLowerInvariant(), Now);
                 else if (what == "panels") panelShotStep = 0;
                 else if (what == "carry") carryDemoAt = Now;
-                else if (what is "groom" or "scratch" or "sleep" or "knead" or "fly") React(what);
+                else if (what is "groom" or "scratch" or "sleep" or "paw" or "knead" or "fly") React(what);
                 else RunMomentTest(what);
             };
         }
@@ -163,7 +154,7 @@ public partial class Main : Node2D
             return;
         }
         BehaviorStep(t);
-        SetPace(pressed || Airborne || SideMoving);
+        SetPace(pressed || Airborne || SideFull);
     }
 
     public override void _Input(InputEvent inputEvent)
@@ -206,15 +197,10 @@ public partial class Main : Node2D
 
     void ApplyWindowSize()
     {
-        windowSize = new Vector2I(catSize * 2 + 4, (int)(catSize * 1.45f) + 5);
-        bottomMargin = 0;
-        if (actor != null)
-        {
-            // Room for a stretched out cat (gallop, jump) and for paws below the ground line.
-            var cfg = settings.Rig;
-            bottomMargin = (int)Math.Ceiling(catSize * cfg.BottomMarginSizes);
-            windowSize = new Vector2I(Math.Max(windowSize.X, (int)Math.Ceiling(catSize * cfg.WindowWidthSizes)), Math.Max(windowSize.Y, (int)Math.Ceiling(catSize * cfg.TopMarginSizes)) + bottomMargin);
-        }
+        // Room for a stretched out cat (gallop, jump), for paws below the ground line and for hanging by the tail.
+        var cfg = settings.Rig;
+        bottomMargin = (int)Math.Ceiling(catSize * cfg.BottomMarginSizes);
+        windowSize = new Vector2I((int)Math.Ceiling(catSize * cfg.WindowWidthSizes), (int)Math.Ceiling(catSize * cfg.TopMarginSizes) + bottomMargin);
         if (staged)
         {
             stageSpan = ScreenSpan();
@@ -225,7 +211,6 @@ public partial class Main : Node2D
         view.Position = new Vector2(windowSize.X / 2, windowSize.Y - bottomMargin);
         if (rigView != null) rigView.Position = view.Position;
         ResetSide();
-        view.CancelFade();
         lastRegion = null;
         lastKey = "";
     }
@@ -346,6 +331,12 @@ public partial class Main : Node2D
         pressedWhileAsleep = false;
         if (!dragged)
         {
+            // His paw was touched: he gives it.
+            if (pressGrip == RigGrip.FrontPaw && Alive && !IsAngry(Now) && Now >= enoughUntil && posture is "sit" or "curious" && !wasAsleep)
+            {
+                React("paw");
+                return;
+            }
             React("pet");   // on a sleeper this is a sleepy pet, or a gentle wake-up and then the pet (Main.Transitions.cs)
             return;
         }
@@ -354,9 +345,9 @@ public partial class Main : Node2D
         carried = false;
         if (Alive && !IsAngry(Now) && Dice.Chance(settings.Alive.Shake.AfterCarryChance)) PlanShake(Now + 900);
         Settle();
-        if (!Airborne) BeginLandingSquash(Now);   // set down softly (a jump to a window edge squashes when it lands)
         PlanWalk();
         DropPet();
+        if (!Airborne && !crouching && !BeginFall(Now)) BeginLandingSquash(Now);   // set down softly
         SavePosition();
     }
 
@@ -490,8 +481,6 @@ public partial class Main : Node2D
             }
             view.Visible = !hidden;
             ResetSide();
-            view.CancelFade();
-            lastGroup = "";
             lastKey = "";
             SetHitRegion(null);
         }

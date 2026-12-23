@@ -16,7 +16,7 @@ public partial class DevCapture : Node
 {
     const string Flag = "--capture";
     const int EveryMs = 100;
-    const int Seconds = 108;
+    const int Seconds = 124;
     // During these seconds every frame of the desktop is kept.
     static readonly (double From, double To)[] Bursts = { (4.0, 4.6), (17.3, 19.3), (41.1, 42.1), (54.6, 56.0), (77.6, 78.8) };
 

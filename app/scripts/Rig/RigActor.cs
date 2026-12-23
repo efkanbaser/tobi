@@ -13,7 +13,9 @@ public sealed class RigActor
     readonly RigData data;
     readonly RigSettings cfg;
     readonly List<RigSkinnedLayer> layers = new();
-    readonly RigSkinnedLayer eyeClosed, tailFront, neck, tongue;
+    readonly RigSkinnedLayer eyeClosed, tailFront, neckFront, neckBack, tongue;
+    // Looking back over his shoulder shows more of the neck: that is a drawing of its own.
+    RigSkinnedLayer neck => Head is { Over: true } ? neckBack : neckFront;
     readonly List<RigSkinnedLayer> ordered = new();
     Vector2 offset, scale = Vector2.One;
 
@@ -44,7 +46,8 @@ public sealed class RigActor
         }
         if (data.Layers.ContainsKey("tongue")) tongue = RigSkinnedLayer.Build(data.Layers["tongue"], specs["tongue"], skeleton.Bones, tuning);
         if (!data.HasTurnedHeads || !settings.Head.Enabled) return;
-        neck = RigSkinnedLayer.Build(data.Layers["neck"], specs["neck"], skeleton.Bones, tuning);
+        neckFront = RigSkinnedLayer.Build(data.Layers["neck"], specs["neck"], skeleton.Bones, tuning);
+        neckBack = RigSkinnedLayer.Build(data.Layers["neck_back"], specs["neck_back"], skeleton.Bones, tuning);
         Head = new RigTurnedHead(data, settings.Head);
     }
 
@@ -54,7 +57,8 @@ public sealed class RigActor
         foreach (RigSkinnedLayer layer in layers) layer.CreateTexture();
         eyeClosed.CreateTexture();
         tailFront.CreateTexture();
-        neck?.CreateTexture();
+        neckFront?.CreateTexture();
+        neckBack?.CreateTexture();
         tongue?.CreateTexture();
         Head?.CreateTextures();
     }
@@ -80,6 +84,9 @@ public sealed class RigActor
     {
         float turned = Head == null ? 0f : RigMath.Smooth01(Head.Turn * 2f);
         float neckShare = 0.55f * (1f - (float)cfg.Head.NeckStays * turned), headShare = 0.45f * (1f - turned);
+        // Over the shoulder: a neck that is stretched up leaves its place at the chest open, so it comes down for it.
+        float back = Head == null ? 0f : RigMath.Smooth01((Head.Turn - 1f) * 2f);
+        pose.Neck = Mathf.Lerp(pose.Neck, Math.Max(pose.Neck, 0.035f), back);
         pose.Neck += pitch * neckShare;
         pose.Head += pitch * headShare;
         if (Head != null) Head.PitchGoal = pitch * (1f - neckShare - headShare);

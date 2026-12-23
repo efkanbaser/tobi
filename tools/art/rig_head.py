@@ -29,6 +29,7 @@ VIEWS = {
 SLIM_FROM, SLIM_TO = 560, 780
 # The side head is cut away in front of this line (canvas pixels of the side rig).
 NECK = [(1140, 0), (1158, 150), (1206, 240), (1290, 322), (1350, 396), (1384, 470), (1500, 520), (1500, 0)]
+NECK_BACK = [(1090, 0), (1108, 188), (1196, 256), (1282, 330), (1340, 402), (1372, 472), (1500, 520), (1500, 0)]
 MOUTH = (1410, 348)
 
 
@@ -118,6 +119,30 @@ def fur_of(img, box):
     return lab(part[part[..., 3] > 250][:, :3])
 
 
+def tufts(cut, width, height):
+    """Tufts of fur along the cut of the neck: looking back over his shoulder that cut is the outline of his neck."""
+    s = 4
+    big = Image.new('L', (520 * s, 520 * s), 0)
+    draw = ImageDraw.Draw(big)
+    rng = np.random.default_rng(7)
+    line = np.array(cut[1:6], dtype=np.float32)
+    for a, b in zip(line[:-1], line[1:]):
+        along = (b - a) / np.linalg.norm(b - a)
+        out = np.array([along[1], -along[0]])
+        for t in np.arange(0, 1, 2.2 / np.linalg.norm(b - a)):
+            lie = along * rng.uniform(0.75, 1.0) + out * rng.uniform(0.18, 0.5)
+            lie /= np.linalg.norm(lie)
+            across = np.array([-lie[1], lie[0]])
+            length, wide = rng.uniform(16, 34), rng.uniform(2.2, 4.2)
+            root = a + (b - a) * t - out * 5
+            shape = [root - across * wide, root + lie * length * 0.5 - across * wide * 0.7 + out * 1.5, root + lie * length, root + lie * length * 0.5 + across * wide * 0.7 + out * 1.5, root + across * wide]
+            draw.polygon([((x - 1000) * s, y * s) for x, y in shape], fill=255)
+    small = big.resize((520, 520), Image.LANCZOS)
+    full = Image.new('L', (width, height), 0)
+    full.paste(small, (1000, 0))
+    return np.array(full).astype(np.float32) / 255
+
+
 def main():
     side = load(os.path.join(SIDE, 'head.png'))
     want = fur_of(side, (1170, 300, 1330, 460))
@@ -142,13 +167,28 @@ def main():
                     img = melt_ruff(img, view)
             save(half(img), os.path.join(OUT, f'{name}_{layer}.png'))
 
-    # The neck: the side head without its face.
-    mask = Image.new('L', (side.shape[1], side.shape[0]), 0)
-    ImageDraw.Draw(mask).polygon(NECK, fill=255)
-    gone = np.array(mask.filter(ImageFilter.GaussianBlur(11))).astype(np.float32) / 255
-    neck = side.copy()
-    neck[..., 3] *= 1 - gone
-    save(neck, os.path.join(SIDE, 'neck.png'))
+    # Looking back over his shoulder is the three-quarter head mirrored; what was the back of his neck then lies on the side of his
+    # chest. There the fur ends along the cheek, strand by strand, so that one line runs from the chest up to the ear.
+    back = load(os.path.join(OUT, 'quarter_head.png'))
+    n = SIZE // 2
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    grey = back[..., :3].mean(-1)
+    soft = np.array(Image.fromarray(grey.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))).astype(np.float32)
+    strand = np.clip((grey - soft) / 22, -1, 1)
+    edge = np.interp(yy[:, 0], [0, 205, 250, 300, 340, 372, 400], [104, 116, 112, 112, 122, 150, 215])[:, None]
+    back[..., 3] *= smooth((xx - edge + strand * 9) / 26)
+    back[..., 3] *= 1 - smooth((yy - 372 - strand * 12) / 42)
+    save(back, os.path.join(OUT, 'back_head.png'))
+
+    # The neck: the side head without its face; one more, a little lower, for looking back over his shoulder.
+    for name, cut in (('neck.png', NECK), ('neck_back.png', NECK_BACK)):
+        mask = Image.new('L', (side.shape[1], side.shape[0]), 0)
+        ImageDraw.Draw(mask).polygon(cut, fill=255)
+        gone = np.array(mask.filter(ImageFilter.GaussianBlur(2))).astype(np.float32) / 255
+        gone *= 1 - tufts(cut, side.shape[1], side.shape[0])
+        neck = side.copy()
+        neck[..., 3] *= 1 - gone
+        save(neck, os.path.join(SIDE, name))
 
     # The tongue, at the mouth, pointing forward and down.
     s = 8

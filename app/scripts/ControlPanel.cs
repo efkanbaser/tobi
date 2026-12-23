@@ -37,10 +37,7 @@ public partial class ControlPanel : Window
     static readonly Color HeroTint = new(233 / 255f, 240 / 255f, 222 / 255f);
 
     public Func<PanelInfo> Provider;
-    /// <summary>Gives the portrait frame at the requested pixel size.</summary>
-    public Func<int, Frame> Portrait;
     public int RefreshMs = 120;
-    public int PortraitSize = 120;
 
     /// <summary>A button was pressed: its id ("pet", "roam", "quit", ...).</summary>
     public event Action<string> Acted;
@@ -303,27 +300,15 @@ public partial class ControlPanel : Window
         texts.AddChild(subtitle);
         row.AddChild(texts);
 
-        // Optional portrait: Tobi holding up a paw. The image has premultiplied alpha.
-        try
+        row.AddChild(new TextureRect
         {
-            Frame frame = Portrait?.Invoke((int)Math.Round(PortraitSize * scale));
-            if (frame?.Texture != null)
-            {
-                row.AddChild(new TextureRect
-                {
-                    Texture = frame.Texture,
-                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                    CustomMinimumSize = new Vector2(190, 100),
-                    MouseFilter = Control.MouseFilterEnum.Ignore,
-                    Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.PremultAlpha },
-                });
-            }
-        }
-        catch (Exception error)
-        {
-            GD.PushWarning($"Panel portrait could not be made: {error.Message}");
-        }
+            Texture = GD.Load<Texture2D>("res://content/rig/portrait.png"),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            CustomMinimumSize = new Vector2(190, 100),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+        });
         return hero;
     }
 

@@ -311,6 +311,7 @@
     }
   },
   "perch": {
+    "fall": { "gravitySizes": 22, "throwShare": 0.6, "throwMost": 5, "leastSizes": 0.12, "highSizes": 4, "highAnnoys": 0.3 },
     "focusDelayMs": [
       1500,
       2600
@@ -402,8 +403,7 @@
     "refreshMs": 120,
     "restNameMs": 4200,
     "messageMs": 8000,
-    "signalCheckMs": 500,
-    "portraitSize": 120
+    "signalCheckMs": 500
   },
   "brain": {
     "_about": [
@@ -1091,10 +1091,9 @@
     "frontApart": 62,
     "frontNearer": 0.05,
     "turnStepPx": 46,
-    "breathFps": 30,
+    "breathFps": 18,
     "maxStepMs": 48,
     "hullEpsilonPx": 4,
-    "fullRig": true,
     "lookUpDeg": 34,
     "lookDownDeg": 30,
     "tailFrontFrom": 2.2,
@@ -1105,7 +1104,7 @@
       "quarterFrom": 0.26,
       "frontFrom": 0.74,
       "backFrom": 1.26,
-      "handWidth": 0.16,
+      "handWidth": 0.03,
       "parallaxPx": 90,
       "turnSec": 0.06,
       "gazeSec": 0.07,
@@ -1117,6 +1116,10 @@
       "quarterNod": 0.4,
       "nodPx": 70,
       "yawnEarDeg": 14,
+      "liftMostPx": 20,
+      "backX": -55,
+      "backY": 10,
+      "backMeetPx": 6,
       "neckStays": 0.85,
       "pupilNarrow": 0.6,
       "pupilWide": 2.1,
@@ -1159,6 +1162,7 @@
       "type": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 10, "chestY": 34, "chestDeg": -16, "neckDeg": 16, "headDeg": 10, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": 90, "frontY": -20, "farFrontX": 60, "paw": true, "pawX": 120, "pawY": -70, "pawDeg": -30, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.4, "tailFront": true },
       "knead": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 26, "chestY": 58, "chestDeg": -12, "neckDeg": 16, "headDeg": 2, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": 28, "farFrontX": 92, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.4, "tailFront": true },
       "nuzzle": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 8, "chestY": 16, "chestDeg": -24, "neckDeg": 6, "headDeg": 2, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.5, "tailFront": true },
+      "givePaw": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": -2, "chestY": 22, "chestDeg": -22, "neckDeg": 2, "headDeg": 6, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.5, "tailFront": true, "paw": true, "pawX": 185, "pawY": -215, "pawDeg": -24 },
       "loaf": { "rumpX": 110, "rumpY": 232, "rumpDeg": -28, "chestX": -50, "chestY": 228, "chestDeg": -6, "neckDeg": -2, "headDeg": 6, "hindX": 180, "hindY": -4, "hindPawDeg": -46, "hindToeDeg": 46, "farHindX": -40, "frontX": 80, "frontY": 34, "frontPawDeg": 140, "farFrontX": 26, "tuckFront": true, "tailLeanDeg": -70, "tailCurlDeg": -200, "tailTipDeg": -100, "tailCalm": 0.7, "tailFront": true, "frontToeDeg": 36, "farFrontY": -6 },
       "lie": { "rumpX": 110, "rumpY": 230, "rumpDeg": -30, "chestX": -20, "chestY": 200, "chestDeg": -8, "neckDeg": 2, "headDeg": 4, "hindX": 180, "hindY": -4, "hindPawDeg": -46, "hindToeDeg": 46, "farHindX": -40, "frontX": 150, "frontY": -6, "frontPawDeg": -44, "frontToeDeg": 44, "farFrontX": 40, "tailLeanDeg": -70, "tailCurlDeg": -200, "tailCalm": 0.5, "tailFront": true, "tailTipDeg": -100 },
       "sleep": { "rumpX": 112, "rumpY": 236, "rumpDeg": -28, "chestX": -30, "chestY": 228, "chestDeg": 4, "neckDeg": 44, "headDeg": -24, "hindX": 180, "hindY": -4, "hindPawDeg": -46, "hindToeDeg": 46, "farHindX": -40, "frontX": 170, "frontY": -2, "frontPawDeg": -46, "frontToeDeg": 46, "farFrontX": 60, "tailLeanDeg": -70, "tailCurlDeg": -200, "tailTipDeg": -100, "tailCalm": 0.9, "tailFront": true, "eyesClosed": true },
@@ -1186,7 +1190,16 @@
       "lick": [320, 420],
       "wipe": [260, 340],
       "scratch": [480, 580],
+      "sleep>sleepLoaf": [2200, 3000],
+      "sleepLoaf>sleep": [2200, 3000],
       "knead": [620, 760],
+      "givePaw": [420, 520],
+      "held>stand": [170, 210],
+      "heldScruff>stand": [170, 210],
+      "heldHead>stand": [170, 210],
+      "heldTail>stand": [170, 210],
+      "heldPaw>stand": [170, 210],
+      "heldHind>stand": [170, 210],
       "nuzzle": [420, 560],
       "type": [320, 420],
       "rub": [650, 800],
@@ -1214,7 +1227,11 @@
       "curious>sit": [450, 650]
     },
     "stageWindow": true,
-    "idleSleepUsec": 15000,
+    "idleSleepUsec": 28000,
+    "onTheSpotSleepUsec": 15000,
+    "calmSleepUsec": 22000,
+    "asleepSleepUsec": 40000,
+    "asleepFps": 12,
     "windowWidthSizes": 2.5,
     "bottomMarginSizes": 0.6,
     "topMarginSizes": 1.9,
@@ -1358,6 +1375,8 @@
       "earsDrag": 1.1,
       "bodyPx": 9,
       "tailDeg": 26,
+      "soundChance": 0.85,
+      "soundAfterMs": 60,
       "afterCarryChance": 0.45,
       "afterWakeChance": 0.35,
       "afterAngerChance": 0.4,
@@ -1406,7 +1425,14 @@
     "sleep": {
       "viewerChance": 0.5,
       "tiltDeg": [5, 13],
-      "pitchDeg": 48
+      "pitchDeg": 48,
+      "shiftEveryMs": [25000, 110000],
+      "shiftMs": [1500, 2800],
+      "swapChance": 0.16,
+      "peekChance": 0.2,
+      "peekMs": [2200, 3600],
+      "peekUpDeg": 50,
+      "sighChance": 0.55
     },
     "grip": {
       "tail": 0.7,

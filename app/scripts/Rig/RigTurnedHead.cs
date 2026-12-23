@@ -25,6 +25,7 @@ public sealed class RigTurnedHead
     readonly RigHeadSettings cfg;
     readonly RigHeadView[] views;
     readonly RigSkinnedLayer[][] layers = new RigSkinnedLayer[2][];
+    readonly RigSkinnedLayer backHead;     // the three-quarter head for looking back: without the fur that would stick out before the chest
     readonly Vector2 centre;
     readonly List<RigSkinnedLayer> shown = new();
     float speed;
@@ -60,6 +61,15 @@ public sealed class RigTurnedHead
     /// <summary>He shows the side view and wants nothing else.</summary>
     public bool AtSide => Turn <= 0.001f && TurnGoal <= 0.001f;
 
+    /// <summary>He looks back over his shoulder.</summary>
+    public bool Over => Turn >= (float)cfg.BackFrom;
+
+    /// <summary>The head goes to another view (Turning is also true while it only follows the cursor a little).</summary>
+    public bool Swinging => Math.Abs(Turn - TurnGoal) > 0.05f;
+
+    /// <summary>The head itself turns (not only eyes and ears).</summary>
+    public bool Turning => Math.Abs(Turn - TurnGoal) > 0.004f;
+
     public bool Moving => Math.Abs(Turn - TurnGoal) > 0.004f || Math.Abs(earFar - EarFarGoal) > 0.01f || (!AtSide && ((gaze - GazeGoal).Length() > 0.02f || Math.Abs(lids - LidsGoal) > 0.02f
         || Math.Abs(tilt - TiltGoal) > 0.004f || Math.Abs(pitch - PitchGoal) > 0.004f || Math.Abs(pupil - PupilGoal) > 0.02f
         || Math.Abs(earNear - EarNearGoal) > 0.01f || Math.Abs(open - (Mouth == RigMouth.Open ? 1f : 0f)) > 0.02f || Math.Abs(yawn - (Mouth == RigMouth.Yawn ? 1f : 0f)) > 0.02f));
@@ -69,6 +79,7 @@ public sealed class RigTurnedHead
         cfg = settings;
         views = new[] { data.Quarter, data.Front };
         centre = data.HeadCentre;
+        backHead = RigSkinnedLayer.Flat(data.Layers[RigData.BackHead]);
         for (int v = 0; v < 2; v++)
         {
             layers[v] = new RigSkinnedLayer[Parts.Length];
@@ -82,11 +93,15 @@ public sealed class RigTurnedHead
 
     public void CreateTextures()
     {
+        backHead.CreateTexture();
         foreach (RigSkinnedLayer[] view in layers)
         {
             foreach (RigSkinnedLayer layer in view) layer.CreateTexture();
         }
     }
+
+    /// <summary>Half asleep: the head turns slowly.</summary>
+    public bool Drowsy;
 
     /// <summary>Someone else decides how far the head is turned right now (Force).</summary>
     public bool Forced;
@@ -109,7 +124,7 @@ public sealed class RigTurnedHead
     public void Advance(double dt)
     {
         // The turn: quick, with a soft start and stop.
-        double w = 1.0 / Math.Max(0.01, cfg.TurnSec);
+        double w = 1.0 / Math.Max(0.01, cfg.TurnSec * (Drowsy ? 2.2 : 1.0));
         int parts = Math.Max(1, (int)Math.Ceiling(dt / 0.008));
         double h = dt / parts, at = Turn, v = speed;
         for (int i = 0; i < parts; i++)
@@ -156,6 +171,9 @@ public sealed class RigTurnedHead
         Hand(Turn, (float)cfg.QuarterFrom, width, out float side, out float quarterIn);
         Hand(Turn, (float)cfg.FrontFrom, width, out float quarterOut, out float frontIn);
         Hand(Turn, (float)cfg.BackFrom, width, out float frontOut, out float backIn);
+        // The head only draws back over the shoulder once it is past the front view, so that the two faces meet where they change.
+        float over = RigMath.Smooth01((Turn - (float)cfg.BackFrom + 0.04f) / (1.5f - (float)cfg.BackFrom));
+        float meet = (float)cfg.BackMeetPx;
         SideAlpha = side;
         float headTurn = head.Angle - head.RestAngle;
         // The later view lies on top while it comes in, the earlier one while it goes out.
@@ -169,11 +187,14 @@ public sealed class RigTurnedHead
             // The same drawing cannot be on screen twice; between 0.5 and 1.5 there is always the front view.
             RigHeadView v = views[view];
             Vector2 at = v.At;
-            if (mirrored) at.X = 2f * views[1].At.X - at.X;
+            if (mirrored) at = new Vector2(2f * views[1].At.X - at.X + Mathf.Lerp(meet, (float)cfg.BackX, over), at.Y + (float)cfg.BackY * over);
+            else if (view == 1 && Turn > 1f) at.X -= meet * RigMath.Smooth01((Turn - 1f) / ((float)cfg.BackFrom - 1f));
             at.X -= (Turn - middle) * (float)cfg.ParallaxPx - ShakeX;
             // A drawing from the front cannot nod by turning: it moves up and down instead.
             float nods = view == 1 ? 0f : (float)cfg.QuarterNod;
-            at.Y += (nod * (1f - nods) + pitch) * (float)cfg.NodPx;
+            float lift = (nod * (1f - nods) + pitch) * (float)cfg.NodPx, most = (float)cfg.LiftMostPx;
+            // Up only a little, softly held back: any further and the head leaves the ruff.
+            at.Y += lift < 0f ? -most * (float)Math.Tanh(-lift / most) : lift;
             float turn = (mirrored ? -1f : 1f) * (headTurn + pitch) * nods + tilt + Shake;
             Vector2 place = head.Carry(at);
             float side = mirrored ? -1f : 1f;
@@ -182,7 +203,7 @@ public sealed class RigTurnedHead
             void Put(int part, float a, Vector2 shift, Vector2 pivot, float around, float flat = 0f)
             {
                 if (a < 0.004f) return;
-                RigSkinnedLayer layer = layers[view][part];
+                RigSkinnedLayer layer = part == 1 && mirrored ? backHead : layers[view][part];
                 Vector2 px = x, py = y, from = pivot - centre;
                 Vector2 to = place + x * (from.X + shift.X) + y * (from.Y + shift.Y);
                 if (around != 0f)

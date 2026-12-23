@@ -77,9 +77,7 @@ public partial class Main
         panel = new ControlPanel
         {
             Provider = BuildPanelInfo,
-            Portrait = size => content.GetFrame("swat", 1, size),
             RefreshMs = settings.Panel.RefreshMs,
-            PortraitSize = settings.Panel.PortraitSize,
         };
         panel.Acted += OnPanelAction;
         panel.PurrPicked += OnPurrPicked;
@@ -110,9 +108,7 @@ public partial class Main
             shotPanel = new ControlPanel
             {
                 Provider = BuildPanelInfo,
-                Portrait = size => content.GetFrame("swat", 1, size),
                 RefreshMs = settings.Panel.RefreshMs,
-                PortraitSize = settings.Panel.PortraitSize,
                 TestScale = PanelShots[panelShotStep].Scale,
             };
             AddChild(shotPanel);

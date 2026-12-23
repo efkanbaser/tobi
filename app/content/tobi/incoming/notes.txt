@@ -1,5 +1,0 @@
-Phase 7 art review drafts
-
-All 20 frames were made as individual edits from the graded reference cells. Front frames use Tobi's right forepaw (viewer left); slap frames 2 and 3 reach above the ears. Both sheets are 1536 x 1024 RGBA. Frames line up at alpha bottom y330 (front) or y240 (side), relative to their cells. Unused slap cells are fully transparent. Colored contact sheets are included.
-
-Visual self-check still flags body drift and uneven spacing between swat frames 9-11, plus a deeper crouch than intended in slap frame 6. The generated edits vary slightly in fur, scale and planted-paw positions. Review these as drafts before wiring them into animation.

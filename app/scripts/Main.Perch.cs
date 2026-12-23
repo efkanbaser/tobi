@@ -18,6 +18,9 @@ public partial class Main
     Vector2I takeoff, landing;
     double flightArc;                  // arc height of the current flight (rolled per flight)
 
+    long windowLookAt;
+    bool falling;                      // let go in mid-air: he drops instead of jumping
+
     bool Airborne => flightTotal > 0;
     Vector2I Feet => new((int)Math.Round(groundX), groundY);
 
@@ -80,6 +83,7 @@ public partial class Main
         crouching = false;
         if (!Airborne) return;
         flightTotal = 0;
+        falling = false;
         Detach();
         Settle();
         ForgetFocus();
@@ -122,6 +126,7 @@ public partial class Main
             Land();
             return;
         }
+        falling = false;
         facing = landing.X < takeoff.X ? -1 : 1;
         flightLast = t;
         flightElapsed = 0;
@@ -132,6 +137,7 @@ public partial class Main
     void Land()
     {
         flightTotal = 0;
+        falling = false;
         groundX = landing.X;
         groundY = landing.Y;
         Settle();
@@ -149,23 +155,23 @@ public partial class Main
         flightElapsed += (int)Math.Max(0, Math.Min(cfg.FlightStepCapMs, t - flightLast));
         flightLast = t;
         double u = Math.Min(1, flightElapsed / (double)Math.Max(1, flightTotal));
-        Vector2I p = Mix(takeoff, landing, Smooth(u));
-        double arc = flightArc;
+        Vector2I p = falling
+            ? new Vector2I((int)Math.Round(takeoff.X + (landing.X - takeoff.X) * u), (int)Math.Round(takeoff.Y + (landing.Y - takeoff.Y) * u * u))
+            : Mix(takeoff, landing, Smooth(u));
+        double arc = falling ? 0 : flightArc;
         int room = Math.Max(0, p.Y - WorkAreaAt(p).Position.Y - (int)(catSize * cfg.TopMargin));
         p.Y -= Math.Min(room, (int)Math.Round(4 * u * (1 - u) * arc));
         groundX = p.X;
         groundY = p.Y;
 
-        double[] at = cfg.FrameAt != null && cfg.FrameAt.Length >= 3 ? cfg.FrameAt : new[] { 0.14, 0.43, 0.82 };
-        int step = u < at[0] ? 0 : u < at[1] ? 1 : u < at[2] ? 2 : 3;
-        if (actor != null) Render(new Appearance { Pose = "rig", Side = SidePose.Air, U = (float)u, Mirrored = facing < 0, HeartFrame = -1 });
-        else Render(new Appearance { Pose = "jump", Step = step, Mirrored = facing < 0, HeartFrame = -1 });
+        // Falling he reaches for the ground right away.
+        float pose = falling ? Mathf.Lerp(0.6f, 0.97f, (float)u) : (float)u;
+        Render(new Appearance { Pose = "rig", Side = SidePose.Air, U = pose, Mirrored = facing < 0, HeartFrame = -1 });
         MoveWindow();
         if (u >= 1)
         {
             Land();
-            if (actor != null) BeginSideLanding();   // the legs bend instead of a squashed sprite
-            else BeginLandingSquash(t);
+            BeginSideLanding();
         }
     }
 
@@ -230,6 +236,9 @@ public partial class Main
     void CheckWindow(long t)
     {
         if (pressed || hidden || Airborne || t < resumeFocus) return;
+        // On the ground it is enough to look now and then; on a window he has to go along with it.
+        if (perchId == 0 && t < windowLookAt) return;
+        windowLookAt = t + 80;
         long active = 0;
         OsWindow? front = platform.ForegroundWindow();
         if (front != null)
@@ -246,7 +255,7 @@ public partial class Main
         Consider(t, IsEmpty(edge) ? 0 : active, edge, support);
     }
 
-    /// <summary>After dragging: if he was dropped close to the top edge of the active window, he settles on it.</summary>
+    /// <summary>After dragging: if he was let go just below the top edge of the active window, he hops up on it. Above it he falls on it.</summary>
     void DropPet()
     {
         ForgetFocus();
@@ -256,8 +265,74 @@ public partial class Main
         if (IsEmpty(r)) return;
         var cfg = settings.Perch;
         int snap = Math.Max(cfg.DropSnapMinPx, (int)(catSize * cfg.DropSnap));
-        if (groundX >= r.Position.X && groundX < r.End.X && Math.Abs(groundY - r.Position.Y) <= snap)
+        if (groundX >= r.Position.X && groundX < r.End.X && groundY > r.Position.Y && groundY - r.Position.Y <= snap)
             Launch(OnRail(r, Feet.X), front.Value.Id, r, Now);
+    }
+
+    /// <summary>Where the ground is below a point: just above the taskbar.</summary>
+    int Floor(Vector2I at) => WorkAreaAt(at).End.Y - settings.Perch.GroundGapPx;
+
+    /// <summary>
+    /// He was let go in mid-air: he turns upright, falls (with the swing of the hand) and lands on his feet, on the window in front
+    /// if its top edge is below him, otherwise on the ground. False if he is on the ground already.
+    /// </summary>
+    bool BeginFall(long t)
+    {
+        var c = settings.Perch.Fall;
+        double pull = c.GravitySizes * catSize;
+        int floor = Floor(Feet);
+        double throwX = Mathf.Clamp(gripSpeed * c.ThrowShare, -c.ThrowMost, c.ThrowMost) * catSize;
+        gripSpeed = 0f;
+        long window = 0;
+        var edge = new Rect2I();
+        int y = floor;
+        int LandX(int height)
+        {
+            Rect2I area = WorkAreaAt(Feet);
+            double seconds = Math.Sqrt(2.0 * Math.Max(0, height - groundY) / pull);
+            return ClampInt((int)Math.Round(groundX + throwX * seconds), area.Position.X + catSize / 2, area.End.X - catSize / 2);
+        }
+        OsWindow? front = platform.ForegroundWindow();
+        if (front != null && !front.Value.IsOwn)
+        {
+            Rect2I r = UsableEdge(front.Value.Id);
+            if (!IsEmpty(r) && r.Position.Y >= groundY && r.Position.Y < floor)
+            {
+                int at = LandX(r.Position.Y);
+                if (at >= r.Position.X && at < r.End.X)
+                {
+                    window = front.Value.Id;
+                    edge = r;
+                    y = r.Position.Y;
+                }
+            }
+        }
+        int drop = y - groundY;
+        if (drop < catSize * c.LeastSizes)
+        {
+            if (window != 0)
+            {
+                landing = OnRail(edge, Feet.X);
+                landingWindow = window;
+                landingRail = edge;
+                Land();
+            }
+            else if (drop > 0) groundY = y;
+            MoveWindow();
+            return false;
+        }
+        takeoff = Feet;
+        landing = window != 0 ? OnRail(edge, LandX(y)) : new Vector2I(LandX(y), y);
+        landingWindow = window;
+        landingRail = edge;
+        falling = true;
+        facing = sideMirrored ? -1 : 1;
+        flightLast = t;
+        flightElapsed = 0;
+        flightTotal = Math.Max(120, (int)(Math.Sqrt(2.0 * drop / pull) * 1000));
+        flightArc = 0;
+        if (drop > catSize * c.HighSizes) Annoy(c.HighAnnoys, "dropped from high up", t);
+        return true;
     }
 
     /// <summary>"Call to this screen": jump to the bottom-left corner of that screen.</summary>

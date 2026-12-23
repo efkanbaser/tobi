@@ -154,6 +154,9 @@ public sealed class ShakeSettings
     public double EarsDrag { get; set; } = 1.1;
     public double BodyPx { get; set; } = 9;
     public double TailDeg { get; set; } = 26;
+    /// <summary>He grumbles while he does it (mostly), from the first swing on.</summary>
+    public double SoundChance { get; set; } = 0.85;
+    public int SoundAfterMs { get; set; } = 60;
     public double AfterCarryChance { get; set; } = 0.45;
     public double AfterWakeChance { get; set; } = 0.35;
     public double AfterAngerChance { get; set; } = 0.4;
@@ -222,6 +225,15 @@ public sealed class SleepFaceSettings
     public double ViewerChance { get; set; } = 0.5;
     public RangeValue TiltDeg { get; set; } = new(5, 13);
     public double PitchDeg { get; set; } = 48;
+    /// <summary>He lies still for this long, then moves once, over ShiftMs.</summary>
+    public RangeValue ShiftEveryMs { get; set; } = new(25000, 110000);
+    public RangeValue ShiftMs { get; set; } = new(1500, 2800);
+    /// <summary>Instead of a small move: the other way of sleeping; eyes a slit and the head up for a moment.</summary>
+    public double SwapChance { get; set; } = 0.16;
+    public double PeekChance { get; set; } = 0.2;
+    public RangeValue PeekMs { get; set; } = new(2200, 3600);
+    public double PeekUpDeg { get; set; } = 50;
+    public double SighChance { get; set; } = 0.55;
 }
 
 /// <summary>Dreaming: the paws run a little, the tail twitches.</summary>

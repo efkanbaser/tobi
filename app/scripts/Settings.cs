@@ -108,8 +108,6 @@ public sealed class WalkSettings
     public RangeValue IntervalMs { get; set; } = new(18000, 34000);
     public double EdgeMargin { get; set; } = 0.8;
     public double Ramp { get; set; } = 0.23;
-    /// <summary>True: walking plays the drawn cycles (walk.png, trot.png, gallop.png) with locked feet; false: the old puppet rig (Rig.cs).</summary>
-    public bool DrawnCycles { get; set; } = true;
     /// <summary>Tidy-up walks pick a cycle by their speed (sizes per second): below TrotFromSpeed the walk, below GallopFromSpeed the trot, above it the gallop.</summary>
     public double TrotFromSpeed { get; set; } = 1.0;
     public double GallopFromSpeed { get; set; } = 3.0;
@@ -122,7 +120,6 @@ public sealed class WalkSettings
         ["walk"] = 34, ["sniff"] = 33, ["trot"] = 33,
     };
     public PauseSettings Pause { get; set; } = new();
-    public RigStyleSettings RigStyle { get; set; } = new();
     public GaitSet Gaits { get; set; } = new();
 
     /// <summary>The drawn cycle for a walking speed in sizes per second.</summary>
@@ -265,6 +262,8 @@ public sealed class TypingSettings
 
 public sealed class PerchSettings
 {
+    /// <summary>Let go in mid-air.</summary>
+    public FallSettings Fall { get; set; } = new();
     /// <summary>A window must stay the active one for this long before Tobi notices it.</summary>
     public RangeValue FocusDelayMs { get; set; } = new(1500, 2600);
     public int MinHeightPx { get; set; } = 64;
@@ -344,7 +343,6 @@ public sealed class PanelSettings
     public int RestNameMs { get; set; } = 4200;
     public int MessageMs { get; set; } = 8000;
     public int SignalCheckMs { get; set; } = 500;
-    public int PortraitSize { get; set; } = 120;
 }
 
 /// <summary>Tobi's inner world: needs, personality, mood of the day and daily rhythm (see Brain.cs).</summary>
@@ -828,4 +826,19 @@ public static class JsonFile
             GD.PushWarning($"{path} could not be written: {error.Message}");
         }
     }
+}
+
+/// <summary>Let go in mid-air he falls and lands on his feet.</summary>
+public sealed class FallSettings
+{
+    /// <summary>How fast he gets faster, in sizes per second squared.</summary>
+    public double GravitySizes { get; set; } = 22;
+    /// <summary>How much of the speed of the hand he keeps, and the most (sizes per second).</summary>
+    public double ThrowShare { get; set; } = 0.6;
+    public double ThrowMost { get; set; } = 5;
+    /// <summary>A shorter drop than this is just being set down.</summary>
+    public double LeastSizes { get; set; } = 0.12;
+    /// <summary>From higher than this it annoys him by that much.</summary>
+    public double HighSizes { get; set; } = 4;
+    public double HighAnnoys { get; set; } = 0.3;
 }

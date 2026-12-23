@@ -7,7 +7,7 @@ namespace Tobi;
 /// <summary>
 /// Full rig: Tobi is only ever drawn by the side rig. His behaviour still asks for the drawings of before by name (sit, rest, sleep,
 /// groom...); here every one of them becomes a posture of the rig, and he moves smoothly from one posture to the next.
-/// The postures are in settings.json "rig.postures", the time to get into each in "rig.postureMs". rig.fullRig = false: the drawings.
+/// The postures are in settings.json "rig.postures", the time to get into each in "rig.postureMs".
 /// </summary>
 public partial class Main
 {
@@ -26,10 +26,8 @@ public partial class Main
     float lookPitch;               // head up (negative) or down toward the cursor, radians
     double lookAt;
 
-    bool FullRig => actor != null && settings.Rig.FullRig && postures.Count > 0;
-
     /// <summary>He stands on all fours, side-on (and could walk or jump at once).</summary>
-    bool OnFeet => FullRig ? sideShown && posture == Standing : sideShown;
+    bool OnFeet => sideShown && posture == Standing;
 
     void LoadPostures()
     {
@@ -73,6 +71,7 @@ public partial class Main
             case "stretch": want = step == 3 ? Standing : "bow"; break;
             case "bigStretch": want = step <= 4 ? "bow" : step <= 8 ? "reach" : Standing; shut = step is >= 2 and <= 4; break;
             case "groom": want = step < 2 ? "lick" : "wipe"; shut = step >= 2; break;
+            case "givePaw": want = step == 1 ? "givePaw" : "sit"; break;
             case "scratch": want = step == 3 ? "sit" : "scratch"; scratchOn = step == 1; break;
             case "roll": want = "rub"; shut = step is 1 or 2; break;
             case "knead": want = step == 1 ? "knead" : "sit"; break;
@@ -91,6 +90,7 @@ public partial class Main
                 break;
             case "bend": g.Side = SidePose.Bite; g.U = 0.5f; want = Standing; break;
         }
+        if (sleepSwap && want is "sleep" or "sleepLoaf") want = want == "sleep" ? "sleepLoaf" : "sleep";
         if (g.Pose is not ("standUp" or "sitToLoaf" or "wakeLoaf" or "wakeCurl" or "wakeBelly")) lastRiseStep = -1;
         if (pressed && dragged) want = HeldPosture;
         if (g.Side == SidePose.None) g.Side = SidePose.Posture;
@@ -177,6 +177,9 @@ public partial class Main
                 pose.ChestX += amount * (float)(Math.Sin(a - 0.9) * s.BodyPx);
                 break;
             }
+            case "givePaw":
+                pose.SlapY += 9f * inside * (float)Math.Sin(sec * Math.Tau * 0.7);
+                break;
             case "rub":
                 pose.Neck += 0.22f * inside * (float)Math.Sin(sec * Math.Tau * 0.8);
                 pose.ChestX += 26f * inside * (float)Math.Sin(sec * Math.Tau * 0.8 + 0.9);
@@ -213,7 +216,8 @@ public partial class Main
             Vector2 to = watchedAt;
             wanted = Math.Clamp(Math.Atan2(to.Y, Math.Max(Math.Abs(to.X), 0.6)), -settings.Rig.LookUpDeg * Math.PI / 180.0, settings.Rig.LookDownDeg * Math.PI / 180.0);
         }
-        if (Alive && posture == "sleep") wanted = settings.Alive.Sleep.PitchDeg * Math.PI / 180.0 * inside;   // the chin on his paws
+        if (Alive && posture == "sleep") wanted = (settings.Alive.Sleep.PitchDeg + lie[LiePitch]) * Math.PI / 180.0 * inside;   // the chin on his paws
+        if (Alive && sleepFace) wanted -= Peek(t) * (posture == "sleep" ? 1.0 : 0.4) * settings.Alive.Sleep.PeekUpDeg * Math.PI / 180.0;
         double dt = Math.Clamp(now - lookAt, 0.0, 100.0);
         lookAt = now;
         lookPitch += (float)((wanted - lookPitch) * (1.0 - Math.Exp(-dt / 160.0)));
@@ -223,7 +227,7 @@ public partial class Main
     }
 
     /// <summary>He is on his way from one posture to another.</summary>
-    bool PostureMoving => FullRig && NowExact - postureAt < postureMs + 60;
+    bool PostureMoving => NowExact - postureAt < postureMs + 60;
 
     bool PostureBusy => posture is "lick" or "wipe" or "scratch" or "rub" or "type" or "hunt" || IsHeld;
 

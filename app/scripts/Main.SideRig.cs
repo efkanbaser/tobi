@@ -4,9 +4,8 @@ using Godot;
 namespace Tobi;
 
 /// <summary>
-/// The side rig (Rig/): whenever Tobi is side-on (walking, standing, turning, window jumps, tidying up) he is drawn by it
-/// instead of the sprites. Front views stay sprites. The two are joined by a short cross-fade.
-/// Numbers are in settings.json "rig" (gaits in "rigProto"); rig.enabled = false keeps the sprites and drawn cycles.
+/// Tobi is drawn by the rig (Rig/): one layered picture, moved live. Here it is told what he does in every frame.
+/// Numbers are in settings.json "rig" (gaits in "rigProto").
 /// </summary>
 public partial class Main
 {
@@ -18,43 +17,37 @@ public partial class Main
     double sideAt;
     bool sideFlipTo;               // the direction he turns to (mirrored or not)
     long sideFlipMs = 1;
-    long sideFlipAt = -1, sideFadeAt, sideFadeMs;
+    long sideFlipAt = -1;
     bool sideStill;
-    bool sideFading, sideFadeToRig;
     double sideX, sideY;
     // [forward, up] in sizes: the mouth standing and biting, and where the slapping paw lands.
     double[] sideStandMouth, sideBiteMouth, sidePawPoint;
     int bottomMargin;          // window height below the ground point (only with the rig)
 
-    /// <summary>The rig is moving (or fading in or out), so every screen refresh counts.</summary>
-    bool SideMoving => sideFading || (sideShown && !sideStill);
+    bool sideFull;             // he really moves
 
-    double[] TidyBitePoint => actor == null ? settings.Tidy.BiteMouth : sideBiteMouth;
-    double[] TidyPawPoint => actor == null ? settings.Tidy.PawPoint : sidePawPoint;
+    /// <summary>He really moves, so every screen refresh counts.</summary>
+    bool SideFull => sideShown && sideFull;
+
+    /// <summary>He goes somewhere, turns around or swings from the hand.</summary>
+    bool SideTravels => walking || tidy != null || sideFlipAt >= 0 || actor.Hang.Grip != RigGrip.None;
+
+    double[] TidyBitePoint => sideBiteMouth;
+    double[] TidyPawPoint => sidePawPoint;
 
     void CreateSideRig()
     {
         var cfg = settings.Rig;
-        if (cfg == null || !cfg.Enabled) return;
-        try
-        {
-            RigProtoSettings tuning = settings.RigProto ?? new RigProtoSettings();
-            tuning.CanvasToSize = cfg.CanvasToSize;
-            RigData data = RigData.Load();
-            var created = new RigActor(data, tuning, cfg);
-            RigActor.Probe(data, tuning, cfg, default, out sideStandMouth, out _);
-            RigActor.Probe(data, tuning, cfg, RigPoses.For(cfg, SidePose.Bite, 1f, false), out sideBiteMouth, out _);
-            RigActor.Probe(data, tuning, cfg, RigPoses.For(cfg, SidePose.SlapHit, 1f, false), out _, out sidePawPoint);
-            actor = created;
-            LoadPostures();
-            rigView = new RigView(actor) { Visible = false };
-            AddChild(rigView);
-        }
-        catch (Exception error)
-        {
-            actor = null;
-            GD.PushWarning($"The side rig could not be built, Tobi uses his sprites: {error.Message}");
-        }
+        RigProtoSettings tuning = settings.RigProto;
+        tuning.CanvasToSize = cfg.CanvasToSize;
+        RigData data = RigData.Load();
+        RigActor.Probe(data, tuning, cfg, default, out sideStandMouth, out _);
+        RigActor.Probe(data, tuning, cfg, RigPoses.For(cfg, SidePose.Bite, 1f, false), out sideBiteMouth, out _);
+        RigActor.Probe(data, tuning, cfg, RigPoses.For(cfg, SidePose.SlapHit, 1f, false), out _, out sidePawPoint);
+        actor = new RigActor(data, tuning, cfg);
+        LoadPostures();
+        rigView = new RigView(actor) { Visible = false };
+        AddChild(rigView);
     }
 
     // ---------------------------------------------------------------- poses
@@ -79,12 +72,9 @@ public partial class Main
         double now = NowExact;
         bool sniff = tidy == null && g.Side == SidePose.Walk && gait == Gait.Sniff;
         RigPose target = RigPoses.For(cfg, g.Side, g.U, sniff);
-        if (FullRig)
-        {
-            StepAlive(g, t);
-            StepHead(g, t);
-            target = ComposeFull(g, target, t);
-        }
+        StepAlive(g, t);
+        StepHead(g, t);
+        target = ComposeFull(g, target, t);
         if (entering)
         {
             actor.Cat.ResetStance();
@@ -97,7 +87,7 @@ public partial class Main
             sideAt = now - refreshMs;
             sideX = groundX;
             sideY = groundY;
-            StartHandoff(true, g.Snap, t);
+            rigView.Visible = true;
         }
 
         // Turning around: the head goes first, then the body follows past the front view while the paws step around.
@@ -124,13 +114,21 @@ public partial class Main
 
         double dx = groundX - sideX, dy = groundY - sideY;
         bool heart = g.HeartFrame >= 0;
-        bool still = !entering && !sideFading && !(FullRig && (PostureMoving || PostureBusy || actor.Head is { Moving: true })) && sideFlipAt < 0 && !AliveBusy(t) && !heart && dx == 0 && dy == 0
+        bool still = !entering && !(PostureMoving || PostureBusy || actor.Head is { Moving: true }) && sideFlipAt < 0 && !AliveBusy(t) && !heart && dx == 0 && dy == 0
             && RigPose.Near(actor.Cat.Pose, target) && AllPlanted();
         // Standing and breathing: a modest redraw rate.
         sideStill = still;
-        if (still && now - sideAt < 1000.0 / Math.Max(1, cfg.BreathFps)) return;
+        sideFull = !still && (entering || PostureMoving || PostureBusy || actor.Head is { Swinging: true } || sideFlipAt >= 0 || AliveLively(t) || heart || dx != 0 || dy != 0
+            || g.Side is not (SidePose.Posture or SidePose.Stand) || !AllPlanted());
+        if (Stats && sideFull)
+        {
+            CountWhy(entering ? "entering" : PostureMoving ? "posture" : PostureBusy ? "busy posture" : actor.Head is { Swinging: true } ? "head" : sideFlipAt >= 0 ? "turning around"
+                : AliveLively(t) ? "lively" : heart ? "heart" : dx != 0 || dy != 0 ? "moved" : !AllPlanted() ? "paws" : g.Side.ToString());
+        }
+        if (still && now - sideAt < 1000.0 / Math.Max(1, IsSleeping(t) ? cfg.AsleepFps : cfg.BreathFps)) return;
+        statDrawn++;
 
-        double dt = Math.Clamp(now - sideAt, 0, Math.Max(1, cfg.MaxStepMs)) / 1000.0;
+        double dt = Math.Clamp(now - sideAt, 0, Math.Max(1, sideFull ? cfg.MaxStepMs : 120)) / 1000.0;
         double speed = 0;
         if (g.Side == SidePose.Walk && dt > 0)
         {
@@ -143,9 +141,11 @@ public partial class Main
         sideY = groundY;
         double blend = Striking(t) || g.Side == SidePose.SlapRaise || g.Side == SidePose.SlapHit ? cfg.Slap.BlendSec
             : g.Side == SidePose.Air || g.Side == SidePose.Land ? cfg.AirBlendSec : cfg.PoseBlendSec;
-        actor.Advance(dt, speed, SideGait(), target, blend);
-        actor.EyesShut = t - pettedAt < eyesClosedMs || t < slowBlinkUntil || (FullRig && postureEyesShut);
-        if (FullRig) actor.Cat.Asleep += ((IsSleeping(t) ? 1f : 0f) - actor.Cat.Asleep) * (float)Math.Min(1.0, dt * 1.5);
+        // The rig takes small steps only: a calm picture may be several of them.
+        int steps = Math.Max(1, (int)Math.Ceiling(dt / 0.045));
+        for (int i = 0; i < steps; i++) actor.Advance(dt / steps, speed, SideGait(), target, blend);
+        actor.EyesShut = t - pettedAt < eyesClosedMs || t < slowBlinkUntil || (postureEyesShut && Peek(t) < 0.55f);
+        actor.Cat.Asleep += ((IsSleeping(t) ? 1f : 0f) - actor.Cat.Asleep) * (float)Math.Min(1.0, dt * 1.5);
         StepHang(dt);
         actor.Place(catSize, sideMirrored, (float)(groundX - Math.Round(groundX)));
 
@@ -161,11 +161,9 @@ public partial class Main
         view.HeartScale = g.SmallHeart ? (float)settings.Petting.SleepyHeartScale : 1f;
         view.ShowHeartOnly(g.HeartFrame, catSize, heartAt);
         if (Alive) ShowAngerMark(t);
-        if (FullRig) view.ShowKeyboard(g.Pose == "type" ? g.Step : -1, (sideMirrored ? -1 : 1) * (float)settings.Rig.KeyboardForward * catSize, catSize);
+        view.ShowKeyboard(g.Pose == "type" ? g.Step : -1, (sideMirrored ? -1 : 1) * (float)settings.Rig.KeyboardForward * catSize, catSize);
 
-        float shadowX = (float)((sideMirrored ? -1 : 1) * cfg.OffsetForward * catSize);
-        float shadowWidth = (float)cfg.ShadowWidth;
-        if (FullRig) PostureShadow(out shadowX, out shadowWidth);
+        PostureShadow(out float shadowX, out float shadowWidth);
         rigView.Present(shadowWidth, catSize, shadowX, actor.Cat.Pose.Air < 0.5f && actor.Cat.Pose.TailFree < 0.5f);
 
         sideHull.Begin();
@@ -180,7 +178,6 @@ public partial class Main
             foreach (Vector2 point in Region.HeartBox(catSize)) sideHull.Add(point + heartAt);
         }
         if (!staged) AddAngerPoints(sideHull);
-        if (sideFading) view.AddFramePoints(sideHull);
         SetHitRegion(sideHull.End((float)cfg.HullEpsilonPx));
     }
 
@@ -193,81 +190,12 @@ public partial class Main
         return true;
     }
 
-    /// <summary>A sprite is about to be drawn: if the rig was shown, it fades out over it.</summary>
-    void LeaveSide(Appearance g, long t)
-    {
-        if (!sideShown) return;
-        sideShown = false;
-        sideFlipAt = -1;
-        lastKey = "";
-        StartHandoff(false, g.Snap, t);
-    }
-
-    /// <summary>The region of a sprite frame, with the rig still around it while the rig fades out.</summary>
-    Vector2[] WithSideRegion(Vector2[] region)
-    {
-        Vector2[] rigRegion = sideHull.Polygon;
-        if (!sideFading || rigRegion == null) return region;
-        var points = new Vector2[region.Length + rigRegion.Length];
-        region.CopyTo(points, 0);
-        rigRegion.CopyTo(points, region.Length);
-        return Geometry2D.ConvexHull(points);
-    }
-
-    // ---------------------------------------------------------------- hand-off between sprite and rig
-
-    void StartHandoff(bool toRig, bool snap, long t)
-    {
-        view.CancelFade();
-        if (FullRig)
-        {
-            // There is no drawing to fade from: the rig is all there is, and the view only shows hearts and the keyboard.
-            sideFading = false;
-            rigView.Visible = true;
-            rigView.Modulate = view.SelfModulate = Colors.White;
-            rigView.ZIndex = view.ZIndex = 0;
-            return;
-        }
-        sideFading = true;
-        sideFadeToRig = toRig;
-        sideFadeAt = t;
-        sideFadeMs = snap ? 0 : Math.Max(0, settings.Rig.HandoffMs);
-        rigView.Visible = true;
-        // The outgoing picture is on top.
-        rigView.ZIndex = toRig ? 0 : 1;
-        view.ZIndex = toRig ? 1 : 0;
-        StepHandoff(t);
-    }
-
-    void StepHandoff(long t)
-    {
-        if (!sideFading) return;
-        float u = sideFadeMs <= 0 ? 1f : Mathf.Clamp((t - sideFadeAt) / (float)sideFadeMs, 0f, 1f);
-        // One of the two is always opaque, so he never looks see-through.
-        float into = Math.Min(1f, 2f * u), away = Math.Min(1f, 2f * (1f - u));
-        float rigAlpha = sideFadeToRig ? into : away, spriteAlpha = sideFadeToRig ? away : into;
-        rigView.Modulate = new Color(rigAlpha, rigAlpha, rigAlpha, rigAlpha);
-        view.SelfModulate = new Color(spriteAlpha, spriteAlpha, spriteAlpha, spriteAlpha);
-        if (u < 1f) return;
-        sideFading = false;
-        view.ZIndex = 0;
-        if (!sideFadeToRig)
-        {
-            rigView.Visible = false;
-            lastKey = "";
-        }
-    }
-
     /// <summary>Forgets the rig (hidden, new size): the next side-on frame starts afresh.</summary>
     void ResetSide()
     {
-        if (actor == null) return;
         sideShown = false;
-        sideFading = false;
         sideFlipAt = -1;
         rigView.Visible = false;
-        view.ZIndex = 0;
-        view.SelfModulate = Colors.White;
     }
 
     // ---------------------------------------------------------------- paw prints, mouth
@@ -288,8 +216,6 @@ public partial class Main
     /// <summary>The centre of a carried icon for a cat whose feet are at this point and who faces this way.</summary>
     Vector2 HeldCenter(Vector2 feet, int face)
     {
-        if (actor == null)
-            return PointOnCat(feet, face, settings.Tidy.WalkMouth) + new Vector2(0, (float)(settings.Tidy.HoldDrop * catSize));
         var drop = new Vector2(0, (float)(settings.Rig.Bite.HoldDrop * catSize));
         if (!sideShown) return PointOnCat(feet, face, sideStandMouth) + drop;
         // The rig is placed on whole pixels plus its own fraction of a pixel, which the mouth already contains.

@@ -3,6 +3,9 @@ using Godot;
 
 namespace Tobi;
 
+/// <summary>How he walks: a stroll, sniffing the ground, or a run.</summary>
+public enum Gait { Walk = 0, Sniff = 1, Trot = 2 }
+
 /// <summary>
 /// Tobi's behavior (moved over from the old Tobi.cs, Behavior.cs and Variety.cs).
 /// Every number is a range rolled with the dice; choices are weighted and remember what was chosen recently.
@@ -20,9 +23,7 @@ public partial class Main
         public int ShakeX;
         /// <summary>Breathing is applied (the hit region keeps room for it).</summary>
         public bool Breathing;
-        public bool Mirrored, UseRig;
-        public Gait Gait;
-        public RigStyle Style;
+        public bool Mirrored;
         /// <summary>A change of state may cross-fade into this frame (see Render). Cut: a running cross-fade ends at once.</summary>
         public bool Fade, Cut;
         /// <summary>Drawn by the side rig doing this (None: the sprite above), U = progress or amount of the pose.</summary>
@@ -50,12 +51,10 @@ public partial class Main
     bool walking;
     double distance, routeLength, walkSpeed, walkRatio;
     bool strideDone;           // the last stride of this route is finished (he stops where the cycle is close to standing)
-    string lastGroup = "", lastCycleId = "";   // what was drawn last (cross-fade), and the walking cycle last drawn
     Gait? forcedGait;          // test button: the next walk uses this gait
     Gait gait;
     string lastGait;
     WalkKind walkKind;
-    RigStyle walkStyle = RigStyle.Neutral;
     double pauseAt = -1;       // distance at which the pause happens (-1 = none)
     long pauseUntil;           // > 0 while he is pausing on the way
     bool underPending;         // a decision is waiting for him to arrive under a window
@@ -204,7 +203,6 @@ public partial class Main
             && t - lastInteraction < SleepAfter)
             StartWalk();
         if (walking) WalkStep(t);
-        DropPrint(t);
 
         if (t > nextBlink + blinkLength) ScheduleBlink(t, settings.Blink.IntervalMs);
         bool sleeping = IsSleeping(t);
@@ -293,8 +291,6 @@ public partial class Main
         g.HeartFrame = t - pettedAt < settings.Petting.HeartMs ? (int)((t - pettedAt) / 16.667) : -1;
         g.SmallHeart = sleeping;
         Render(g);
-
-        if (!FullRig && !walking && !pressed && !sleeping && activity == null) content.Warm(catSize);
     }
 
     void Render(Appearance g)
@@ -305,102 +301,18 @@ public partial class Main
             MoveWindow();
         }
         long now = Now;
-        StepHandoff(now);
-        if (FullRig)
-        {
-            if (g.Side == SidePose.None) TranslateToRig(ref g);
-            else TakePosture(Standing);
-        }
-        if (actor != null && g.Side != SidePose.None)
-        {
-            RenderSide(g, now);
-            lastGroup = "side";
-            lastKey = "";
-            return;
-        }
-        LeaveSide(g, now);
-        // Scale changes are rounded to a quantum, so the sprite is only redrawn when the change is visible (low CPU).
-        float quantum = (float)Math.Max(0.0005, settings.Liveliness.Breathing.Quantum);
-        int qx = (int)Math.Round(g.SX / quantum), qy = (int)Math.Round(g.SY / quantum);
-        int bucket = qx != 0 || g.ShakeX != 0 || qy < 0 ? 2 : qy > 0 || g.Breathing ? 1 : 0;
-        string key = g.UseRig
-            ? $"y{(int)g.Gait}:{g.Step}:{g.Mirrored}:{g.HeartFrame}:{g.Style?.Id ?? 0}"
-            : $"{g.Pose}:{g.Step}:{g.Mirrored}:{g.HeartFrame}:{qx}:{qy}:{g.ShakeX}:{bucket}";
-        if (key == lastKey) return;
-        lastKey = key;
-
-        // A change of drawn state with no frames of its own between the two cross-fades (the old frame fades out on top).
-        // Walking cycles, sequence frames, typing and swat frames, tidying and dragging never fade.
-        string group = FadeGroup(g);
-        if (g.Fade)
-        {
-            if (group != lastGroup && lastGroup.Length > 0 && lastGroup != "side" && !g.UseRig) view.BeginFade(Dice.RollMs(settings.Poses.CrossFadeMs));
-        }
-        else if (g.Cut)
-        {
-            view.CancelFade();
-        }
-        lastGroup = group;
-        view.HeartScale = g.SmallHeart ? (float)settings.Petting.SleepyHeartScale : 1f;
-
-        bool showHeart = g.HeartFrame >= 0;
-        if (g.UseRig)
-        {
-            view.ShowRig(content.Rig, g.Gait, g.Step, g.Mirrored, catSize, g.HeartFrame, g.Style);
-            SetHitRegion(WithSideRegion(content.RigRegion(g.Gait, catSize, g.Mirrored, showHeart)));
-        }
-        else
-        {
-            var frame = content.GetFrame(g.Pose, g.Step, catSize);
-            view.ShowFrame(frame, g.Mirrored, catSize, g.HeartFrame, g.Pose == "type" ? g.Step : -1, 1f + qx * quantum, 1f + qy * quantum, g.ShakeX);
-            SetHitRegion(WithSideRegion(FrameRegion(frame, g.Mirrored, showHeart, bucket)));
-        }
+        if (g.Side == SidePose.None) TranslateToRig(ref g);
+        else TakePosture(Standing);
+        RenderSide(g, now);
+        lastKey = "";
     }
 
-    /// <summary>The state a frame belongs to. The cross-fade runs when it changes (a blink stays in the sit, rest poses are told apart by their number).</summary>
-    static string FadeGroup(Appearance g)
-    {
-        if (g.UseRig) return "rig";
-        string pose = g.Pose == "blink" ? "sit" : g.Pose;
-        if (pose == "rest") pose = "rest" + g.Step / 4;
-        return g.Mirrored ? pose + "m" : pose;
-    }
-
-    /// <summary>
-    /// The drawn walking cycle of this walk: walk (and sniff), trot, and for zoomies the gallop (a trot while the speed ramps at the ends of a leg).
-    /// Null when drawn cycles are off or missing: the puppet rig walks.
-    /// </summary>
-    DrawnCycle WalkCycle()
-    {
-        if (!settings.Walk.DrawnCycles) return null;
-        string id = gait == Gait.Trot ? "trot" : "walk";
-        if (walkKind == WalkKind.Zoom) id = walkRatio >= settings.Walk.GallopMinRatio ? "gallop" : "trot";
-        return content.Cycle(id) ?? content.Cycle("walk");
-    }
-
-    /// <summary>One frame of a walk: the cycle frame that belongs to the distance walked (feet locked), or the rig.</summary>
+    /// <summary>One frame of a walk.</summary>
     void WalkLook(ref Appearance g)
     {
         g.Cut = true;
-        if (actor != null)
-        {
-            g.Pose = "rig";
-            g.Side = SidePose.Walk;
-            return;
-        }
-        DrawnCycle cycle = WalkCycle();
-        if (cycle == null)
-        {
-            g.UseRig = true;
-            g.Gait = gait;
-            g.Style = walkStyle;
-            g.Step = Rig.PoseAt(distance, catSize, gait, walkStyle.StrideScale);
-            return;
-        }
-        g.Pose = cycle.Pose;
-        g.Step = cycle.FrameAt(distance, catSize);
-        g.Fade = lastCycleId.Length > 0 && lastCycleId != cycle.Pose;   // only when he changes between walk, trot and gallop
-        lastCycleId = cycle.Pose;
+        g.Pose = "rig";
+        g.Side = SidePose.Walk;
     }
 
     // ---------------------------------------------------------------- reactions (click and tray menu)
@@ -512,7 +424,7 @@ public partial class Main
             BeginShake(t);
             return;
         }
-        if ((id == "scratch" && !FullRig) || (RigHabit(id) && !Alive)) id = "groom";   // there are no drawings of these
+        if (RigHabit(id) && !Alive) id = "groom";
         BeginHabit(id, t);
         var a = content.Activity(id);
         if (a?.Steps == null || a.Steps.Length < 2) return;
@@ -722,18 +634,6 @@ public partial class Main
 
     static Gait ParseGait(string name) => name == "sniff" ? Gait.Sniff : name == "trot" ? Gait.Trot : Gait.Walk;
 
-    RigStyle RollStyle()
-    {
-        var s = settings.Walk.RigStyle;
-        return new RigStyle
-        {
-            TailLift = Dice.Roll(s.TailLift),
-            TailSwing = Dice.Roll(s.TailSwing),
-            HeadTilt = Dice.Roll(s.HeadTilt),
-            StrideScale = Dice.Roll(s.StrideScale),
-        };
-    }
-
     /// <summary>Starts a walk. dir 0 = toward the middle of the area; length below 0 = rolled from the gait.</summary>
     void StartWalk(int dir = 0, double length = -1, WalkKind kind = WalkKind.Free)
     {
@@ -781,13 +681,11 @@ public partial class Main
         pauseAt = (kind == WalkKind.Free || kind == WalkKind.Under) && routeLength > catSize && brain.Chance("walkPause", pause.Chance)
             ? routeLength * Dice.Uniform(pause.AtRoute)
             : -1;
-        walkStyle = RollStyle();
         lastWalkTick = NowExact;
         nextPrint = t;
         distance = 0;
         walkRatio = 0;
         strideDone = false;
-        lastCycleId = "";
         walking = true;
         prints.BeginWalk(WorkArea, groundY, catSize);
         BeginWalkTransition(previousFacing);
@@ -847,18 +745,6 @@ public partial class Main
         groundX += facing * stepDist;
         MoveWindow();
         bool atEnd = room <= stepDist || distance >= routeLength - .001;
-        if (atEnd && !strideDone && room > stepDist + .001)
-        {
-            // The route is walked: he finishes the stride he is in, so he stops where the cycle is close to standing.
-            strideDone = true;
-            DrawnCycle cycle = actor != null ? null : WalkCycle();   // the rig settles its feet by itself
-            double extra = cycle == null ? 0 : cycle.DistanceToStand(distance, catSize);
-            if (extra > .5 && room - stepDist > extra)
-            {
-                routeLength = distance + extra;
-                atEnd = false;
-            }
-        }
         if (atEnd)
         {
             bool arrived = underPending, zoom = walkKind == WalkKind.Zoom, edge = walkKind == WalkKind.Edge;
@@ -896,17 +782,4 @@ public partial class Main
         lastWalkTick = NowExact;
     }
 
-    void DropPrint(long t)
-    {
-        if (actor != null) return;   // the rig drops a print wherever it sets a foot down
-        if (!walking || pauseUntil > 0 || seqKind == SeqKind.WalkStart || !leavePrints || t < nextPrint) return;
-        long printMs = Dice.RollMs(settings.Walk.ForGait(gait).PrintMs);
-        if (walkKind == WalkKind.Zoom) printMs = (long)Math.Round(printMs * settings.Liveliness.Rare.Zoomies.PrintFactor);
-        nextPrint = t + Math.Max(20, printMs);
-        int printSize = Math.Max(settings.PawPrints.MinSize, catSize / 10);
-        var pos = new Vector2I(
-            Ground.X - facing * catSize * 53 / 100 - printSize / 2,
-            groundY - printSize - ((int)(distance / (catSize * .23)) % 2) * 4);
-        prints.Add(pos, printSize, facing, t);
-    }
 }

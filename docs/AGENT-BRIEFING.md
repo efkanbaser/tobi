@@ -75,7 +75,7 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
   - liveliness: breathing, slow blinks, zoomies and startles;
   - new poses;
   - the desktop tidy-up with a layout designer.
-- **Phase 7, "one Tobi look", is in progress (version 0.7.0, not yet exported as final):**
+- **Phase 7, "one Tobi look" (version 0.7.0): finished in code, the final build is being checked. The drawings mentioned below were removed; only the rig is left:**
   - all sheets colour-graded to one look;
   - clean clicking (a press waits for a real drag);
   - smoother transitions: falling asleep with a yawn, waking up gently, sleepy pets, cross-fades;
@@ -102,16 +102,15 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 ## 9. Your current task
 
-### Full rig 6 candidate (building: low reasoning; looking at the pictures in steps 4 and 5: full reasoning)
+### Tobi 0.7.0, final build 2 (low reasoning is enough, except for step 4)
 
-New since candidate 5: more room above and below him while he is carried, no heart while he is angry, and the capture takes pictures of the panel itself. You do not need to control any window.
+New since 0.7.0-final: the head when he looks back over his shoulder (two new pictures: back_head.png, neck_back.png), how far the head rises when he looks up, and less work while he sits. Everything else passed and needs no new check.
 
-1. Fresh, unchanged copy of the repository. Build: 0 errors, 0 warnings. Tests: 65 pass.
-2. Export `Tobi-0.7.0-fullrig6-candidate`.
-3. Run one capture in the visible desktop session: `tobi.exe --capture "<workspace>\cap-fullrig6"` (about 108 s). Nobody should use the mouse or keyboard while it runs. The log has no errors or warnings.
-4. Carrying, seconds 70 to 90 (scruff, head, tail, front paw, back paw, body; 3.3 s each, he is let go after 2.5 s). The desktop pictures now show the full height of his window while he hangs. Look at every picture of the tail and paw carries: no tail, ear or paw may end in a straight cut. Every carry should last its 2.5 s, and he sits upright afterwards. The point he is held by: add the x, y of index.txt to its place in the picture; it should move smoothly, not jump.
-5. The panel: six pictures, panel_en_100.png to panel_tr_150.png. 12 buttons under "Spend time with Tobi", no text cut off, nothing overlapping, the bottom row fully visible. The log says for each how large the window is and how much its content needs (before scaling). The scale may be a little smaller than asked if the screen is too low; that is fine.
-6. Report as in section 8, with the paths and the six panel lines of the log.
+1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass.
+2. Export `Tobi-0.7.0-final2` (release). The log of a normal start has no line "The turned head is incomplete".
+3. CPU: start `tobi.exe --stats` for 6 minutes while nobody uses the mouse or keyboard, close it, and report all lines "Stats: ..." completely, including the new part "full speed for: ...". Goal: below 10% of one core asleep, below 20% awake without walking. Report misses as numbers, not as a failure of the build.
+4. One capture with the release build: `tobi.exe --capture "<workspace>\cap-070final2"` (about 124 s; nobody uses the mouse or keyboard; no errors or warnings in the log). Look closely at 62 to 70 s: at about 65 to 66 s he looks back over his shoulder. Head, neck and chest must be one outline, without a gap, a hump or fur sticking out, and there must be no two faces at once for longer than one picture.
+5. Report as in section 8, with the paths.
 
 ## 10. Reasoning level
 

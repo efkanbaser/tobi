@@ -3,11 +3,13 @@ namespace Tobi;
 sealed class Runner
 {
     readonly RigData data; readonly RigProtoSettings tun; readonly RigSettings rig;
+    static readonly bool Plain=System.Environment.GetEnvironmentVariable("PLAIN")!=null;
     static readonly bool Dark=System.Environment.GetEnvironmentVariable("DARK")!=null;
     public Runner(RigData d,RigProtoSettings t,RigSettings r){data=d;tun=t;rig=r;}
     // run mode: walk  args: walk out W H fps size bones speeds "t:speed,t:speed" dur camfollow(0/1)
     public void Run(string[] a){
         if(a[0]=="check"){Check(a);return;}
+        if(a[0]=="time"){Time();return;}
         if(a[0]=="pose"){Poses(a);return;}
         if(a[0]=="posture"){Postures(a);return;}
         string outp=a[1];int W=int.Parse(a[2]),H=int.Parse(a[3]);double fps=double.Parse(a[4]);int size=int.Parse(a[5]);bool bones=a[6]=="1";
@@ -22,7 +24,7 @@ sealed class Runner
                 double acc=3.0;speed+=Math.Clamp(want-speed,-acc*dt,acc*dt);
                 actor.Advance(dt,speed,0,default,0.05);x+=speed*size*dt;}
             float sx=follow?W*0.5f:(float)((x%(W+size*2.4))-size*0.6);
-            if(Dark){ras.Clear(28,28,30);ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);ras.Line((int)gy,200,194,180);}
+            if(Dark){ras.Clear(28,28,30);if(!Plain)ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);if(!Plain)ras.Line((int)gy,200,194,180);}
             float off=follow?(float)(x%(size*0.25)):0;for(float m=-off;m<W;m+=size*0.25f)ras.Rect((int)m,(int)gy,2,6,170,160,140);
             actor.Place(size,false,0);
             foreach(var L in actor.DebugLayers)ras.Layer(L,new Vector2(sx,gy),data.Layers[L.Name].Width,data.Layers[L.Name].Height);
@@ -31,6 +33,16 @@ sealed class Runner
             for(int i=0;i<buf.Length;i++)buf[i]=(byte)Math.Clamp(ras.Frame[i]+.5f,0,255);fs.Write(buf);
         }
         Console.WriteLine(n+" frames");
+    }
+
+    // time: how long one frame of him takes (milliseconds), without the drawing itself
+    void Time(){
+        var actor=new RigActor(data,tun,rig);var hull=new RigHull();int points=0;foreach(var L in actor.DebugLayers)points+=L.Screen.Length;
+        var all=new System.Text.Json.JsonSerializerOptions{PropertyNameCaseInsensitive=true};var sit=System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,RigPosture>>(PosturesOfSettings(),all)["sit"].ToPose();
+        actor.Head.TurnGoal=1;double[] sum=new double[4];int n=3000;for(int i=0;i<n+300;i++){if(i==300){Array.Clear(sum);GC.Collect();}
+            long t0=System.Diagnostics.Stopwatch.GetTimestamp();actor.Advance(1/60.0,0,0,sit,0.05);long t1=System.Diagnostics.Stopwatch.GetTimestamp();actor.Place(150,false,0);long t2=System.Diagnostics.Stopwatch.GetTimestamp();hull.Begin();actor.AddPoints(hull);
+            long t3=System.Diagnostics.Stopwatch.GetTimestamp();actor.Ordered();long t4=System.Diagnostics.Stopwatch.GetTimestamp();sum[0]+=t1-t0;sum[1]+=t2-t1;sum[2]+=t3-t2;sum[3]+=t4-t3;}
+        double k=1000.0/System.Diagnostics.Stopwatch.Frequency/n;Console.WriteLine($"{points} points; move {sum[0]*k:0.000}, skin {sum[1]*k:0.000}, outline {sum[2]*k:0.000}, order {sum[3]*k:0.000} ms");
     }
 
     // check "t:speed,.." dur : foot slide and jerks at 60 fps, size 200
@@ -65,7 +77,7 @@ sealed class Runner
             for(int f=0;f<n;f++){for(int s=0;s<4;s++){float u=u0+(u1-u0)*(f+(s+1)/4f)/n;double blend=kind==SidePose.SlapRaise||kind==SidePose.SlapHit?rig.Slap.BlendSec:kind==SidePose.Air||kind==SidePose.Land?rig.AirBlendSec:rig.PoseBlendSec;
                     float e=kind==SidePose.Air||kind==SidePose.Land?u:RigMath.Smooth01(u);actor.Advance(1/(fps*4),speed,0,RigPoses.For(rig,kind,e,sniff),blend);}
                 float uu=u0+(u1-u0)*(f+1f)/n;float lift=(float)(height*size*4*uu*(1-uu));
-                if(Dark){ras.Clear(28,28,30);ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);ras.Line((int)gy,200,194,180);}actor.Place(size,false,0);var at=new Vector2(W*0.5f,gy-lift);
+                if(Dark){ras.Clear(28,28,30);if(!Plain)ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);if(!Plain)ras.Line((int)gy,200,194,180);}actor.Place(size,false,0);var at=new Vector2(W*0.5f,gy-lift);
                 foreach(var L in actor.Ordered())ras.Layer(L,at,data.Layers[L.Name].Width,data.Layers[L.Name].Height);
                 var m=actor.Mouth+at;if(System.Environment.GetEnvironmentVariable("MARK")!=null)ras.Rect((int)m.X-2,(int)m.Y-2,4,4,220,40,40);
                 for(int i=0;i<buf.Length;i++)buf[i]=(byte)Math.Clamp(ras.Frame[i]+.5f,0,255);fs.Write(buf);frames++;}
@@ -111,7 +123,7 @@ sealed class Runner
             else {actor.Head.TurnGoal=0;actor.Head.Mouth=RigMouth.Closed;lids=0;actor.Head.TiltGoal=0;actor.Cat.Tongue=0;look=0;actor.Head.PupilGoal=0.25f;actor.Head.EarNearGoal=actor.Head.EarFarGoal=0;}
             bool turning=q[0]=="turn",was=mir;if(turning)actor.BeginTurn();
             for(int f=0;f<n;f++){for(int s=0;s<4;s++){actor.Head.LidsGoal=lids;actor.EyesShut=post!=null&&post.EyesClosed&&(f/fps)>blend*0.8;double t=(f+(s+1)/4.0)/fps;float u=(float)RigMath.Smooth01(Math.Min(1,t/blend));speed+=Math.Clamp(go-speed,-0.0125,0.0125)*60/fps;var now=RigPose.Lerp(from,to,u);actor.Look(ref now,look);Life(actor,ref now,life,lifeT+=1/(fps*4),t,dur,hits,aim,ref aimed);if(turning){double tu=Math.Min(1,t/dur);mir=actor.StepTurn(tu)?!was:was;now.Drop+=(float)(rig.FlipDrop*Math.Sin(Math.PI*tu));}actor.Advance(1/(fps*4),speed,0,now,0);}
-                if(Dark){ras.Clear(28,28,30);ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);ras.Line((int)gy,200,194,180);}
+                if(Dark){ras.Clear(28,28,30);if(!Plain)ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);if(!Plain)ras.Line((int)gy,200,194,180);}
                 if(life.StartsWith("hang")){var z=life.Split('@');var g=Enum.Parse<RigGrip>(z[0].Substring(4));if(f==0)actor.Hang.Begin(g,z.Length>1?int.Parse(z[1]):0);actor.Hang.To=new Vector2(0,-size*(float)rig.Hang.Heights[g==RigGrip.Body?0:(int)g-2]);actor.Hang.Swing(1/fps,z.Length>2?float.Parse(z[2])*(float)Math.Sin(f/fps*4):0,rig.Hang);}else actor.Hang.Weight=0;
                 actor.Place(size,mir,0);var at=new Vector2(W*0.5f,gy);
                 foreach(var L in actor.Ordered()){ras.Layer(L,at,data.Layers[L.Name].Width,data.Layers[L.Name].Height);}if(System.Environment.GetEnvironmentVariable("TOP")!=null)Console.WriteLine($"top {part.Split(':')[0]} {actor.HeadTop.X+at.X:0.0} {actor.HeadTop.Y+at.Y:0.0} {(mir?-1:1)}");

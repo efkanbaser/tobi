@@ -58,9 +58,12 @@ public sealed class RigData
     public const int HeadPixels = 512;
     public RigHeadView Quarter, Front;
     public Vector2 HeadCentre;
-    public bool HasTurnedHeads => Quarter != null && Front != null && Layers.ContainsKey("neck");
+    public bool HasTurnedHeads => Quarter != null && Front != null && Layers.ContainsKey("neck") && Layers.ContainsKey("neck_back");
     /// <summary>Layers of the side view that are only shown sometimes.</summary>
-    public static readonly string[] Extras = { "neck", "tongue" };
+    public static readonly string[] Extras = { "neck", "neck_back", "tongue" };
+
+    /// <summary>The head for looking back over his shoulder.</summary>
+    public const string BackHead = "back_head";
 
     public static string HeadLayer(int view, string part) => (view == 0 ? "quarter_" : "front_") + part;
 
@@ -154,6 +157,12 @@ public sealed class RigData
         }
         string path = HeadFolder + "head.json";
         if (!Layers.ContainsKey("neck") || !Godot.FileAccess.FileExists(path)) return;
+        if (!ResourceLoader.Exists(HeadFolder + BackHead + ".png"))
+        {
+            GD.PushWarning($"The turned head is incomplete ({BackHead}.png): Tobi is only seen from the side.");
+            return;
+        }
+        Layers[BackHead] = FromTexture(BackHead, GD.Load<Texture2D>(HeadFolder + BackHead + ".png"));
         for (int view = 0; view < 2; view++)
         {
             foreach (string part in RigTurnedHead.Parts)

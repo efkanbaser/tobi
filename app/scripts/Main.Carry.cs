@@ -31,7 +31,7 @@ public partial class Main
 
     void StepCarryDemo(long t)
     {
-        if (carryDemoAt < 0 || !FullRig || !sideShown) return;
+        if (carryDemoAt < 0 || !sideShown) return;
         int step = (int)((t - carryDemoAt) / CarryDemoMs);
         double ms = (t - carryDemoAt) % CarryDemoMs;
         if (step != carryDemoStep)
@@ -65,7 +65,7 @@ public partial class Main
     }
 
     bool IsHeld => posture.StartsWith("held");
-    bool InHand => FullRig && pressed && dragged && actor.Hang.Grip != RigGrip.None;
+    bool InHand => pressed && dragged && actor.Hang.Grip != RigGrip.None;
     bool Limp => InHand && actor.Hang.Grip == RigGrip.Scruff;
 
     string HeldPosture => actor.Hang.Grip switch
@@ -83,7 +83,7 @@ public partial class Main
     {
         pressGrip = RigGrip.Body;
         pressPart = 0;
-        if (!FullRig || !sideShown || posture == Standing && walking && SideGait() == 3) return;
+        if (!sideShown || posture == Standing && walking && SideGait() == 3) return;
         var reach = settings.Rig.Hang.Reach;
         RigSkeleton s = actor.Cat.Skeleton;
         Vector2 at = (Vector2)Hand - new Vector2((float)Math.Round(groundX), groundY);
@@ -119,7 +119,6 @@ public partial class Main
     /// <summary>He is lifted by the part that was pressed.</summary>
     void BeginGrip(long t)
     {
-        if (!FullRig) return;
         actor.Hang.Begin(pressGrip, pressPart);
         gripMouse = Hand;
         gripFrom = new Vector2((float)pressX, pressY) - (Vector2)pressMouse;

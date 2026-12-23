@@ -154,7 +154,7 @@ public partial class Main
             panel?.Hide();
             tidyBoredom = new Boredom(settings.Boredom);
             tidy = run;
-            if (actor != null && !OnFeet)
+            if (!OnFeet)
             {
                 // He turns and stands up before the first walk.
                 NewSeq();

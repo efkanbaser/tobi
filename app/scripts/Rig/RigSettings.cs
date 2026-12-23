@@ -118,6 +118,13 @@ public sealed class RigHeadSettings
     public double QuarterNod { get; set; } = 0.4;
     public double NodPx { get; set; } = 70;
     public double YawnEarDeg { get; set; } = 14;
+    /// <summary>A turned head that looks up rises at most this far (canvas pixels).</summary>
+    public double LiftMostPx { get; set; } = 20;
+    /// <summary>Looking back over his shoulder the head sits this much further back and lower (canvas pixels).</summary>
+    public double BackX { get; set; } = -55;
+    public double BackY { get; set; } = 10;
+    /// <summary>How far the front view and the look over the shoulder come toward each other where one takes over (canvas pixels).</summary>
+    public double BackMeetPx { get; set; } = 6;
     /// <summary>How much less the neck goes along when a turned head looks up or down (0..1).</summary>
     public double NeckStays { get; set; } = 0.85;
     /// <summary>Width of the pupils compared with the drawing: narrow and wide open; and how quickly they change.</summary>
@@ -190,7 +197,12 @@ public sealed class RigSettings
     /// <summary>True: his window is a click-through strip across all screens in which he moves (smooth). False: a small window that moves along.</summary>
     public bool StageWindow { get; set; } = true;
     /// <summary>Pause of the main loop while nothing moves, in microseconds.</summary>
-    public int IdleSleepUsec { get; set; } = 15000;
+    public int IdleSleepUsec { get; set; } = 28000;
+    /// <summary>The same while only ears, eyes or the tail move, and while he sleeps; pictures per second of his breathing asleep.</summary>
+    public int OnTheSpotSleepUsec { get; set; } = 11000;
+    public int CalmSleepUsec { get; set; } = 22000;
+    public int AsleepSleepUsec { get; set; } = 40000;
+    public int AsleepFps { get; set; } = 12;
     public double WindowWidthSizes { get; set; } = 2.5;
     /// <summary>Extra window height below the ground point, in sizes.</summary>
     public double BottomMarginSizes { get; set; } = 0.6;
@@ -206,8 +218,6 @@ public sealed class RigSettings
     public double LookNeckDeg { get; set; } = 12;
     /// <summary>Prints of the far paws are this many pixels higher.</summary>
     public int FarPrintLiftPx { get; set; } = 4;
-    /// <summary>True: he is always drawn by the rig, in the postures below. False: front views, sitting and sleeping are drawings.</summary>
-    public bool FullRig { get; set; } = true;
     public Dictionary<string, RigPosture> Postures { get; set; } = new();
     /// <summary>How long he takes to get into a posture, by its name, or "from>to"; "default" for the others.</summary>
     public Dictionary<string, RangeValue> PostureMs { get; set; } = new() { ["default"] = new(650, 850) };

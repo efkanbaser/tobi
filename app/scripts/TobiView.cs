@@ -4,13 +4,11 @@ using Godot;
 namespace Tobi;
 
 /// <summary>
-/// Draws Tobi and his shadow; the heart is a child node (Heart.cs). Its position is the ground point (under the feet).
-/// Images are kept with premultiplied alpha, so no dark halo forms at the edges.
+/// What belongs to Tobi but is not him: the heart (Heart.cs) and the keyboard he types on. He himself is drawn by Rig/RigView.cs.
+/// Its position is the ground point (under the feet).
 /// </summary>
 public partial class TobiView : Node2D
 {
-    static readonly Color ShadowColor = ColorUtil.Premultiplied(28, 17, 16, 9 / 255f);
-
     // The keyboard Tobi pretends to type on (160-unit space). All colors are opaque, so they need no premultiplying.
     static readonly Color KeyboardEdge = new(85 / 255f, 88 / 255f, 102 / 255f);
     static readonly Color KeyboardTop = new(245 / 255f, 245 / 255f, 245 / 255f);
@@ -22,29 +20,15 @@ public partial class TobiView : Node2D
     static readonly Color[] KeyboardBodyColors = BuildBodyColors();
     static readonly Vector2[][] KeyShapes = BuildKeys();
 
-    Frame frame;
-    Rig rig;
-    RigStyle rigStyle;
-    Gait gait;
-    int step, catSize, shadowSize, keyboardStep = -1;
-    bool mirrored;
-    float scaleX = 1f, scaleY = 1f, shakeX;
-    float shadowWidth = -1, keyboardX;
-    Vector2[][] shadows = Array.Empty<Vector2[]>();
+    int catSize, keyboardStep = -1;
+    float keyboardX;
     readonly Heart heart = new();
-
-    // Cross-fade: the previous frame is drawn on top of the new one with falling opacity (BeginFade).
-    Frame fadeFrame;
-    bool fadeMirrored;
-    float fadeScaleX = 1f, fadeScaleY = 1f, fadeShakeX;
-    long fadeStart, fadeMs = 1;
 
     public TobiView()
     {
         Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.PremultAlpha };
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         AddChild(heart);
-        SetProcess(false);
     }
 
     /// <summary>Size of the heart relative to normal.</summary>
@@ -53,71 +37,7 @@ public partial class TobiView : Node2D
         set => heart.HeartScale = value;
     }
 
-    /// <summary>
-    /// Call just before ShowFrame with the new frame: the frame that is drawn now fades out over durationMs on top of the new one.
-    /// Nothing happens if a puppet rig is drawn now.
-    /// </summary>
-    public void BeginFade(long durationMs)
-    {
-        if (frame == null || durationMs <= 0)
-        {
-            CancelFade();
-            return;
-        }
-        fadeFrame = frame;
-        fadeMirrored = mirrored;
-        fadeScaleX = scaleX;
-        fadeScaleY = scaleY;
-        fadeShakeX = shakeX;
-        fadeStart = (long)Time.GetTicksMsec();
-        fadeMs = durationMs;
-        SetProcess(true);
-    }
-
-    /// <summary>Ends a running cross-fade at once (a drag, hiding, a new size).</summary>
-    public void CancelFade()
-    {
-        if (fadeFrame == null) return;
-        fadeFrame = null;
-        SetProcess(false);
-        QueueRedraw();
-    }
-
-    public override void _Process(double delta)
-    {
-        if (fadeFrame == null)
-        {
-            SetProcess(false);
-            return;
-        }
-        if ((long)Time.GetTicksMsec() - fadeStart >= fadeMs)
-        {
-            fadeFrame = null;
-            SetProcess(false);
-        }
-        QueueRedraw();
-    }
-
-    /// <summary>keyboardStep: -1 = no keyboard; 0 and 1 = a key lights up; 2 = keyboard without a lit key.</summary>
-    /// <summary>
-    /// newScaleX / newScaleY scale the sprite around the foot line (squash, breathing); newShakeX moves it sideways in pixels.
-    /// The shadow and the heart are not affected.
-    /// </summary>
-    public void ShowFrame(Frame newFrame, bool newMirrored, int newSize, int heartFrame, int newKeyboardStep = -1,
-        float newScaleX = 1f, float newScaleY = 1f, float newShakeX = 0f)
-    {
-        heart.Position = Vector2.Zero;
-        frame = newFrame;
-        rig = null;
-        keyboardX = 0f;
-        keyboardStep = newKeyboardStep;
-        scaleX = newScaleX;
-        scaleY = newScaleY;
-        shakeX = newShakeX;
-        ApplyCommon(newFrame.ShadowWidth, newMirrored, newSize, heartFrame);
-    }
-
-    /// <summary>Only the heart, moved by offset: Tobi himself is drawn by the side rig (the old frame stays for the cross-fade).</summary>
+    /// <summary>The heart, moved by offset.</summary>
     public void ShowHeartOnly(int heartFrame, int newSize, Vector2 offset)
     {
         heart.Position = offset;
@@ -127,78 +47,16 @@ public partial class TobiView : Node2D
     /// <summary>The keyboard he types on, x pixels beside the ground point (the rig draws him); step -1: none.</summary>
     public void ShowKeyboard(int newStep, float x, int newSize)
     {
-        if (newStep == keyboardStep && x == keyboardX && newSize == catSize && frame == null) return;
-        frame = null;
-        rig = null;
-        shadows = Array.Empty<Vector2[]>();
-        shadowWidth = -1;
+        if (newStep == keyboardStep && x == keyboardX && newSize == catSize) return;
         keyboardStep = newStep;
         keyboardX = x;
         catSize = newSize;
         QueueRedraw();
     }
 
-    /// <summary>Adds the outline of the drawn frame to a region (while it cross-fades with the side rig).</summary>
-    public void AddFramePoints(RigHull hull)
-    {
-        if (frame == null) return;
-        foreach (Vector2 point in frame.Points) hull.Add(mirrored ? new Vector2(-point.X, point.Y) : point);
-    }
-
-    public void ShowRig(Rig newRig, Gait newGait, int newStep, bool newMirrored, int newSize, int heartFrame, RigStyle newStyle = null)
-    {
-        frame = null;
-        rig = newRig;
-        rigStyle = newStyle;
-        keyboardStep = -1;
-        heart.Position = Vector2.Zero;
-        gait = newGait;
-        step = newStep;
-        ApplyCommon(Rig.ShadowWidth, newMirrored, newSize, heartFrame);
-    }
-
-    void ApplyCommon(float shadow, bool newMirrored, int newSize, int heartFrame)
-    {
-        if (shadow != shadowWidth || newSize != shadowSize)
-        {
-            shadows = shadow > 0 ? BuildShadows(shadow, newSize) : Array.Empty<Vector2[]>();
-            shadowWidth = shadow;
-            shadowSize = newSize;
-        }
-        mirrored = newMirrored;
-        catSize = newSize;
-        heart.SetFrame(heartFrame, newSize);
-        QueueRedraw();
-    }
-
     public override void _Draw()
     {
-        foreach (var shadow in shadows) DrawColoredPolygon(shadow, ShadowColor);
         if (keyboardStep >= 0) DrawKeyboard();
-
-        if (frame != null)
-        {
-            // Scaling is anchored at the foot line: its height stays fixed while the sprite squashes or breathes.
-            DrawSetTransform(new Vector2(shakeX, frame.FootY * (1f - scaleY)), 0, new Vector2(mirrored ? -scaleX : scaleX, scaleY));
-            DrawTexture(frame.Texture, frame.TopLeft);
-            if (fadeFrame != null)
-            {
-                // The old frame on top, fading out (premultiplied alpha: all four channels scale together).
-                float k = Mathf.Clamp(((long)Time.GetTicksMsec() - fadeStart) / (float)fadeMs, 0f, 1f);
-                float a = 1f - k;
-                DrawSetTransform(new Vector2(fadeShakeX, fadeFrame.FootY * (1f - fadeScaleY)), 0, new Vector2(fadeMirrored ? -fadeScaleX : fadeScaleX, fadeScaleY));
-                DrawTexture(fadeFrame.Texture, fadeFrame.TopLeft, new Color(a, a, a, a));
-            }
-        }
-        else if (rig != null)
-        {
-            rig.Draw(step, gait, Rig.GroundTransform(catSize, mirrored), (part, transform, color) =>
-            {
-                DrawSetTransformMatrix(transform);
-                DrawTexture(part.Texture, part.Origin, color);
-            }, rigStyle);
-        }
-        DrawSetTransform(Vector2.Zero);
     }
 
     // In front of the shadow and behind the cat, not mirrored, in 160-unit space around the ground point.

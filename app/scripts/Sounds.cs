@@ -159,7 +159,9 @@ public partial class Sounds : Node
     }
 
     /// <summary>A meow or a trill is playing (not the purr and not the user's own recording).</summary>
-    public bool Speaking => voice != null && voice.Playing && customStopAt == 0;
+    public bool Speaking => voice != null && voice.Playing && customStopAt == 0 && !mouthClosed;
+
+    bool mouthClosed;      // the last sound was made with a closed mouth
 
     static bool IsVoiceKind(SoundDef def) => def.Kind == "meow" || def.Kind == "trill";
 
@@ -186,6 +188,14 @@ public partial class Sounds : Node
         return true;
     }
 
+    /// <summary>The grumble with a closed mouth while he shakes himself. It never interrupts something he is saying.</summary>
+    public void Grumble()
+    {
+        if (!Enabled || Quiet || (voice != null && voice.Playing)) return;
+        SoundDef def = PickSound(d => d.Kind == "shake");
+        if (def != null) PlayVoice(def);
+    }
+
     /// <summary>Any meow (all meanings); the same one never plays twice in a row.
     /// Blocked only by the meow cooldown. With force it ignores the cooldown and interrupts the voice.</summary>
     public void Meow(bool force = false)
@@ -207,6 +217,7 @@ public partial class Sounds : Node
         AudioStream stream = LoadStream(def.Files[Dice.Int(def.Files.Count)]);
         if (stream == null) return false;
         lastVoiceId = def.Id;
+        mouthClosed = def.Kind == "shake";
         customStopAt = 0;
         voice.Stream = stream;
         voice.VolumeDb = (float)Dice.Roll(Config.VolumeDb);
