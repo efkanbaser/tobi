@@ -142,9 +142,34 @@ public sealed class RigActor
     bool turnSwapped;
     float turnHeadFrom;
 
-    /// <summary>He starts to turn around.</summary>
-    public void BeginTurn()
+    string turnHow;            // the drawings of this turn ("stand", "sit"), or null: the rig turns by itself
+    double turnU, turnMs;
+    bool turnFrom;             // he faced left when he began
+    RigSkinnedLayer turnPicture;
+
+    /// <summary>He is turning around right now, as drawings.</summary>
+    public bool DrawnTurn => turnHow != null;
+
+    /// <summary>The shadow under the drawing of the turn (in 1/160 sizes): narrow from the front, longer from the side.</summary>
+    public (float X, float Width) TurnShadow
     {
+        get
+        {
+            float side = (float)Math.Abs(turnU * 2.0 - 1.0);
+            return (0f, turnHow == "sit" ? 82f : Mathf.Lerp(78f, 122f, side));
+        }
+    }
+
+    /// <summary>Has he drawings for turning around like this?</summary>
+    public bool TurnDrawn(string how) => Front != null && Front.Turns(how);
+
+    /// <summary>He starts to turn around. how: "stand", "sit", or null for every other posture.</summary>
+    public void BeginTurn(string how = null, double ms = 1, bool mirrored = false)
+    {
+        turnHow = TurnDrawn(how) ? how : null;
+        turnMs = ms;
+        turnFrom = mirrored;
+        turnU = 0;
         turnSwapped = false;
         turnHeadFrom = Head?.Turn ?? 0f;
     }
@@ -155,6 +180,21 @@ public sealed class RigActor
     /// </summary>
     public bool StepTurn(double u)
     {
+        turnU = u;
+        if (turnHow != null)
+        {
+            // The drawings turn; the rig waits behind them, and looks the other way from the middle on.
+            bool over = u >= 0.5;
+            if (over && !turnSwapped)
+            {
+                turnSwapped = true;
+                Cat.ResetStance();
+                Head?.Mirror();
+            }
+            Head?.Force(0.5f);
+            if (Head != null) Head.Forced = true;
+            return over;
+        }
         // Soft at both ends, but not much faster in the middle: that is where one sees whether it is a real turn.
         static float Ease(double x)
         {
@@ -186,6 +226,8 @@ public sealed class RigActor
     public void EndTurn()
     {
         yaw = 0f;
+        turnHow = null;
+        turnPicture = null;
         Cat.TurnU = -1f;
         if (Head != null) Head.Forced = false;
     }
@@ -255,6 +297,7 @@ public sealed class RigActor
         tailFront.SetAlpha(RigMath.Smooth01(Cat.Pose.TailFront * 2f - 0.7f));
         PlaceHang();
         Front?.Place(size, mirrored, (float)(cfg.GroundLift * size / 160.0), Typing);
+        turnPicture = turnHow == null ? null : Front.PlaceTurn(turnHow, turnU, turnMs, size, turnFrom, (float)(cfg.GroundLift * size / 160.0), subX);
     }
 
     // Turns the finished picture around the point he is held by, and puts that point into the hand.
@@ -324,6 +367,11 @@ public sealed class RigActor
     public void AddPoints(RigHull hull)
     {
         Typing?.AddPoints(hull);
+        if (turnPicture != null)
+        {
+            foreach (Vector2 point in turnPicture.Screen) hull.Add(point);
+            return;
+        }
         if (FrontThere)
         {
             Front.AddPoints(hull);
@@ -349,6 +397,11 @@ public sealed class RigActor
             {
                 if (which(layer.Name)) ordered.Add(layer);
             }
+        }
+        if (turnPicture != null)
+        {
+            ordered.Add(turnPicture);
+            return ordered;
         }
         if (FrontOn && !frontNested && Front.Body.Count > 0)
         {

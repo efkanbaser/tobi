@@ -233,6 +233,11 @@ public partial class Main
     /// <summary>The shadow under what touches the ground: from the rump or the hind paws to the front paws (screen pixels around the ground point).</summary>
     void PostureShadow(out float x, out float width)
     {
+        if (actor.DrawnTurn)
+        {
+            (x, width) = actor.TurnShadow;
+            return;
+        }
         if (actor.FrontThere)
         {
             x = 0f;

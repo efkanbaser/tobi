@@ -177,6 +177,9 @@ public sealed class RigSettings
     public int FlipMs { get; set; } = 640;
     /// <summary>The same when he is in a hurry (zoomies, a startle).</summary>
     public int FlipFastMs { get; set; } = 400;
+    /// <summary>The same with drawings, standing or sitting (five of them): normal, and when he is in a hurry.</summary>
+    public int FlipDrawnMs { get; set; } = 400;
+    public int FlipDrawnFastMs { get; set; } = 260;
     /// <summary>He hangs from whatever he is held by.</summary>
     public RigHangSettings Hang { get; set; } = new();
     public double FlipDrop { get; set; } = 22;

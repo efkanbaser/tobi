@@ -4,7 +4,7 @@
 
 Reads app/content/rig/front/source/, writes app/content/rig/front/front_*.png and front.json. All pictures but the arm share one canvas:
 the middle of his body at GROUND, PER_SIZE pixels are one cat size. The drawings get the colour of the rig's coat; those he types in have
-no front legs, because the arms are pictures of their own.
+no front legs, because the arms are pictures of their own. The same kind of drawings are used when he turns around.
 """
 import json
 import os
@@ -21,6 +21,7 @@ PLACES = {
     'up': (192, 330, 1.131), 'left': (192, 330, 1.131), 'right': (192, 330, 1.131), 'down': (192, 329, 1.131),
     'half': (192, 330, 1.131), 'closed': (193, 330, 1.131), 'low': (192, 329, 1.02), 'mid': (192, 329, 1.072), 'chest': (218, 320, 1.045),
     'turn2': (211, 240, 1.545), 'turn1': (202.2, 240, 1.51),
+    'stand1': (203, 240, 1.66), 'stand2': (198, 240, 1.66), 'stand3': (190, 240, 1.66),
 }
 FLANK = [(147, 0), (147, 104), (144, 128), (141, 150), (139, 168), (136, 180), (128, 192), (0, 196), (0, 0)]
 LEG = [(236, 190), (252, 178), (282, 176), (297, 196), (294, 232), (292, 330), (232, 330), (232, 232)]
@@ -101,6 +102,99 @@ def tones(a, region):
     return p.mean(0), p.std(0)
 
 
+HEADS = os.path.join(DIR, '..', 'head')
+HEAD_SCALE = 0.448       # his head from the side view, at the size of the front drawings
+# drawing: which head, mirrored, the middle between the eyes, how narrow the body gets, and where the old head is taken away (soft polygon)
+NEW_HEADS = {
+    'sit': ('front', False, (280, 111), 0.84, [(150, 0), (410, 0), (410, 150), (150, 150)]),
+    'up': ('front', False, (280, 111), 0.84, [(150, 0), (410, 0), (410, 150), (150, 150)]),
+    'down': ('front', False, (280, 134), 0.84, [(150, 0), (410, 0), (410, 224), (388, 224), (366, 212), (352, 190), (334, 172), (224, 172), (208, 200), (188, 250), (150, 250)]),
+    'left': ('quarter', True, (269, 112), 0.84, [(150, 0), (410, 0), (410, 140), (300, 160), (262, 162), (232, 176), (210, 200), (192, 235), (180, 290), (150, 290)]),
+    'right': ('quarter', False, (291, 112), 0.84, [(410, 0), (150, 0), (150, 140), (260, 160), (298, 160), (330, 170), (350, 188), (366, 214), (385, 224), (410, 224)]),
+    'turn1': ('quarter', False, (350, 112), 1.0, [(200, 0), (450, 0), (450, 232), (386, 232), (380, 200), (368, 176), (350, 160), (260, 145), (200, 150)]),
+    'turn2': ('quarter', False, (316, 111), 0.9, [(180, 0), (450, 0), (450, 260), (378, 260), (364, 205), (346, 178), (318, 162), (240, 158), (216, 172), (180, 200)]),
+    'stand1': ('quarter', False, (428, 150), 1.0, [(345, 60), (520, 60), (520, 232), (446, 232), (430, 205), (400, 170), (345, 134)]),
+    'stand2': ('quarter', False, (394, 150), 1.0, [(318, 60), (520, 60), (520, 290), (437, 290), (432, 250), (420, 215), (400, 185), (370, 160), (318, 134)]),
+    'stand3': ('front', False, (362, 147), 1.0, [(280, 60), (470, 60), (470, 270), (430, 270), (424, 230), (412, 190), (380, 160), (300, 150), (285, 138)]),
+}
+
+
+LYING_EYES = (280, 237)    # lying behind the keyboard
+CROUCH = 0.78              # on the way down: how high he still is
+
+
+def head_of_now(which, mirrored, at, looks_down=False):
+    """His head as the side view has it, looking at the viewer or halfway: the same cat, whatever his body does."""
+    with open(os.path.join(HEADS, 'head.json'), encoding='utf-8') as f:
+        spots = json.load(f)[which]
+    middle = [(spots['eyeNear'][i] + spots['eyeFar'][i]) / 2 for i in (0, 1)]
+    sx, sy = HEAD_SCALE * (-1 if mirrored else 1), HEAD_SCALE * (0.95 if looks_down else 1)
+    out = np.zeros((H, W, 4), np.float32)      # premultiplied
+    for part in ('ear_far', 'head', 'eyes', 'pupils') + (('lids_half',) if looks_down else ()) + ('ear_near',):
+        a = np.array(Image.open(os.path.join(HEADS, f'{which}_{part}.png')).convert('RGBA')).astype(np.float32)
+        a[..., :3] *= a[..., 3:] / 255
+        low = 5 if looks_down and part == 'pupils' else 0
+        m = np.array([[sx, 0, at[0] - middle[0] * sx], [0, sy, at[1] - middle[1] * sy + low * sy]], np.float32)
+        a = cv2.warpAffine(cv2.GaussianBlur(a, (0, 0), 0.8), m, (W, H), flags=cv2.INTER_AREA)
+        out = a + out * (1 - a[..., 3:] / 255)
+    return out
+
+
+def fur_cut(away):
+    """A cut that ends in tufts of fur, not in a straight or a blurred edge."""
+    rng = np.random.default_rng(5)
+    def noise(size):
+        n = cv2.GaussianBlur(rng.standard_normal((H, W)).astype(np.float32), (0, 0), size)
+        return n / n.std()
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    m = cv2.GaussianBlur(np.asarray(mask((H, W), away, 0), np.float32), (0, 0), 1.1)
+    return cv2.remap(m, xx + noise(2.2) * 1.5, yy + noise(2.2) * 2.5 + noise(6) * 2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def new_head(v, name):
+    which, mirrored, at, narrow, away = NEW_HEADS[name]
+    a = v.astype(np.float32).copy()
+    # The long white whiskers of the old head lie over his chest.
+    clean = cv2.morphologyEx(np.clip(a[..., :3], 0, 255).astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))).astype(np.float32)
+    thin = smooth(((a[..., :3] - clean).mean(-1) - 26) / 18)
+    yy = np.mgrid[0:H, 0:W][0]
+    thin *= smooth((yy - at[1]) / 20) * (1 - smooth((yy - at[1] - 125) / 25))
+    a[..., :3] = a[..., :3] * (1 - thin[..., None]) + cv2.GaussianBlur(clean, (0, 0), 1.2) * thin[..., None]
+    a[..., :3] *= a[..., 3:] / 255
+    a *= (1 - fur_cut(away))[..., None]
+    a = cv2.warpAffine(a, np.array([[narrow, 0, GROUND[0] * (1 - narrow)], [0, 1, 0]], np.float32), (W, H), flags=cv2.INTER_CUBIC)
+    head = head_of_now(which, mirrored, at, name == 'down')
+    return over(head, a)
+
+
+def over(head, a):
+    """The head on a body (both premultiplied), and back to plain colours."""
+    out = head + a * (1 - head[..., 3:] / 255)
+    al = np.clip(out[..., 3:], 0, 255)
+    out[..., :3] = np.where(al > 1, out[..., :3] / np.maximum(al, 1) * 255, 0)
+    out[..., 3] = al[..., 0]
+    return out
+
+
+def lying():
+    """Lying behind the keyboard: the drawn body without its head (that stood far too high on it), his head low between the shoulders."""
+    a = np.array(Image.open(os.path.join(DIR, 'source', 'lie.png')).convert('RGBA')).astype(np.float32)
+    a[..., :3] *= a[..., 3:] / 255
+    a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA)
+    a *= (1 - blur(mask((H, W), [(190, 100), (370, 100), (370, 240), (345, 252), (330, 280), (230, 280), (215, 252), (190, 240)], 0), 1.5))[..., None]
+    return over(head_of_now('front', False, LYING_EYES), a)
+
+
+def crouching(v):
+    """Halfway down: the sitting body lower, the head as big as ever."""
+    a = v.astype(np.float32).copy()
+    a[..., :3] *= a[..., 3:] / 255
+    a *= (1 - blur(mask((H, W), [(150, 0), (410, 0), (410, 150), (150, 150)], 0), 3))[..., None]
+    m = np.array([[0.9, 0, GROUND[0] * 0.1], [0, CROUCH, GROUND[1] * (1 - CROUCH)]], np.float32)
+    a = cv2.warpAffine(a, m, (W, H), flags=cv2.INTER_AREA)
+    return over(head_of_now('front', False, (280, GROUND[1] - (GROUND[1] - 111) * CROUCH)), a)
+
+
 def main():
     # The chest without front legs: one leg is cut off, the place of the other one is filled with the other side.
     chest = load('chest')
@@ -117,7 +211,7 @@ def main():
     chest = put(chest, 'chest')
 
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    views = {n: put(load(n), n) for n in ('up', 'left', 'right', 'down', 'half', 'closed', 'low', 'mid', 'turn1', 'turn2')}
+    views = {n: put(load(n), n) for n in ('up', 'left', 'right', 'down', 'half', 'closed', 'low', 'mid', 'turn1', 'turn2', 'stand1', 'stand2', 'stand3')}
     views['sit'] = views['up'].copy()
     up = views['up']
     # Where the front legs are in the drawings: there the clean chest comes in, tuft by tuft. The outline stays that of the drawing.
@@ -133,28 +227,34 @@ def main():
     for name, v in views.items():
         mean, dev = tones(v, (150, 200, 420, 320))
         views[name] = coat(v, ref_mean, np.minimum(ref_dev, dev * 1.5), mean, dev, 0.9)
+    views['mid'], views['low'] = crouching(views['sit']), lying()
+    for name in NEW_HEADS:
+        views[name] = new_head(views[name], name)
 
     for old in os.listdir(DIR):
         if old.startswith('front_') and old.endswith('.png'):
             os.remove(os.path.join(DIR, old))
     # Which drawings follow one another on each way. sit is up with his front legs.
     ways = {'turn': ['turn1', 'turn2', 'sit'], 'settle': ['up'], 'crouch': ['sit', 'mid', 'low'], 'keys': ['up', 'down'], 'left': ['up', 'left'], 'right': ['up', 'right']}
-    for name in sorted({n for way in ways.values() for n in way}):
+    # Turning around, up to the drawing from the front; the way on is the same in the mirror.
+    turns = {'stand': ['stand1', 'stand2', 'stand3'], 'sit': ['turn1', 'turn2', 'sit']}
+    for name in sorted({n for way in list(ways.values()) + list(turns.values()) for n in way}):
         save(views[name], name)
 
     # Crouching: his face and ruff once more, to lie over the upper ends of the arms.
     ruff = views['low'].copy()
-    ruff[..., 3] *= 1 - smooth((np.sqrt(((xx - 299) / 104) ** 2 + ((yy - 214) / 72) ** 2) - 0.86 + ragged((H, W), 41, 5, 8) * 0.16) / 0.16)
+    ruff[..., 3] *= 1 - smooth((np.sqrt(((xx - 280) / 74) ** 2 + ((yy - 238) / 66) ** 2) - 0.86 + ragged((H, W), 41, 5, 8) * 0.16) / 0.16)
     save(ruff, 'ruff')
 
-    # The eyelids: only the eyes of the sleepy drawings, on their place.
-    eyes = np.zeros((H, W), np.float32)
-    for ex in (255.5, 304.5):
-        eyes = np.maximum(eyes, smooth((1.25 - np.sqrt(((xx - ex) / 19) ** 2 + ((yy - 124) / 14) ** 2)) / 0.35))
+    # The eyelids of the same head, on their place over 'up'.
     for name in ('half', 'closed'):
-        v = views[name].copy()
-        v[..., 3] *= eyes
-        save(v, name)
+        lids = np.array(Image.open(os.path.join(HEADS, f'front_lids_{name}.png')).convert('RGBA')).astype(np.float32)
+        lids[..., :3] *= lids[..., 3:] / 255
+        at = NEW_HEADS['up'][2]
+        lids = cv2.warpAffine(cv2.GaussianBlur(lids, (0, 0), 0.8), np.array([[HEAD_SCALE, 0, at[0] - 256.25 * HEAD_SCALE], [0, HEAD_SCALE, at[1] - 254.25 * HEAD_SCALE]], np.float32), (W, H), flags=cv2.INTER_AREA)
+        al = lids[..., 3:]
+        lids[..., :3] = np.where(al > 1, lids[..., :3] / np.maximum(al, 1) * 255, 0)
+        save(lids, name)
 
     arm = coat(load('arm'), ref_mean, ref_dev, *tones(load('arm'), (95, 190, 180, 320)), 0.5)
     ay, _ = np.mgrid[0:arm.shape[0], 0:arm.shape[1]].astype(np.float32)
@@ -165,9 +265,9 @@ def main():
         '_about': 'Made by tools/art/rig_front.py. Points are pixels of the pictures; perSize pixels are one cat size.',
         'perSize': PER_SIZE, 'ground': list(GROUND), 'size': [W, H], 'armSize': [arm.shape[1], arm.shape[0]],
         'arm': [list(SHOULDER), list(PAW)], 'armScale': 1.045,
-        'shoulders': [[238, 232], [322, 232]], 'lowShoulders': [[238, 258], [358, 258]],
-        'eyes': [[255.5, 124], [304.5, 124]], 'lowEyes': [[273, 224], [326, 224]],
-        'clips': ways,
+        'shoulders': [[245, 232], [315, 232]], 'lowShoulders': [[226, 272], [334, 272]],
+        'eyes': [[259.5, 111], [300.5, 111]], 'lowEyes': [[259.5, 237], [300.5, 237]],
+        'clips': ways, 'turns': turns,
     }
     with open(os.path.join(DIR, 'front.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(data, f, indent=2)

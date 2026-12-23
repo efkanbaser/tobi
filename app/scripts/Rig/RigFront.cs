@@ -49,7 +49,7 @@ public sealed class RigFront
     };
 
     readonly RigFrontSettings cfg;
-    readonly Dictionary<string, RigSkinnedLayer[]> clips = new();
+    readonly Dictionary<string, RigSkinnedLayer[]> clips = new(), turns = new();
     readonly Dictionary<string, RigSkinnedLayer> drawings = new();
     readonly RigSkinnedLayer half, closed, ruff;
     readonly RigSkinnedLayer[] arms;
@@ -81,6 +81,10 @@ public sealed class RigFront
         {
             foreach (JsonElement name in clip.Value.EnumerateArray()) names.Add("front_" + name.GetString());
         }
+        foreach (JsonProperty turn in doc.RootElement.GetProperty("turns").EnumerateObject())
+        {
+            foreach (JsonElement name in turn.Value.EnumerateArray()) names.Add("front_" + name.GetString());
+        }
         foreach (string name in new[] { "half", "closed", "ruff", "arm" }) names.Add("front_" + name);
         return names;
     }
@@ -100,17 +104,19 @@ public sealed class RigFront
         eyes = Two("eyes");
         lowEyes = Two("lowEyes");
         Vector2[] a = Two("arm");
-        foreach (JsonProperty clip in r.GetProperty("clips").EnumerateObject())
+        RigSkinnedLayer[] Drawings(JsonElement list)
         {
             var way = new List<RigSkinnedLayer>();
-            foreach (JsonElement e in clip.Value.EnumerateArray())
+            foreach (JsonElement e in list.EnumerateArray())
             {
                 string name = e.GetString();
                 if (!drawings.TryGetValue(name, out RigSkinnedLayer drawing)) drawings[name] = drawing = RigSkinnedLayer.Flat(image("front_" + name));
                 way.Add(drawing);
             }
-            clips[clip.Name] = way.ToArray();
+            return way.ToArray();
         }
+        foreach (JsonProperty clip in r.GetProperty("clips").EnumerateObject()) clips[clip.Name] = Drawings(clip.Value);
+        foreach (JsonProperty turn in r.GetProperty("turns").EnumerateObject()) turns[turn.Name] = Drawings(turn.Value);
         half = RigSkinnedLayer.Flat(image("front_half"));
         closed = RigSkinnedLayer.Flat(image("front_closed"));
         ruff = RigSkinnedLayer.Flat(image("front_ruff"));
@@ -322,6 +328,29 @@ public sealed class RigFront
         ruff.PlaceFlat(ground, foot, right, up);
         ruff.SetAlpha(1f);
         (over.Count > 0 ? over : behind).Add(ruff);
+    }
+
+    // ---------------------------------------------------------------- turning around
+
+    /// <summary>Is there a turn for this way to be ("stand" or "sit")?</summary>
+    public bool Turns(string how) => how != null && turns.ContainsKey(how);
+
+    /// <summary>
+    /// The drawing of a turn at this moment (u from 0 to 1): from the side to the front, and on in the mirror. mirrored: he faced left when
+    /// he began. sinceMs: how long this drawing is shown already (he gives in a little with each, like everywhere else).
+    /// </summary>
+    public RigSkinnedLayer PlaceTurn(string how, double u, double lengthMs, int size, bool mirrored, float lift, float subX)
+    {
+        RigSkinnedLayer[] way = turns[how];
+        int steps = way.Length * 2 - 1, step = Math.Clamp((int)(u * steps), 0, steps - 1);
+        bool other = step >= way.Length;
+        double sinceMs = (u * steps - step) / steps * lengthMs;
+        float down = (float)(cfg.Give * Math.Exp(-sinceMs / Math.Max(1.0, cfg.GiveMs)));
+        float s = size / perSize, dir = mirrored != other ? -1f : 1f;
+        RigSkinnedLayer picture = way[other ? steps - 1 - step : step];
+        picture.PlaceFlat(ground, new Vector2(subX, -lift), new Vector2(s * dir * (1f + down * 0.5f), 0f), new Vector2(0f, s * (1f - down)));
+        picture.SetAlpha(1f);
+        return picture;
     }
 
     /// <summary>His body, and what lies over the keyboard.</summary>

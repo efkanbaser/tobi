@@ -288,7 +288,7 @@
     "durationMs": [2600, 4200],
     "sessionMs": [120000, 360000],
     "awayMs": [40000, 120000],
-    "places": { "front": 46, "low": 20, "side": 18, "lie": 16 },
+    "places": { "front": 42, "low": 20, "side": 20, "lie": 18 },
     "placeMs": [50000, 140000],
     "placePauseMs": 900,
     "soloMs": [6000, 14000],
@@ -1082,6 +1082,8 @@
     "settleMs": 450,
     "flipMs": 640,
     "flipFastMs": 400,
+    "flipDrawnMs": 400,
+    "flipDrawnFastMs": 260,
     "hang": {
       "hz": 1.05,
       "damping": 0.2,

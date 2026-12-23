@@ -102,16 +102,18 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 ## 9. Your current task
 
-### Tobi 0.10.0: his diary (low reasoning is enough, except for step 4)
+The drawings from `docs/Phase11-Front-Art-Brief.md` are on hold: draw nothing.
 
-New: the window "Why did he do that?" is a diary in plain sentences. Features.txt 16.14 says how it works.
+### Tobi 0.10.2: new head on the front drawings, lying behind the keyboard, turning around
 
-1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass.
-2. Export `Tobi-0.10.0` (release). The log of a normal start has no errors or warnings.
-3. One full capture: `tobi.exe --capture "<workspace>\cap-0100"` (about 186 s; nobody uses the mouse or keyboard). It ends with 18 pictures of the panel and `diary.png`.
-4. Look at diary.png: no text cut off or on top of something else, no missing icon or letter, no raw names like "diary.window.jump". Compare it with the desktop pictures: do the entries match what he did (for example sleeping, zoomies, being carried)?
-5. Efkan reads the diary himself after an hour of normal use.
-6. Report as in section 8, with the paths. Do not patch the repository.
+1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass. Export `Tobi-0.10.2` (release); the log of a normal start has no errors or warnings.
+2. One full capture: `tobi.exe --capture "<workspace>\cap-0102"` (about 186 s; nobody uses the mouse or keyboard).
+3. Look closely (full reasoning) at:
+   - 17.0 to 19.5 s, he turns around, and the tail chase from 53.5 s. Turning is five whole drawings with hard cuts, on purpose. Look for an empty picture, two cats at once, a jump sideways, a change of size, paws off the ground, a wrong direction at the end.
+   - 116 to 134 s, typing while he sits facing you.
+   - 134 to 145 s, typing while he lies low behind the keyboard: head low between the shoulders, both arms over the edge of the keyboard, the tail on the side he came from (left if he faced right before, right if he faced left: the drawing is mirrored).
+   - In all of these: is it the same face and the same size of head as from the side? Any remains of an old face, notches or pale smears at the neck and the shoulders?
+4. Report as in section 8, with the paths. Do not patch the repository.
 
 ## 10. Reasoning level
 

@@ -96,7 +96,10 @@ public partial class Main
             sideFlipAt = t;
             sideFlipTo = g.Mirrored;
             sideFlipMs = spinPhase == 2 ? settings.Alive.TailChase.TurnMs : zoomPhase == 1 || startlePhase != 0 || tidy != null || crouching || Airborne ? cfg.FlipFastMs : cfg.FlipMs;
-            actor.BeginTurn();
+            // Standing and sitting he has drawings for it; tidying up he carries something, so the rig turns.
+            string how = tidy != null || Airborne || crouching ? null : posture == Standing ? "stand" : posture is "sit" or "curious" ? "sit" : null;
+            if (actor.TurnDrawn(how)) sideFlipMs = spinPhase == 2 ? Math.Min(sideFlipMs, cfg.FlipDrawnMs) : zoomPhase == 1 || startlePhase != 0 ? cfg.FlipDrawnFastMs : cfg.FlipDrawnMs;
+            actor.BeginTurn(how, sideFlipMs, sideMirrored);
         }
         float turn = 0f;
         if (sideFlipAt >= 0)
@@ -108,7 +111,7 @@ public partial class Main
                 sideFlipAt = -1;
                 actor.EndTurn();
             }
-            else turn = (float)Math.Sin(Math.PI * u);
+            else if (!actor.DrawnTurn) turn = (float)Math.Sin(Math.PI * u);
         }
         target.Drop += (float)cfg.FlipDrop * turn;
 
