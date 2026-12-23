@@ -82,7 +82,7 @@ public sealed class IdleSettings
     {
         ["changePose"] = 30, ["groom"] = 26, ["scratch"] = 14, ["stretch"] = 15, ["roll"] = 15,
     };
-    public RangeValue AfterTypingMs { get; set; } = new(2100, 2900);
+    public RangeValue AfterTypingMs { get; set; } = new(4600, 6500);
     public RangeValue AfterSwatMs { get; set; } = new(1300, 1700);
     public RangeValue AfterPetMs { get; set; } = new(1300, 1700);
 }
@@ -245,18 +245,27 @@ public sealed class SoundSettings
 
 public sealed class TypingSettings
 {
-    /// <summary>How long the typing pose lasts after a key press.</summary>
-    public RangeValue DurationMs { get; set; } = new(750, 950);
-    /// <summary>At the start, the paws tap the keys in turn; afterwards they rest on the keyboard.</summary>
-    public RangeValue TapPhaseMs { get; set; } = new(280, 360);
-    public int TapFrameMs { get; set; } = 105;
+    /// <summary>How long he stays at the keyboard after your last key.</summary>
+    public RangeValue DurationMs { get; set; } = new(2600, 4200);
+    /// <summary>After typing along this long he has had enough; he stays away from the keyboard for AwayMs, then he decides again.</summary>
+    public RangeValue SessionMs { get; set; } = new(120000, 360000);
+    public RangeValue AwayMs { get; set; } = new(40000, 120000);
+    /// <summary>How he sits at the keyboard (weights): front = facing you, low = crouched behind it, side = side-on with one paw, lie = lying,
+    /// one paw. He changes it after PlaceMs, in a pause of at least PlacePauseMs.</summary>
+    public Dictionary<string, double> Places { get; set; } = new() { ["front"] = 46, ["low"] = 20, ["side"] = 18, ["lie"] = 16 };
+    public RangeValue PlaceMs { get; set; } = new(50000, 140000);
+    public int PlacePauseMs { get; set; } = 900;
+    /// <summary>Typing by himself: how long, from key to key, and a pause to think after some words.</summary>
+    public RangeValue SoloMs { get; set; } = new(6000, 14000);
+    public RangeValue SoloKeyMs { get; set; } = new(105, 260);
+    public RangeValue SoloThinkMs { get; set; } = new(500, 1500);
     /// <summary>Key presses are ignored for this long after petting.</summary>
     public RangeValue AfterPetMs { get; set; } = new(950, 1150);
     /// <summary>A new burst of typing starts after a pause this long. What he does for the burst: accompany, watch, ignore.</summary>
     public RangeValue PauseMs { get; set; } = new(3000, 6000);
     public Dictionary<string, double> Weights { get; set; } = new()
     {
-        ["accompany"] = 70, ["watch"] = 20, ["ignore"] = 10,
+        ["accompany"] = 82, ["watch"] = 12, ["ignore"] = 6,
     };
 }
 
@@ -759,6 +768,8 @@ public sealed class UserPrefs
     public bool? PawPrints { get; set; }
     public bool? Sounds { get; set; }
     public bool? Typing { get; set; }
+    /// <summary>While typing with you he presses the same keys (off: any keys, and yours are not read).</summary>
+    public bool? SameKeys { get; set; }
     /// <summary>The user's own purr recording (null = Tobi's own voice).</summary>
     public string PurrPath { get; set; }
     /// <summary>Personality sliders, 0-1 (null = settings default).</summary>

@@ -227,12 +227,12 @@ public sealed class RigSettings
     /// <summary>A tail laid around him goes behind him first; from here to here (in tail bones) it comes in front of him.</summary>
     public double TailFrontFrom { get; set; } = 2.2;
     public double TailFrontTo { get; set; } = 3.6;
-    /// <summary>Where the keyboard stands he types on: forward from the ground point, in sizes.</summary>
-    public double KeyboardForward { get; set; } = 0.5;
     /// <summary>How deep he goes for a soft landing, for a full squash (100%), in canvas pixels.</summary>
     public double SquashPx { get; set; } = 700;
     public RigHeadSettings Head { get; set; } = new();
     public RigScratchSettings Scratch { get; set; } = new();
+    public RigTypeSettings Type { get; set; } = new();
+    public RigFrontSettings Front { get; set; } = new();
     public RigJumpSettings Jump { get; set; } = new();
     public RigSlapSettings Slap { get; set; } = new();
     public RigBiteSettings Bite { get; set; } = new();

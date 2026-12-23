@@ -147,6 +147,126 @@ public sealed class RigSkinnedLayer
         return layer;
     }
 
+    // ---- an arm: a strip that bends
+
+    float[] stripAt, stripSide, stripShown;
+    float stripLength;
+    const float StripPaw = 0.3f;     // this share at the end is the paw: it keeps its shape
+
+    /// <summary>A layer that is bent along the line from a to b in the picture (a: shoulder, b: tip of the paw).</summary>
+    public static RigSkinnedLayer Strip(RigLayerImage image, Vector2 a, Vector2 b, int rows)
+    {
+        RigSkinnedLayer layer = Flat(image);
+        Vector2 along = (b - a).Normalized(), across = new(-along.Y, along.X);
+        float length = (b - a).Length(), from = float.MaxValue, to = float.MinValue, left = float.MaxValue, right = float.MinValue;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 p = layer.flat.Position + layer.flat.Size * new Vector2(i is 1 or 2 ? 1f : 0f, i >= 2 ? 1f : 0f) - a;
+            from = Math.Min(from, p.Dot(along));
+            to = Math.Max(to, p.Dot(along));
+            left = Math.Min(left, p.Dot(across));
+            right = Math.Max(right, p.Dot(across));
+        }
+        int count = (rows + 1) * 2;
+        layer.stripLength = length;
+        layer.stripAt = new float[count];
+        layer.stripSide = new float[count];
+        layer.stripShown = new float[count];
+        layer.Uvs = new Vector2[count];
+        layer.Screen = new Vector2[count];
+        layer.Colors = new Color[count];
+        Array.Fill(layer.Colors, Godot.Colors.White);
+        layer.Indices = new int[rows * 6];
+        for (int i = 0; i < count; i++)
+        {
+            float t = Mathf.Lerp(from, to, i / 2 / (float)rows), s = i % 2 == 0 ? left : right;
+            layer.stripAt[i] = t / length;
+            layer.stripSide[i] = s;
+            layer.Uvs[i] = (a + along * t + across * s - layer.flat.Position) / layer.flat.Size;
+        }
+        for (int i = 0; i < rows; i++)
+        {
+            int[] quad = { 0, 1, 3, 0, 3, 2 };
+            for (int k = 0; k < 6; k++) layer.Indices[i * 6 + k] = i * 2 + quad[k];
+        }
+        return layer;
+    }
+
+    /// <summary>Puts the strip between a shoulder and the tip of the paw. The paw keeps its size and hangs down more than the arm does.</summary>
+    public void Bend(Vector2 shoulder, Vector2 tip, float scale, bool flip, float elbow)
+    {
+        float side = flip ? -1f : 1f, paw = StripPaw * stripLength * scale;
+        Vector2 reach = tip - shoulder, straight = reach.Normalized();
+        // A straight arm; only the paw hangs down a little more, and the elbow gives a hint of a bend.
+        Vector2 hang = straight.Lerp(new Vector2(-0.1f * side, 1f), 0.3f * (1f - Math.Abs(straight.X))).Normalized();
+        // Close by, the arm is a straight one that comes out of the fur.
+        if (reach.Length() < stripLength * scale) hang = hang.Lerp(straight, Mathf.Clamp((stripLength * scale / Math.Max(1f, reach.Length()) - 1f) * 4f, 0f, 1f)).Normalized();
+        paw = Math.Min(paw, reach.Length() * 0.7f);
+        Vector2 wrist = tip - hang * paw;
+        float arm = (wrist - shoulder).Length();
+        Vector2 to = (wrist - shoulder).Normalized(), outward = new Vector2(-to.Y, to.X) * (elbow * arm * side);
+        Vector2 first = shoulder + to * (arm * 0.33f) + outward, end = wrist - hang * (arm * 0.33f);
+        for (int i = 0; i < Screen.Length; i++)
+        {
+            // Nearer than the arm is long, its upper end stays in the fur (it is not squashed); further away it stretches.
+            float whole = (1f - StripPaw) * stripLength * scale, t = arm >= whole ? stripAt[i] / (1f - StripPaw) : 1f - ((1f - StripPaw) - stripAt[i]) * stripLength * scale / arm;
+            stripShown[i] = arm >= whole ? 1f : RigMath.Smooth01(t / 0.4f);
+            if (stripAt[i] > 1f - StripPaw) t = 1f + stripAt[i];
+            Vector2 at, dir;
+            if (t <= 0f)
+            {
+                dir = (first - shoulder).Normalized();
+                at = shoulder + dir * (t * arm);
+            }
+            else if (t < 1f)
+            {
+                float m = 1f - t;
+                at = shoulder * (m * m * m) + first * (3f * m * m * t) + end * (3f * m * t * t) + wrist * (t * t * t);
+                dir = ((first - shoulder) * (m * m) + (end - first) * (2f * m * t) + (wrist - end) * (t * t)).Normalized();
+            }
+            else
+            {
+                dir = hang;
+                at = tip + hang * ((stripAt[i] - 1f) * stripLength * scale);
+            }
+            Screen[i] = at + new Vector2(-dir.Y, dir.X) * (stripSide[i] * scale * side);
+        }
+    }
+
+    // ---- single cells of one picture (the keys that are down)
+
+    /// <summary>How many cells of the picture can be shown at once (a layer made by Cells).</summary>
+    public int CellCount { get; private set; }
+
+    /// <summary>A layer that shows up to so many rectangles of the picture, each where and as strong as SetCell says.</summary>
+    public static RigSkinnedLayer Cells(RigLayerImage image, int count)
+    {
+        RigSkinnedLayer layer = Flat(image);
+        layer.CellCount = count;
+        layer.Uvs = new Vector2[count * 4];
+        layer.Screen = new Vector2[count * 4];
+        layer.Colors = new Color[count * 4];
+        layer.Indices = new int[count * 6];
+        for (int i = 0; i < count; i++)
+        {
+            int[] corners = { 0, 1, 2, 0, 2, 3 };
+            for (int k = 0; k < 6; k++) layer.Indices[i * 6 + k] = i * 4 + corners[k];
+        }
+        return layer;
+    }
+
+    /// <summary>Shows a rectangle of the picture. corner: where the top left of the whole picture is on the screen.</summary>
+    public void SetCell(int index, Rect2 part, Vector2 corner, float scale, float alpha)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            Vector2 p = part.Position + part.Size * new Vector2(k is 1 or 2 ? 1f : 0f, k >= 2 ? 1f : 0f);
+            Uvs[index * 4 + k] = (p - flat.Position) / flat.Size;
+            Screen[index * 4 + k] = corner + p * scale;
+            Colors[index * 4 + k] = new Color(alpha, alpha, alpha, alpha);
+        }
+    }
+
     bool pair;
     Vector2 pairA, pairB, pairSize = Vector2.One;
 
@@ -386,12 +506,12 @@ public sealed class RigSkinnedLayer
 
     public void SetAlpha(float alpha)
     {
-        if (Math.Abs(alpha - Alpha) < 0.004f && (whole == null || alpha < 0.004f)) return;
+        if (stripShown == null && Math.Abs(alpha - Alpha) < 0.004f && (whole == null || alpha < 0.004f)) return;
         Alpha = alpha;
         // The textures are premultiplied.
         for (int i = 0; i < Colors.Length; i++)
         {
-            float a = whole == null ? alpha : alpha * ramp[i] * whole.thin[i];
+            float a = stripShown != null ? alpha * stripShown[i] : whole == null ? alpha : alpha * ramp[i] * whole.thin[i];
             Colors[i] = new Color(a, a, a, a);
         }
     }

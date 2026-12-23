@@ -61,6 +61,9 @@ public sealed class RigTurnedHead
     /// <summary>He shows the side view and wants nothing else.</summary>
     public bool AtSide => Turn <= 0.001f && TurnGoal <= 0.001f;
 
+    /// <summary>Where the front view is on the canvas.</summary>
+    public Vector2 FrontAt => views[1].At;
+
     /// <summary>He looks back over his shoulder.</summary>
     public bool Over => Turn >= (float)cfg.BackFrom;
 

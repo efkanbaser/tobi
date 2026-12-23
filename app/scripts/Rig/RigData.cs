@@ -62,6 +62,43 @@ public sealed class RigData
     /// <summary>Layers of the side view that are only shown sometimes.</summary>
     public static readonly string[] Extras = { "neck", "neck_back", "tongue" };
 
+    /// <summary>The keyboard he types on (content/keyboard/, made by tools/art/keyboard.py): there when both pictures and the json are.</summary>
+    public const string KeyboardFolder = "res://content/keyboard/", Board = "board", BoardDown = "board_down";
+    public string KeyboardJson;
+
+    void LoadKeyboard()
+    {
+        string json = KeyboardFolder + "keyboard.json";
+        if (Godot.FileAccess.FileExists(json) && ResourceLoader.Exists(KeyboardFolder + Board + ".png") && ResourceLoader.Exists(KeyboardFolder + BoardDown + ".png"))
+        {
+            Layers[Board] = FromTexture(Board, GD.Load<Texture2D>(KeyboardFolder + Board + ".png"));
+            Layers[BoardDown] = FromTexture(BoardDown, GD.Load<Texture2D>(KeyboardFolder + BoardDown + ".png"));
+            KeyboardJson = Godot.FileAccess.GetFileAsString(json);
+        }
+        else GD.PushWarning("The keyboard is incomplete (content/keyboard): Tobi types without one.");
+    }
+
+    /// <summary>Tobi from the front, for the keyboard (content/rig/front/, made by tools/art/rig_front.py).</summary>
+    public const string FrontFolder = "res://content/rig/front/";
+    public string FrontJson;
+
+    void LoadFront()
+    {
+        string path = FrontFolder + "front.json";
+        if (!Godot.FileAccess.FileExists(path)) return;
+        string json = Godot.FileAccess.GetFileAsString(path);
+        foreach (string part in RigFront.Files(json))
+        {
+            if (!ResourceLoader.Exists(FrontFolder + part + ".png"))
+            {
+                GD.PushWarning($"The front view is incomplete ({part}.png): Tobi types side-on only.");
+                return;
+            }
+            Layers[part] = FromTexture(part, GD.Load<Texture2D>(FrontFolder + part + ".png"));
+        }
+        FrontJson = json;
+    }
+
     /// <summary>The head for looking back over his shoulder.</summary>
     public const string BackHead = "back_head";
 
@@ -138,6 +175,8 @@ public sealed class RigData
                 data.Layers[name] = layer;
             }
             data.LoadExtras();
+            data.LoadKeyboard();
+            data.LoadFront();
             return data;
         }
         catch (Exception error)

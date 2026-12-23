@@ -162,6 +162,8 @@ public partial class Main
         }
         if (decPhase == DecWiggle) return Strings.T("status.hesitate");
         if (decPhase == DecNotice || decPhase == DecLook) return Strings.T("status.notice");
+        if (soloUntil > 0) return Strings.T("status.typeSolo");
+        if (!snooze && TypingPose(t)) return Strings.T("status.type");
         if (!snooze && typeMode == "watch" && t - typedAt < typingHoldMs) return Strings.T("status.typeWatch");
         bool hasMessage = message != null && t < messageUntil;
         if (restStart > 0 && t - restStart < settings.Panel.RestNameMs && !hidden && !snooze && activity == null)
@@ -266,16 +268,18 @@ public partial class Main
         if (platform == null) return;
         bool want = typing && !hidden && !snooze && !quiet;
         if (want == watching) return;
+        platform.ReadKeys = sameKeys;
         watching = platform.WatchKeyboard(want);
+        actor?.Typing?.ReleaseAll();
     }
 
-    void OnKeyActivity()
+    void ToggleSameKeys()
     {
-        long t = Now;
-        if (!typing || hidden || quiet || snooze || pressed || Airborne || tidy != null || activity == "pounce") return;
-        if (t - pettedAt <= typeAfterPetMs) return;
-        NoteKey(t);
-        activity = null;
+        sameKeys = !sameKeys;
+        platform.ReadKeys = sameKeys;
+        actor.Typing?.ReleaseAll();
+        SavePrefs();
+        UpdateTray();
     }
 
     // ---------------------------------------------------------------- quiet time and Do not disturb

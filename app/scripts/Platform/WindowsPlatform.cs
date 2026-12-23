@@ -58,6 +58,28 @@ public sealed class WindowsPlatform : IPlatform
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     delegate IntPtr WndProcDelegate(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+    const uint RidInput = 0x10000003, RimTypeKeyboard = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct RAWINPUTHEADER
+    {
+        public uint dwType, dwSize;
+        public IntPtr hDevice, wParam;
+    }
+
+    // RAWINPUT with its keyboard part; as large as the largest kind of input, a mouse message (8 bytes more than a key).
+    [StructLayout(LayoutKind.Sequential)]
+    struct RAWKEYINPUT
+    {
+        public RAWINPUTHEADER header;
+        public ushort MakeCode, Flags, Reserved, VKey;
+        public uint Message, ExtraInformation;
+        public ulong Padding;
+    }
+
+    [DllImport("user32.dll")]
+    static extern uint GetRawInputData(IntPtr input, uint command, out RAWKEYINPUT data, ref uint size, uint headerSize);
+
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
     static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
 
@@ -138,7 +160,8 @@ public sealed class WindowsPlatform : IPlatform
 
     public string Name => "Windows";
 
-    public event Action KeyActivity;
+    public event Action<int, bool> KeyActivity;
+    public bool ReadKeys { get; set; }
 
     public void PrepareWindow(Window window)
     {
@@ -359,14 +382,33 @@ public sealed class WindowsPlatform : IPlatform
         return true;
     }
 
+    // Which physical key it was. Nothing of it is kept.
+    static bool ReadKey(IntPtr input, out int scan, out bool down)
+    {
+        scan = -1;
+        down = false;
+        uint size = (uint)Marshal.SizeOf<RAWKEYINPUT>();
+        uint got = GetRawInputData(input, RidInput, out RAWKEYINPUT data, ref size, (uint)Marshal.SizeOf<RAWINPUTHEADER>());
+        if (got == 0 || got == uint.MaxValue || data.header.dwType != RimTypeKeyboard) return false;
+        // Codes that only accompany another key (and the overrun code) are no key of their own.
+        if (data.MakeCode == 0 || data.MakeCode == 0xFF || data.VKey == 0xFF || (data.Flags & 4) != 0) return false;
+        bool extended = (data.Flags & 2) != 0;
+        if (extended && (data.MakeCode == 0x2A || data.MakeCode == 0x36)) return false;
+        scan = data.MakeCode + (extended ? 0xE000 : 0);
+        down = (data.Flags & 1) == 0;
+        return true;
+    }
+
     static IntPtr KeyWatchWndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
         if (msg == WmInput)
         {
             try
             {
-                // Notification only: the key data is never fetched.
-                watcher?.KeyActivity?.Invoke();
+                WindowsPlatform me = watcher;
+                // Without permission this is a notification only: the key data is not fetched.
+                if (me is { ReadKeys: false }) me.KeyActivity?.Invoke(-1, true);
+                else if (me != null && ReadKey(lParam, out int scan, out bool down)) me.KeyActivity?.Invoke(scan, down);
             }
             catch (Exception)
             {

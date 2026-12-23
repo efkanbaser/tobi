@@ -401,7 +401,7 @@ public sealed class RigCat
                     place += Pose.Air * new Vector2((float)cfg.FarHoldX, (float)cfg.FarHoldY);
                     place += front ? new Vector2(Pose.FarFrontX, Pose.FarFrontY) : new Vector2(Pose.FarHindX, Pose.FarHindY);
                 }
-                float turn = front ? Pose.PawFront : Pose.PawHind;
+                float turn = !front ? Pose.PawHind : i >= RigSkeleton.FarHind ? Pose.PawFront + Pose.FarPaw : Pose.PawFront;
                 Hold(leg, def, def.StandToe + place, turn, turn + (front ? Pose.ToeFront : Pose.ToeHind), held, ref pawAngle, ref toeAngle);
                 glide *= 1f - held;
             }

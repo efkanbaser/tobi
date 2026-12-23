@@ -64,6 +64,7 @@ public partial class Main : Node2D
         roam = prefs.Roam ?? true;
         leavePrints = prefs.PawPrints ?? true;
         typing = prefs.Typing ?? true;
+        sameKeys = prefs.SameKeys ?? true;
 
         view = new TobiView();
         AddChild(view);
@@ -104,7 +105,7 @@ public partial class Main : Node2D
             capture.ReadScreen = platform.CaptureScreen;
             var plan = new System.Collections.Generic.Queue<(double At, string What)>(new[]
             {
-                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "panels"),
+                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "type:front"), (134.0, "type:low"), (145.0, "type:side"), (156.0, "type:lie"), (168.0, "panels"),
             });
             capture.Script = seconds =>
             {
@@ -112,9 +113,16 @@ public partial class Main : Node2D
                 string what = plan.Dequeue().What;
                 if (what == "heads") headDemoAt = Now;
                 else if (what.StartsWith("sleep") && what.Length > 5) ShiftSleep(what[5..].ToLowerInvariant(), Now);
+                else if (what.StartsWith("type:"))
+                {
+                    placeDemo = what[5..];
+                    soloDemo = true;
+                    React("type");
+                    soloUntil = Now + 8000;
+                }
                 else if (what == "panels") panelShotStep = 0;
                 else if (what == "carry") carryDemoAt = Now;
-                else if (what is "groom" or "scratch" or "sleep" or "paw" or "knead" or "fly") React(what);
+                else if (what is "groom" or "scratch" or "sleep" or "paw" or "knead" or "fly" or "type") React(what);
                 else RunMomentTest(what);
             };
         }
@@ -432,6 +440,7 @@ public partial class Main : Node2D
         prefs.PawPrints = leavePrints;
         prefs.Sounds = sounds.Enabled;
         prefs.Typing = typing;
+        prefs.SameKeys = sameKeys;
         prefs.PurrPath = sounds.CustomPurrPath;
         prefs.Save();
     }
@@ -492,7 +501,7 @@ public partial class Main : Node2D
 
     void UpdateTray()
     {
-        tray.Refresh(userHidden, roam, leavePrints, sounds.Enabled, catSize, snooze);
+        tray.Refresh(userHidden, roam, leavePrints, sounds.Enabled, sameKeys, catSize, snooze);
         UpdateTidyTray();
     }
 
@@ -516,6 +525,7 @@ public partial class Main : Node2D
             case Tray.Roam: ToggleRoam(); break;
             case Tray.PawPrints: TogglePrints(); break;
             case Tray.Sounds: ToggleSounds(); break;
+            case Tray.SameKeys: ToggleSameKeys(); break;
 
             case Tray.ToggleHide:
                 ToggleHidden();

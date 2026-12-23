@@ -66,6 +66,12 @@ public partial class Main
             headGlanceAt = t + Dice.RollMs(c.GlanceMs);
             return;
         }
+        if ((g.Pose == "type" && (Types(posture) || TypesFront) || actor.FrontOn) && sideFlipAt < 0)
+        {
+            AimTyping(head, t);
+            headChangeAt = t + Dice.RollMs(c.ChangeMs);
+            return;
+        }
         int habit = Alive ? HabitHead(head, t) : -1;
         if (habit >= 0)
         {

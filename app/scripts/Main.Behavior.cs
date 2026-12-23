@@ -75,7 +75,7 @@ public partial class Main
     // Rolled values of timings that are compared every frame.
     long sleepAfterMs = 85000, afterTypingMs = 2500, afterSwatMs = 1500, afterPetMs = 1500;
     long swatIntervalMs = 1400, swatAfterPetMs = 950, typeAfterPetMs = 1050, eyesClosedMs = 600;
-    long typingHoldMs = 850, typingTapMs = 320;
+    long typingHoldMs = 3000;
 
     Vector2I lastMouse;
     string lastKey = "";
@@ -94,7 +94,6 @@ public partial class Main
         RollGuards();
         sleepAfterMs = Dice.RollMs(settings.Sleep.IdleMs);
         typingHoldMs = Dice.RollMs(settings.Typing.DurationMs);
-        typingTapMs = Dice.RollMs(settings.Typing.TapPhaseMs);
         eyesClosedMs = Dice.RollMs(settings.Petting.EyesClosedMs);
         RollRestTiming();
         nextIdle = t + Dice.RollMs(settings.Idle.FirstMs);
@@ -185,6 +184,7 @@ public partial class Main
             if (!area.HasPoint(new Vector2I(Ground.X, groundY - 1))) Settle();
         }
 
+        StepTyping(t);
         // While you type, he stops walking and keeps you company (or watches, or pretends not to care).
         if (t - typedAt < typingHoldMs)
         {
@@ -259,10 +259,9 @@ public partial class Main
             g.Mirrored = facing < 0;
         }
         else if (decPhase == DecNotice || decPhase == DecLook || t < watchUntil) ShowRest(t, ref g);
-        else if (t - typedAt < typingHoldMs && typeMode == "accompany")
+        else if (TypingPose(t))
         {
             g.Pose = "type";
-            g.Step = t - typedAt < typingTapMs ? (int)(t / Math.Max(1, settings.Typing.TapFrameMs) % 2) : 2;
             g.Cut = true;
         }
         else if (t - swattedAt < (Alive ? strikeMs : swat.DurationMs))
@@ -351,6 +350,7 @@ public partial class Main
         activity = null;
         Wake();
         typedAt = swattedAt = pettedAt = -5000;
+        soloUntil = 0;
         faceFreeUntil = 0;
         facing = TowardCenter(WorkArea);
         long t = Now;
@@ -402,6 +402,9 @@ public partial class Main
             case "shake":
                 BeginShake(t);
                 break;
+            case "type":
+                StartSolo(t);
+                break;
             default:
                 var a = content.Activity(what);
                 if (a == null) break;
@@ -422,6 +425,11 @@ public partial class Main
         if (id == "shake")
         {
             BeginShake(t);
+            return;
+        }
+        if (id == "type")
+        {
+            StartSolo(t);
             return;
         }
         if (RigHabit(id) && !Alive) id = "groom";

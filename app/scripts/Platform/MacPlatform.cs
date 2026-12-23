@@ -25,7 +25,10 @@ public sealed class MacPlatform : IPlatform
 
     public string Name => "macOS";
 
-    public event Action KeyActivity;
+    public event Action<int, bool> KeyActivity;
+
+    /// <summary>Not yet: which key it was needs the Input Monitoring permission (Phase 12).</summary>
+    public bool ReadKeys { get; set; }
 
     public void PrepareWindow(Window window) { }
 
@@ -56,7 +59,7 @@ public sealed class MacPlatform : IPlatform
         {
             double age = CGEventSourceSecondsSinceLastEventType(HidSystemState, KeyDownEvent);
             // A smaller value than last time means a new key event happened in between.
-            if (age < lastKeyAge) KeyActivity?.Invoke();
+            if (age < lastKeyAge) KeyActivity?.Invoke(-1, true);
             lastKeyAge = age;
         }
         catch (Exception)

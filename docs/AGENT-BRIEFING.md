@@ -102,15 +102,16 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 ## 9. Your current task
 
-### Tobi 0.7.0, final build 2 (low reasoning is enough, except for step 4)
+### Tobi 0.8.0: he types with you (low reasoning is enough, except for step 4)
 
-New since 0.7.0-final: the head when he looks back over his shoulder (two new pictures: back_head.png, neck_back.png), how far the head rises when he looks up, and less work while he sits. Everything else passed and needs no new check.
+New: a black and yellow AULA F75 lies in front of him (content/keyboard) and he presses the same keys as the user. He has four ways to sit there; two of them face the user and use new pictures (content/rig/front). If you already started on an earlier 0.8.0, start again with a fresh copy.
 
 1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass.
-2. Export `Tobi-0.7.0-final2` (release). The log of a normal start has no line "The turned head is incomplete".
-3. CPU: start `tobi.exe --stats` for 6 minutes while nobody uses the mouse or keyboard, close it, and report all lines "Stats: ..." completely, including the new part "full speed for: ...". Goal: below 10% of one core asleep, below 20% awake without walking. Report misses as numbers, not as a failure of the build.
-4. One capture with the release build: `tobi.exe --capture "<workspace>\cap-070final2"` (about 124 s; nobody uses the mouse or keyboard; no errors or warnings in the log). Look closely at 62 to 70 s: at about 65 to 66 s he looks back over his shoulder. Head, neck and chest must be one outline, without a gap, a hump or fur sticking out, and there must be no two faces at once for longer than one picture.
-5. Report as in section 8, with the paths.
+2. Export `Tobi-0.8.0` (release). The log of a normal start has no line "The keyboard is incomplete" or "The front view is incomplete" and no errors or warnings.
+3. Privacy check: search app/scripts for every use of the scan code and of KeyActivity. No key may reach a file, the log (GD.Print, brain.LogEvent, Stats) or the Why window. Report what you find.
+4. One capture with the release build: `tobi.exe --capture "<workspace>\cap-080c"` (about 176 s; nobody uses the mouse or keyboard; no errors or warnings in the log). He types by himself in all four ways: at 116 s he is woken, may yawn or stretch first, and then types facing you for about 8 s (he must really press keys: they light up and his paws move, with his head down); 134 s crouched low, 145 s side-on with one paw, 156 s lying with one paw (his back is flat and his elbow rests on the keyboard), each for about 8 s. Look closely: the turn toward you and back (three whole drawings one after the other, hard cuts on purpose; never two bodies at once, never an empty picture), the head going down to the keys and up again (also a cut), the arms (never crossed, no gap at the shoulder), the paws on the keys that light up, and nothing cut off at the edges of his window.
+5. Efkan checks the real key presses himself.
+6. Report as in section 8, with the paths.
 
 ## 10. Reasoning level
 

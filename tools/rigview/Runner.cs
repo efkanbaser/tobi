@@ -4,6 +4,8 @@ sealed class Runner
 {
     readonly RigData data; readonly RigProtoSettings tun; readonly RigSettings rig;
     static readonly bool Plain=System.Environment.GetEnvironmentVariable("PLAIN")!=null;
+    static readonly string BGCOL=System.Environment.GetEnvironmentVariable("BGCOL");
+    static void Back(Raster ras,int gy){if(BGCOL!=null){float v=float.Parse(BGCOL);ras.Clear(v,v,v);}else if(Dark){ras.Clear(28,28,30);if(!Plain)ras.Line(gy,52,52,56);}else{ras.Clear(236,232,224);if(!Plain)ras.Line(gy,200,194,180);}}
     static readonly bool Dark=System.Environment.GetEnvironmentVariable("DARK")!=null;
     public Runner(RigData d,RigProtoSettings t,RigSettings r){data=d;tun=t;rig=r;}
     // run mode: walk  args: walk out W H fps size bones speeds "t:speed,t:speed" dur camfollow(0/1)
@@ -85,6 +87,18 @@ sealed class Runner
         Console.WriteLine(frames+" frames");
     }
 
+    // type@text@keysPerSecond: types this text (lower case, _ = space, ^ = Shift held for the next key, < = left arrow); the last second is a pause
+    int typed;string lastPlace="";double typeUntil=1e9;
+    void TypeKeys(RigActor actor,ref RigPose p,string life,double t,double dt,int size,bool mir){
+        if(actor.Typing==null)return;bool on=life.StartsWith("type");string at=life.StartsWith("type")&&life.Split('@').Length>3?life.Split('@')[3]:"";if(at!="")lastPlace=at;bool facing=lastPlace is "front" or "low",types=on&&t<typeUntil;var place=lastPlace=="side"?RigTypePlace.Side:lastPlace=="lie"?RigTypePlace.Lie:RigTypePlace.Front;if(actor.Typing.Shown<=0)actor.Typing.At=place;bool toFront=types&&facing||actor.Typing.Shown>0&&actor.FrontThere;actor.StepFront(dt,toFront);if(actor.Front!=null&&types){actor.Front.Low=lastPlace=="low";actor.Front.View=actor.Typing.SinceKey<900?RigFrontView.Keys:RigFrontView.You;}else if(actor.Front!=null)actor.Front.View=RigFrontView.You;actor.Typing.Wanted=types&&(facing?actor.FrontThere:!actor.FrontOn&&t>0.45)&&actor.Typing.At==place;
+        if(on){if(t<=dt*1.5){typed=0;typeUntil=t+double.Parse(life.Split('@')[1].Length.ToString())/double.Parse(life.Split('@')[2])+2.2;}var z=life.Split('@');double each=1/double.Parse(z[2]);
+            while(typed<z[1].Length&&t>0.8+typed*each){char ch=z[1][typed];if(typed>0&&z[1][typed-1]!='^')actor.Typing.ReleaseAll();
+                actor.Typing.Press(actor.Typing.Find(ch=='_'?"space":ch=='^'?"lshift":ch=='<'?"left":ch=='!'?"enter":ch=='E'?"esc":ch=='D'?"del":ch=='R'?"right":ch=='C'?"lctrl":ch=='T'?"f12":ch.ToString()));typed++;}
+            if(typed==z[1].Length&&t>0.8+typed*each)actor.Typing.ReleaseAll();
+            float x=actor.Typing.LooksAt*(mir?-1:1);actor.Head.GazeGoal=new Vector2(x,0.7f);if(!(lastPlace is "front" or "low"))actor.Head.TurnGoal=1-x*0.1f;}
+        actor.Type(ref p,dt,size,mir);
+    }
+
     readonly AliveSettings alive=new();
     void Life(RigActor actor,ref RigPose p,string what,double sec,double t,double dur,int hits,Vector2 aim,ref Vector2 aimed){
         var paws=actor.Cat.LegMove;Array.Clear(paws);var head=actor.Head;head.Shake=head.ShakeX=head.EarDrag=0;actor.Cat.Puffed=what=="puffed"?1:0;actor.Cat.TailPuff=what=="scared"?1:0;
@@ -122,8 +136,8 @@ sealed class Runner
             if(q.Length>4){var h=q[4].Split('/');float G(int i)=>h.Length>i?float.Parse(h[i]):0;var H1=actor.Head;H1.TurnGoal=G(0);H1.GazeGoal=new Vector2(G(1),G(2));lids=G(3);H1.Mouth=(RigMouth)(int)G(4);H1.TiltGoal=Mathf.DegToRad(G(5));actor.Cat.Tongue=G(6);look=Mathf.DegToRad(G(7));H1.PupilGoal=h.Length>8?G(8):0.25f;H1.EarNearGoal=Mathf.DegToRad(G(9));H1.EarFarGoal=Mathf.DegToRad(G(10));}
             else {actor.Head.TurnGoal=0;actor.Head.Mouth=RigMouth.Closed;lids=0;actor.Head.TiltGoal=0;actor.Cat.Tongue=0;look=0;actor.Head.PupilGoal=0.25f;actor.Head.EarNearGoal=actor.Head.EarFarGoal=0;}
             bool turning=q[0]=="turn",was=mir;if(turning)actor.BeginTurn();
-            for(int f=0;f<n;f++){for(int s=0;s<4;s++){actor.Head.LidsGoal=lids;actor.EyesShut=post!=null&&post.EyesClosed&&(f/fps)>blend*0.8;double t=(f+(s+1)/4.0)/fps;float u=(float)RigMath.Smooth01(Math.Min(1,t/blend));speed+=Math.Clamp(go-speed,-0.0125,0.0125)*60/fps;var now=RigPose.Lerp(from,to,u);actor.Look(ref now,look);Life(actor,ref now,life,lifeT+=1/(fps*4),t,dur,hits,aim,ref aimed);if(turning){double tu=Math.Min(1,t/dur);mir=actor.StepTurn(tu)?!was:was;now.Drop+=(float)(rig.FlipDrop*Math.Sin(Math.PI*tu));}actor.Advance(1/(fps*4),speed,0,now,0);}
-                if(Dark){ras.Clear(28,28,30);if(!Plain)ras.Line((int)gy,52,52,56);}else{ras.Clear(236,232,224);if(!Plain)ras.Line((int)gy,200,194,180);}
+            for(int f=0;f<n;f++){for(int s=0;s<4;s++){actor.Head.LidsGoal=lids;actor.EyesShut=post!=null&&post.EyesClosed&&(f/fps)>blend*0.8;double t=(f+(s+1)/4.0)/fps;float u=(float)RigMath.Smooth01(Math.Min(1,t/blend));speed+=Math.Clamp(go-speed,-0.0125,0.0125)*60/fps;var now=RigPose.Lerp(from,to,u);actor.Look(ref now,look);Life(actor,ref now,life,lifeT+=1/(fps*4),t,dur,hits,aim,ref aimed);if(turning){double tu=Math.Min(1,t/dur);mir=actor.StepTurn(tu)?!was:was;now.Drop+=(float)(rig.FlipDrop*Math.Sin(Math.PI*tu));}TypeKeys(actor,ref now,life,t,1/(fps*4),size,mir);actor.Advance(1/(fps*4),speed,0,now,life.StartsWith("type")?rig.Type.BlendSec:0);}
+                Back(ras,(int)gy);
                 if(life.StartsWith("hang")){var z=life.Split('@');var g=Enum.Parse<RigGrip>(z[0].Substring(4));if(f==0)actor.Hang.Begin(g,z.Length>1?int.Parse(z[1]):0);actor.Hang.To=new Vector2(0,-size*(float)rig.Hang.Heights[g==RigGrip.Body?0:(int)g-2]);actor.Hang.Swing(1/fps,z.Length>2?float.Parse(z[2])*(float)Math.Sin(f/fps*4):0,rig.Hang);}else actor.Hang.Weight=0;
                 actor.Place(size,mir,0);var at=new Vector2(W*0.5f,gy);
                 foreach(var L in actor.Ordered()){ras.Layer(L,at,data.Layers[L.Name].Width,data.Layers[L.Name].Height);}if(System.Environment.GetEnvironmentVariable("TOP")!=null)Console.WriteLine($"top {part.Split(':')[0]} {actor.HeadTop.X+at.X:0.0} {actor.HeadTop.Y+at.Y:0.0} {(mir?-1:1)}");

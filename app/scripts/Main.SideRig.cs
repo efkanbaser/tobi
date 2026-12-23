@@ -91,7 +91,7 @@ public partial class Main
         }
 
         // Turning around: the head goes first, then the body follows past the front view while the paws step around.
-        if (g.Mirrored != sideMirrored && sideFlipAt < 0)
+        if (g.Mirrored != sideMirrored && sideFlipAt < 0 && !actor.FrontOn)
         {
             sideFlipAt = t;
             sideFlipTo = g.Mirrored;
@@ -139,7 +139,7 @@ public partial class Main
         sideAt = now;
         sideX = groundX;
         sideY = groundY;
-        double blend = Striking(t) || g.Side == SidePose.SlapRaise || g.Side == SidePose.SlapHit ? cfg.Slap.BlendSec
+        double blend = actor.Typing is { Shown: > 0f } ? cfg.Type.BlendSec : Striking(t) || g.Side == SidePose.SlapRaise || g.Side == SidePose.SlapHit ? cfg.Slap.BlendSec
             : g.Side == SidePose.Air || g.Side == SidePose.Land ? cfg.AirBlendSec : cfg.PoseBlendSec;
         // The rig takes small steps only: a calm picture may be several of them.
         int steps = Math.Max(1, (int)Math.Ceiling(dt / 0.045));
@@ -161,7 +161,6 @@ public partial class Main
         view.HeartScale = g.SmallHeart ? (float)settings.Petting.SleepyHeartScale : 1f;
         view.ShowHeartOnly(g.HeartFrame, catSize, heartAt);
         if (Alive) ShowAngerMark(t);
-        view.ShowKeyboard(g.Pose == "type" ? g.Step : -1, (sideMirrored ? -1 : 1) * (float)settings.Rig.KeyboardForward * catSize, catSize);
 
         PostureShadow(out float shadowX, out float shadowWidth);
         rigView.Present(shadowWidth, catSize, shadowX, actor.Cat.Pose.Air < 0.5f && actor.Cat.Pose.TailFree < 0.5f);

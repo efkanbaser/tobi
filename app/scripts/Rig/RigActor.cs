@@ -45,11 +45,44 @@ public sealed class RigActor
             if (name == "tail") tailFront = layer.FrontPart((float)settings.TailFrontFrom, (float)settings.TailFrontTo);
         }
         if (data.Layers.ContainsKey("tongue")) tongue = RigSkinnedLayer.Build(data.Layers["tongue"], specs["tongue"], skeleton.Bones, tuning);
+        if (data.KeyboardJson != null) Typing = new RigTyping(data.KeyboardJson, data.Layers[RigData.Board], data.Layers[RigData.BoardDown], settings.Type);
         if (!data.HasTurnedHeads || !settings.Head.Enabled) return;
+        if (data.FrontJson != null) Front = new RigFront(data.FrontJson, name => data.Layers[name], settings.Front);
         neckFront = RigSkinnedLayer.Build(data.Layers["neck"], specs["neck"], skeleton.Bones, tuning);
         neckBack = RigSkinnedLayer.Build(data.Layers["neck_back"], specs["neck_back"], skeleton.Bones, tuning);
         Head = new RigTurnedHead(data, settings.Head);
     }
+
+    /// <summary>Tobi from the front, at the keyboard; null without its pictures.</summary>
+    public RigFront Front { get; private set; }
+
+    /// <summary>He is turned toward you as a whole, or on the way.</summary>
+    public bool FrontOn => Front is { On: true };
+    public bool FrontMoving => Front is { Moving: true };
+    public bool FrontThere => Front is { There: true };
+
+    /// <summary>He turns to you (or back) for the keyboard: the rig begins, the drawings go on.</summary>
+    public void StepFront(double dt, bool wanted)
+    {
+        if (Front == null || !wanted && !Front.On) return;
+        if (!Front.On) turnHeadFrom = Head.Turn;
+        Front.Step(dt, wanted, Head.Turn, Typing);
+        if (!Front.On && !wanted)
+        {
+            EndTurn();
+            return;
+        }
+        if (!Front.On)
+        {
+            Head.TurnGoal = Front.HeadTurn;
+            return;
+        }
+        Head.Force(Front.HeadTurn);
+        Head.Forced = true;
+    }
+
+    /// <summary>The keyboard in front of him and his paws on it; null without its pictures.</summary>
+    public RigTyping Typing { get; private set; }
 
     /// <summary>Uploads the pictures of all layers, once (needs the running engine).</summary>
     public void CreateTextures()
@@ -60,6 +93,8 @@ public sealed class RigActor
         neckFront?.CreateTexture();
         neckBack?.CreateTexture();
         tongue?.CreateTexture();
+        Typing?.CreateTextures();
+        Front?.CreateTextures();
         Head?.CreateTextures();
     }
 
@@ -76,6 +111,15 @@ public sealed class RigActor
         if (EyesShut || Cat.Blinking) Head.LidsGoal = 1f;
         Head.Advance(dt);
         Cat.EarBack = Head.EarFar;
+    }
+
+    /// <summary>The keyboard and his paws on it, for this step (call before Advance).</summary>
+    public void Type(ref RigPose pose, double dt, int size, bool mirrored)
+    {
+        if (Typing == null) return;
+        Typing.Step(dt);
+        Typing.Place(size, mirrored);
+        if (!FrontOn) Typing.Apply(ref pose, Cat.Skeleton, mirrored, size, ToCanvas);
     }
 
     /// <summary>He looks up (-) or down, radians: from the side with neck and head; the more the head is turned toward the viewer,
@@ -210,6 +254,7 @@ public sealed class RigActor
         tongue?.Skin(skeleton, headAt, headBy);
         tailFront.SetAlpha(RigMath.Smooth01(Cat.Pose.TailFront * 2f - 0.7f));
         PlaceHang();
+        Front?.Place(size, mirrored, (float)(cfg.GroundLift * size / 160.0), Typing);
     }
 
     // Turns the finished picture around the point he is held by, and puts that point into the hand.
@@ -246,6 +291,8 @@ public sealed class RigActor
         }
     }
 
+    bool frontNested;
+
     const double FrontOrderFrom = 0.85;
 
     static int Limb(string layer) => layer switch
@@ -270,12 +317,18 @@ public sealed class RigActor
     public Vector2 Mouth => Local(Cat.Skeleton.Bones[RigSkeleton.Head].Carry(data.Mouth));
 
     /// <summary>A point just above the head, between the ears.</summary>
-    public Vector2 HeadTop => Local(Cat.Skeleton.Bones[RigSkeleton.Head].Carry(Cat.Skeleton.RestHeadPivot + new Vector2(70, -170)));
+    public Vector2 HeadTop => Front is { Body.Count: > 0 } ? Front.HeadTop : Local(Cat.Skeleton.Bones[RigSkeleton.Head].Carry(Cat.Skeleton.RestHeadPivot + new Vector2(70, -170)));
 
     public Vector2 Toe(int leg) => Local(Cat.Legs[leg].Toe);
 
     public void AddPoints(RigHull hull)
     {
+        Typing?.AddPoints(hull);
+        if (FrontThere)
+        {
+            Front.AddPoints(hull);
+            return;
+        }
         foreach (RigSkinnedLayer layer in layers)
         {
             if (layer.Alpha < 0.004f) continue;
@@ -297,6 +350,24 @@ public sealed class RigActor
                 if (which(layer.Name)) ordered.Add(layer);
             }
         }
+        if (FrontOn && !frontNested && Front.Body.Count > 0)
+        {
+            // The drawings from the front; the rig behind them as long as the first one is not there yet.
+            var behind = Array.Empty<RigSkinnedLayer>();
+            if (Front.RigSeen)
+            {
+                frontNested = true;
+                behind = System.Linq.Enumerable.ToArray(Ordered());
+                frontNested = false;
+            }
+            ordered.Clear();
+            ordered.AddRange(behind);
+            ordered.AddRange(Front.Body);
+            ordered.AddRange(Front.Behind);
+            if (Typing != null) ordered.AddRange(Typing.Layers);
+            ordered.AddRange(Front.Over);
+            return ordered;
+        }
         if (yaw > (float)FrontOrderFrom)
         {
             // Seen from the front: the tail and the hind legs are behind the body, both front legs before it.
@@ -308,6 +379,22 @@ public sealed class RigActor
             Give(name => name.StartsWith("near_front"));
             if (neck != null && Head is { SideAlpha: < 1f }) ordered.Add(neck);
             Give(name => name is "far_ear" or "head");
+            if (Head != null) ordered.AddRange(Head.Shown);
+            if (Typing != null) ordered.AddRange(Typing.Layers);
+            return ordered;
+        }
+        if (Typing is { Shown: > 0f })
+        {
+            // The keyboard lies in front of him, over his hind paws and tail; the paw he types with is on it, his head is over everything.
+            bool OnKeys(string name) => name.StartsWith("near_front");
+            bool OfHead(string name) => name is "far_ear" or "head";
+            Give(name => !OnKeys(name) && !OfHead(name));
+            if (tailFront.Alpha > 0.004f) ordered.Add(tailFront);
+            ordered.AddRange(Typing.Layers);
+            Give(OnKeys);
+            if (neck != null && Head.SideAlpha < 1f) ordered.Add(neck);
+            Give(OfHead);
+            if (eyeClosed.Alpha > 0.004f) ordered.Add(eyeClosed);
             if (Head != null) ordered.AddRange(Head.Shown);
             return ordered;
         }

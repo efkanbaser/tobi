@@ -212,7 +212,7 @@ public partial class Main
             return;
         }
         if (pressed || walking || snooze || activity != null || Deciding(t) || t - pettedAt <= swatAfterPetMs
-            || t - typedAt <= 950 || mouse == lastMouse) return;
+            || t - typedAt <= 950 || TypingPose(t) || mouse == lastMouse) return;
 
         // One decision per approach; a new one after the cursor left and came back, or after a few seconds.
         if (!mouseInside || t >= mouseRedecideAt)
@@ -264,12 +264,13 @@ public partial class Main
         bool burstStart = t - lastKeyAt >= keyPauseMs;
         lastKeyAt = t;
         keyPauseMs = Dice.RollMs(settings.Typing.PauseMs);
+        DecideTyping(t, burstStart);
+        // A little pause in a long session: he makes himself comfortable in another way.
+        if (!burstStart && typeMode == "accompany" && t - typedAt > settings.Typing.PlacePauseMs && t - placeAt > placeMs) PickPlace(t);
         if (burstStart)
         {
-            typeMode = brain.Decide("typing", settings.Typing.Weights, keyBoredom, t) ?? "accompany";
             HearSound(new Vector2((float)groundX + (sideMirrored ? -1 : 1) * catSize, groundY), t);
             typingHoldMs = Dice.RollMs(settings.Typing.DurationMs);
-            typingTapMs = Dice.RollMs(settings.Typing.TapPhaseMs);
         }
         typedAt = t;
         if (typeMode == "accompany") brain.Event("typing");

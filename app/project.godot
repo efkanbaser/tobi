@@ -7,7 +7,7 @@ config_version=5
 
 config/name="Tobi"
 config/description="Desktop cat"
-config/version="0.7.0"
+config/version="0.8.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://icon.png"
@@ -33,6 +33,10 @@ window/energy_saving/keep_screen_on=false
 [dotnet]
 
 project/assembly_name="Tobi"
+
+[input_devices]
+
+compatibility/windows/disable_raw_event_bulk_processing=true
 
 [rendering]
 

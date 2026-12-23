@@ -46,7 +46,7 @@ public partial class Main
         switch (g.Pose)
         {
             case "look": want = step == 7 ? "curious" : "sit"; break;
-            case "type": want = "type"; break;
+            case "type": want = TypePosture; break;
             case "sleepySit": shut = step > 0; break;
             case "standUp":
                 if (Rising(step, 7)) want = Standing;
@@ -193,10 +193,6 @@ public partial class Main
                 }
                 pose.TailTip += 0.35f * inside * (float)Math.Sin(sec * Math.Tau * 1.7);
                 break;
-            case "type":
-                if (g.Pose == "type" && g.Step == 0) pose.SlapY += 46f;
-                else if (g.Pose == "type" && g.Step == 1) pose.FarFrontY += -46f;
-                break;
             case "held":
             case "heldHead":
                 pose.FrontY += 12f * inside * (float)Math.Sin(sec * Math.Tau * 0.9);
@@ -216,6 +212,7 @@ public partial class Main
             Vector2 to = watchedAt;
             wanted = Math.Clamp(Math.Atan2(to.Y, Math.Max(Math.Abs(to.X), 0.6)), -settings.Rig.LookUpDeg * Math.PI / 180.0, settings.Rig.LookDownDeg * Math.PI / 180.0);
         }
+        if (Types(posture)) wanted = (LooksUp(t) ? 0.0 : settings.Rig.Type.LookDownDeg) * Math.PI / 180.0;
         if (Alive && posture == "sleep") wanted = (settings.Alive.Sleep.PitchDeg + lie[LiePitch]) * Math.PI / 180.0 * inside;   // the chin on his paws
         if (Alive && sleepFace) wanted -= Peek(t) * (posture == "sleep" ? 1.0 : 0.4) * settings.Alive.Sleep.PeekUpDeg * Math.PI / 180.0;
         double dt = Math.Clamp(now - lookAt, 0.0, 100.0);
@@ -223,17 +220,25 @@ public partial class Main
         lookPitch += (float)((wanted - lookPitch) * (1.0 - Math.Exp(-dt / 160.0)));
         actor.Look(ref pose, lookPitch + SniffPitch(t));
         AliveBody(ref pose, t);
+        StepBoard(g, dt / 1000.0, t);
+        actor.Type(ref pose, dt / 1000.0, catSize, sideMirrored);
         return pose;
     }
 
     /// <summary>He is on his way from one posture to another.</summary>
     bool PostureMoving => NowExact - postureAt < postureMs + 60;
 
-    bool PostureBusy => posture is "lick" or "wipe" or "scratch" or "rub" or "type" or "hunt" || IsHeld;
+    bool PostureBusy => posture is "lick" or "wipe" or "scratch" or "rub" or "hunt" || TypingBusy || IsHeld;
 
     /// <summary>The shadow under what touches the ground: from the rump or the hind paws to the front paws (screen pixels around the ground point).</summary>
     void PostureShadow(out float x, out float width)
     {
+        if (actor.FrontThere)
+        {
+            x = 0f;
+            width = 95f;
+            return;
+        }
         RigSkeleton skeleton = actor.Cat.Skeleton;
         float a = actor.Local(skeleton.Bones[RigSkeleton.Rump].Pos - new Vector2(90, 0)).X;
         float b = Math.Max(Math.Abs(actor.Toe(RigSkeleton.NearFront).X - a), Math.Abs(actor.Toe(RigSkeleton.FarFront).X - a));

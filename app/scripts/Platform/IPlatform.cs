@@ -43,9 +43,13 @@ public interface IPlatform
     /// not maximized, not cloaked, has a title bar or sizing border, not a tool window. Otherwise null.</summary>
     Rect2I? PerchFrame(long id);
 
-    /// <summary>Raised on the main thread whenever a key is pressed or released anywhere.
-    /// Only the fact that a key was used is reported; the key itself is never read.</summary>
-    event Action KeyActivity;
+    /// <summary>Raised on the main thread whenever a key is pressed or released anywhere: the scan code of the physical key
+    /// (0xE000 added for the extended ones) and whether it went down. The key is only read while ReadKeys is on; otherwise, and where the
+    /// system cannot tell, the code is -1 and every signal counts as "down". Use it for the moment only: never store, log or send it.</summary>
+    event Action<int, bool> KeyActivity;
+
+    /// <summary>May the keys themselves be read (which key, not what it types)?</summary>
+    bool ReadKeys { get; set; }
 
     /// <summary>Starts or stops listening for key activity. Returns true if listening is now active.</summary>
     bool WatchKeyboard(bool on);
@@ -82,8 +86,9 @@ public sealed class NullPlatform : IPlatform
     public OsWindow? ForegroundWindow() => null;
     public Rect2I? PerchFrame(long id) => null;
 #pragma warning disable CS0067 // never raised on unknown platforms
-    public event Action KeyActivity;
+    public event Action<int, bool> KeyActivity;
 #pragma warning restore CS0067
+    public bool ReadKeys { get; set; }
     public bool WatchKeyboard(bool on) => false;
     public bool IsQuietTime() => false;
     public double? SystemIdleSeconds() => null;

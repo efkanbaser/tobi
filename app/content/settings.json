@@ -60,12 +60,10 @@
       "roll": 10,
       "knead": 9,
       "fly": 7,
-      "shake": 4
+      "shake": 4,
+      "type": 5
     },
-    "afterTypingMs": [
-      2100,
-      2900
-    ],
+    "afterTypingMs": [4600, 6500],
     "afterSwatMs": [
       1300,
       1700
@@ -287,15 +285,15 @@
     "sleepyPurrDb": -8
   },
   "typing": {
-    "durationMs": [
-      750,
-      950
-    ],
-    "tapPhaseMs": [
-      280,
-      360
-    ],
-    "tapFrameMs": 105,
+    "durationMs": [2600, 4200],
+    "sessionMs": [120000, 360000],
+    "awayMs": [40000, 120000],
+    "places": { "front": 46, "low": 20, "side": 18, "lie": 16 },
+    "placeMs": [50000, 140000],
+    "placePauseMs": 900,
+    "soloMs": [6000, 14000],
+    "soloKeyMs": [105, 260],
+    "soloThinkMs": [500, 1500],
     "afterPetMs": [
       950,
       1150
@@ -305,9 +303,9 @@
       6000
     ],
     "weights": {
-      "accompany": 70,
-      "watch": 20,
-      "ignore": 10
+      "accompany": 82,
+      "watch": 12,
+      "ignore": 6
     }
   },
   "perch": {
@@ -1150,7 +1148,19 @@
       "tiltDeg": 16,
       "easeSec": 0.07
     },
-    "keyboardForward": 0.5,
+    "front": {
+      "_about": "Tobi facing you at the keyboard (content/rig/front); see RigFrontSettings in Rig/RigFront.cs.",
+      "turnMs": 240, "settleMs": 1, "crouchMs": 210, "keysMs": 50, "sideMs": 50, "fadeMs": 1, "give": 0.035, "giveMs": 70,
+      "leanDeg": 3.6, "leanX": 0.06, "shoulder": 0.18, "liftMs": 300, "tapDown": 0.005, "breath": 0.006, "elbow": 0.07
+    },
+    "type": {
+      "_about": "The keyboard (content/keyboard) and how his paws type on it; see RigTypeSettings in Rig/RigTyping.cs. Sizes are cat sizes.",
+      "width": 0.86, "forward": 0, "forwardSide": 0.23, "forwardLie": 0.235, "lift": 0, "showSec": 0.24, "showFrom": 0.03,
+      "travelMs": 42, "travelMsPerUnit": 7, "travelMostMs": 135, "arcSizes": 0.045, "hoverSizes": 0.022,
+      "pressMs": 75, "fadeMs": 190, "stuckMs": 2500, "restMs": 480,
+      "toeAhead": 0.024, "toeBelow": 0.25, "reachBackDeg": 62, "leanShare": 0.05, "reachPx": 300, "leanMostPx": 80, "blendSec": 0.014,
+      "lookDownDeg": 20, "lookUpEveryMs": [5000, 13000], "lookUpMs": [900, 2100]
+    },
     "squashPx": 700,
     "_postures": "Everything he does on the spot, one entry per posture: how the two ends of the body (rump, chest) are moved and turned from standing, neck and head, where the hind and front paws are (from their standing places; far = extra for the far legs; paw = the near front paw by itself), the tail (lean at the root, curl over its length, front = drawn in front of him). Try them without the engine: tools/rigview, command posture.",
     "postures": {
@@ -1159,7 +1169,8 @@
       "lick": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": -6, "chestY": 30, "chestDeg": -18, "neckDeg": 38, "headDeg": 14, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "paw": true, "pawX": 112, "pawY": -392, "pawDeg": -100, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.4, "tailFront": true },
       "wipe": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": -6, "chestY": 30, "chestDeg": -18, "neckDeg": 30, "headDeg": 18, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "paw": true, "pawX": 100, "pawY": -490, "pawDeg": -125, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.4, "tailFront": true },
       "scratch": { "rumpX": 160, "rumpY": 246, "rumpDeg": -50, "chestX": -130, "chestY": 118, "chestDeg": -14, "neckDeg": 11, "headDeg": 0, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.7, "tailFront": true, "kick": true, "kickX": 4, "kickY": 14, "kickPawDeg": -122, "kickToeDeg": -132 },
-      "type": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 10, "chestY": 34, "chestDeg": -16, "neckDeg": 16, "headDeg": 10, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": 90, "frontY": -20, "farFrontX": 60, "paw": true, "pawX": 120, "pawY": -70, "pawDeg": -30, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.4, "tailFront": true },
+      "typeSide": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 0, "chestY": 72, "chestDeg": -22, "neckDeg": 4, "headDeg": 6, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 190, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.5, "tailFront": true },
+      "typeLie": { "rumpX": 110, "rumpY": 230, "rumpDeg": -30, "chestX": -20, "chestY": 150, "chestDeg": -8, "neckDeg": 2, "headDeg": 4, "hindX": 180, "hindY": -4, "hindPawDeg": -46, "hindToeDeg": 46, "farHindX": -40, "frontX": 60, "frontY": -6, "frontPawDeg": -44, "frontToeDeg": 44, "farFrontX": 190, "tailLeanDeg": -70, "tailCurlDeg": -200, "tailCalm": 0.5, "tailFront": true, "tailTipDeg": -100 },
       "knead": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 26, "chestY": 58, "chestDeg": -12, "neckDeg": 16, "headDeg": 2, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": 28, "farFrontX": 92, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.4, "tailFront": true },
       "nuzzle": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": 8, "chestY": 16, "chestDeg": -24, "neckDeg": 6, "headDeg": 2, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.5, "tailFront": true },
       "givePaw": { "rumpX": 150, "rumpY": 246, "rumpDeg": -50, "chestX": -2, "chestY": 22, "chestDeg": -22, "neckDeg": 2, "headDeg": 6, "hindX": 262, "hindY": -4, "hindPawDeg": -40, "hindToeDeg": 40, "farHindX": -50, "frontX": -6, "farFrontX": 14, "tailLeanDeg": -64, "tailCurlDeg": -230, "tailTipDeg": -50, "tailCalm": 0.5, "tailFront": true, "paw": true, "pawX": 185, "pawY": -215, "pawDeg": -24 },
@@ -1201,7 +1212,8 @@
       "heldPaw>stand": [170, 210],
       "heldHind>stand": [170, 210],
       "nuzzle": [420, 560],
-      "type": [320, 420],
+      "typeSide": [420, 540],
+      "typeLie": [650, 850],
       "rub": [650, 800],
       "hunt": [380, 480],
       "bow": [650, 800],

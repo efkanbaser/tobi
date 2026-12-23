@@ -13,6 +13,8 @@ static class Program
         foreach(var n in RigData.DrawOrder) d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),2048,1024);
         foreach(var n in RigData.Extras) d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),2048,1024);
         {var n=RigData.BackHead;d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),RigData.HeadPixels,RigData.HeadPixels);}
+        {string fr=Path.Combine(Path.GetDirectoryName(rigJson),"..","front");d.FrontJson=File.ReadAllText(Path.Combine(fr,"front.json"));using var fd=JsonDocument.Parse(d.FrontJson);int fw=fd.RootElement.GetProperty("size")[0].GetInt32(),aw=fd.RootElement.GetProperty("armSize")[0].GetInt32();foreach(var n in RigFront.Files(d.FrontJson)){var raw=File.ReadAllBytes(Path.Combine(art,n+".rgba"));int w=n=="front_arm"?aw:fw;d.Layers[n]=RigData.Crop(n,raw,w,raw.Length/4/w);}}
+        {string kb=Path.Combine(Path.GetDirectoryName(rigJson),"..","..","keyboard","keyboard.json");d.KeyboardJson=File.ReadAllText(kb);using var kd=JsonDocument.Parse(d.KeyboardJson);var sz=kd.RootElement.GetProperty("size");foreach(var n in new[]{RigData.Board,RigData.BoardDown})d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),sz[0].GetInt32(),sz[1].GetInt32());}
         for(int v=0;v<2;v++)foreach(var p in RigTurnedHead.Parts){var n=RigData.HeadLayer(v,p);d.Layers[n]=RigData.Crop(n,File.ReadAllBytes(Path.Combine(art,n+".rgba")),RigData.HeadPixels,RigData.HeadPixels);}
         d.ReadHeads(File.ReadAllText(Path.Combine(Path.GetDirectoryName(rigJson),"..","head","head.json")));
         return d;

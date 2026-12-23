@@ -15,6 +15,8 @@ public struct RigPose
     public float HindX, HindY, FrontX, FrontY, PawHind, PawFront;
     /// <summary>Added for the far legs, and to the toes on top of the turn of the paw.</summary>
     public float FarHindX, FarHindY, FarFrontX, FarFrontY, ToeHind, ToeFront;
+    /// <summary>The far front paw turned further than the near one, radians.</summary>
+    public float FarPaw;
     /// <summary>0..1: the near front paw goes to its standing toe plus SlapX / SlapY.</summary>
     public float SlapW, SlapX, SlapY, SlapPaw;
     /// <summary>0..1: the near hind paw goes up to the ear, plus KickX / KickY; the paw and the toes turned by an angle.</summary>
@@ -65,6 +67,7 @@ public struct RigPose
         FarHindY = Mathf.Lerp(a.FarHindY, b.FarHindY, t),
         FarFrontX = Mathf.Lerp(a.FarFrontX, b.FarFrontX, t),
         FarFrontY = Mathf.Lerp(a.FarFrontY, b.FarFrontY, t),
+        FarPaw = Mathf.Lerp(a.FarPaw, b.FarPaw, t),
         TailLean = Mathf.Lerp(a.TailLean, b.TailLean, t),
         TailCurl = Mathf.Lerp(a.TailCurl, b.TailCurl, t),
         TailTip = Mathf.Lerp(a.TailTip, b.TailTip, t),
@@ -111,6 +114,7 @@ public struct RigPose
         FarHindY = a.FarHindY + b.FarHindY,
         FarFrontX = a.FarFrontX + b.FarFrontX,
         FarFrontY = a.FarFrontY + b.FarFrontY,
+        FarPaw = a.FarPaw + b.FarPaw,
         TailLean = a.TailLean + b.TailLean,
         TailCurl = a.TailCurl + b.TailCurl,
         TailTip = a.TailTip + b.TailTip,

@@ -673,7 +673,7 @@ public partial class Main
         else if (id == "tailChase") ok = StartTailChase(t, "test button");
         else if (id == "shake") BeginShake(t);
         else if (id == "angry") BeginAngry(t, "test button", true);
-        else if (id is "knead" or "fly" or "nuzzle") StartActivity(id, t);
+        else if (id is "knead" or "fly" or "nuzzle" or "type") StartActivity(id, t);
         if (!ok) brain.LogEvent(title, "not possible: there is no room or he could not start");
         lastKey = "";
     }

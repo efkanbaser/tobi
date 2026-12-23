@@ -1,0 +1,94 @@
+{
+  "_about": "Made by tools/art/rig_front.py. Points are pixels of the pictures; perSize pixels are one cat size.",
+  "perSize": 360,
+  "ground": [
+    280,
+    380
+  ],
+  "size": [
+    560,
+    470
+  ],
+  "armSize": [
+    384,
+    341
+  ],
+  "arm": [
+    [
+      157,
+      170
+    ],
+    [
+      107,
+      330
+    ]
+  ],
+  "armScale": 1.045,
+  "shoulders": [
+    [
+      238,
+      232
+    ],
+    [
+      322,
+      232
+    ]
+  ],
+  "lowShoulders": [
+    [
+      238,
+      258
+    ],
+    [
+      358,
+      258
+    ]
+  ],
+  "eyes": [
+    [
+      255.5,
+      124
+    ],
+    [
+      304.5,
+      124
+    ]
+  ],
+  "lowEyes": [
+    [
+      273,
+      224
+    ],
+    [
+      326,
+      224
+    ]
+  ],
+  "clips": {
+    "turn": [
+      "turn1",
+      "turn2",
+      "sit"
+    ],
+    "settle": [
+      "up"
+    ],
+    "crouch": [
+      "sit",
+      "mid",
+      "low"
+    ],
+    "keys": [
+      "up",
+      "down"
+    ],
+    "left": [
+      "up",
+      "left"
+    ],
+    "right": [
+      "up",
+      "right"
+    ]
+  }
+}
