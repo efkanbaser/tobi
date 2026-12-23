@@ -37,7 +37,7 @@ public partial class Main
 
     /// <summary>Why he is walking: free roaming, walking under a window he noticed, or stepping aside from clicks.</summary>
     // Zoom: a leg of the zoomies. Edge: walking to the end of a window's top edge to jump off (Main.Liveliness.cs).
-    enum WalkKind { Free, Under, Aside, Zoom, Edge }
+    enum WalkKind { Free, Under, Aside, Zoom, Edge, Wall }
 
     // Times are in milliseconds (since the engine started).
     long typedAt = -5000, swattedAt = -5000, pettedAt = -5000;
@@ -165,6 +165,11 @@ public partial class Main
         {
             StepCrouch(t);
             return;
+        }
+        if (OnWall)
+        {
+            StepClimb(t);
+            if (OnWall) return;     // otherwise he is off it since this moment, and is drawn there at once
         }
         CheckWindow(t);
         if (Airborne)
@@ -318,6 +323,12 @@ public partial class Main
 
     void React(string what)
     {
+        if (OnWall && what == "pet" && !quiet && !IsAngry(Now))
+        {
+            // Up on the wall he can be petted, too: he just holds on.
+            if (Now - pettedAt > settings.Petting.HeartMs / 2) PetNow(Now);
+            return;
+        }
         if (quiet || Airborne || crouching || tidy != null) return;
         if (what == "pet" && !snooze && (Now < enoughUntil || (Alive && IsAngry(Now))))
         {
@@ -399,6 +410,9 @@ public partial class Main
             case "tailChase":
                 StartTailChase(t, "you asked for it");
                 break;
+            case "climb":
+                if (!StartClimb(t, "you asked for it")) NewRestPose(t);
+                break;
             case "shake":
                 BeginShake(t);
                 break;
@@ -433,7 +447,7 @@ public partial class Main
             return;
         }
         if (RigHabit(id) && !Alive) id = "groom";
-        BeginHabit(id, t);
+        BeginHabit();
         var a = content.Activity(id);
         if (a?.Steps == null || a.Steps.Length < 2) return;
         int count = a.Steps.Length / 2;
@@ -655,7 +669,7 @@ public partial class Main
         {
             gait = Gait.Walk;
         }
-        else if (kind == WalkKind.Zoom)
+        else if (kind == WalkKind.Zoom || kind == WalkKind.Wall && climbWild)
         {
             gait = Gait.Trot;
         }
@@ -677,7 +691,7 @@ public partial class Main
         }
         var gaitCfg = settings.Walk.ForGait(gait);
         walkSpeed = Dice.Roll(gaitCfg.Speed) * Dice.Roll(settings.Walk.SpeedMultiplier);
-        if (kind == WalkKind.Zoom) walkSpeed *= Dice.Roll(settings.Liveliness.Rare.Zoomies.SpeedMultiplier);
+        if (kind == WalkKind.Zoom || kind == WalkKind.Wall && climbWild) walkSpeed *= Dice.Roll(settings.Liveliness.Rare.Zoomies.SpeedMultiplier);
         int margin = (int)(catSize * settings.Walk.EdgeMargin);
         double room = facing > 0 ? area.End.X - margin - groundX : groundX - area.Position.X - margin;
         double wanted = length >= 0 ? length : catSize * Dice.Roll(gaitCfg.Length);
@@ -743,7 +757,8 @@ public partial class Main
 
         Rect2I area = WalkArea;
         double remaining = routeLength - distance;
-        double ramp = Math.Min(1, Math.Min(distance, remaining) / (catSize * settings.Walk.Ramp));
+        // Running at a wall he does not slow down.
+        double ramp = Math.Min(1, Math.Min(distance, RunsAtWall ? double.MaxValue : remaining) / (catSize * settings.Walk.Ramp));
         double ratio = Math.Sqrt(.08 + .92 * Math.Max(0, ramp));
         walkRatio = ratio;
         double stepDist = Math.Min(Math.Max(0, NowExact - lastWalkTick), 48) * catSize * .001 * walkSpeed * ratio;
@@ -757,10 +772,11 @@ public partial class Main
         bool atEnd = room <= stepDist || distance >= routeLength - .001;
         if (atEnd)
         {
-            bool arrived = underPending, zoom = walkKind == WalkKind.Zoom, edge = walkKind == WalkKind.Edge;
+            bool arrived = underPending, zoom = walkKind == WalkKind.Zoom, edge = walkKind == WalkKind.Edge, wall = walkKind == WalkKind.Wall;
             StopWalk();
             if (zoom) ZoomLegDone(t);
             else if (edge) ArrivedAtEdge(t);
+            else if (wall) ArrivedAtWall();
             else if (arrived) ArrivedUnder(t);
             else RestAfterWalk();
             return;

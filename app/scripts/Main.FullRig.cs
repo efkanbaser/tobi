@@ -76,7 +76,6 @@ public partial class Main
             case "roll": want = "rub"; shut = step is 1 or 2; break;
             case "knead": want = step == 1 ? "knead" : "sit"; break;
             case "nuzzle": want = step == 1 ? "nuzzle" : "sit"; break;
-            case "fly": want = step is 1 or 2 ? "curious" : "sit"; NoteFlyStep(step, Now); break;
             case "swatArc": want = posture is "lie" or "curious" ? posture : posture == "loaf" ? "lie" : "sit"; break;
             case "hunt": want = "hunt"; break;
             case "pounce":

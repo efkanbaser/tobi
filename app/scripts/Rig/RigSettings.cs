@@ -182,6 +182,7 @@ public sealed class RigSettings
     public int FlipDrawnFastMs { get; set; } = 260;
     /// <summary>He hangs from whatever he is held by.</summary>
     public RigHangSettings Hang { get; set; } = new();
+    public RigClimbSettings Climb { get; set; } = new();
     public double FlipDrop { get; set; } = 22;
     /// <summary>Seen from the front: the width of the body and of a leg compared with the side view, how far the legs are apart
     /// (half, canvas pixels), how much larger the head is because it is nearer, and how high the paws step.</summary>

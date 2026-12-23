@@ -26,6 +26,9 @@ public sealed class RigActor
     /// <summary>1: a turned head lies on the neck; 0: the neck is hidden behind it (asleep, with the head down on his paws).</summary>
     public float NeckShown = 1f;
     public readonly RigHang Hang = new();
+    /// <summary>On a wall: the finished picture is turned around his ground point (1 = a quarter turn, his nose up) and that point put there.</summary>
+    public float WallTurn;
+    public Vector2 WallAt;
     float hangTurn;
     Vector2 hangFrom, hangTo;
     readonly HashSet<Vector2[]> turnedPoints = new();
@@ -305,12 +308,25 @@ public sealed class RigActor
     {
         hangTurn = 0f;
         hangFrom = hangTo = Vector2.Zero;
+        if (WallTurn > 0f || WallAt != Vector2.Zero)
+        {
+            hangTo = WallAt;
+            hangTurn = -Mathf.Pi * 0.5f * WallTurn * Mathf.Sign(scale.X);
+            TurnAll();
+            return;
+        }
         if (Hang.Grip == RigGrip.None || Hang.Weight <= 0f) return;
         RigBone[] bones = Cat.Skeleton.Bones;
         hangFrom = Hang.Grip == RigGrip.Body ? Hang.To : offset + scale * Hang.Point(Cat);
         Hang.Aim(hangFrom, offset + scale * ((bones[RigSkeleton.Rump].Pos + bones[RigSkeleton.Chest].Pos) * 0.5f));
         hangTo = hangFrom.Lerp(Hang.To + Hang.Slip, Hang.Weight);
         hangTurn = Hang.Angle * Hang.Weight;
+        TurnAll();
+    }
+
+    // Every layer once around hangFrom.
+    void TurnAll()
+    {
         turnedPoints.Clear();
         foreach (RigSkinnedLayer layer in layers) Turn(layer);
         Turn(eyeClosed);

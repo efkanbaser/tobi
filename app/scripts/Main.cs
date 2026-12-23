@@ -108,15 +108,17 @@ public partial class Main : Node2D
         if (capture != null)
         {
             capture.Around = CatRect;
+            keysIgnored = true;     // whoever types meanwhile must not call him away from the plan
             capture.ReadScreen = platform.CaptureScreen;
             var plan = new System.Collections.Generic.Queue<(double At, string What)>(new[]
             {
-                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "type:front"), (134.0, "type:low"), (145.0, "type:side"), (156.0, "type:lie"), (168.0, "panels"),
+                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "scratch"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "type:front"), (134.0, "type:low"), (145.0, "type:side"), (156.0, "type:lie"), (168.0, "climbWild"), (186.0, "climbCalm"), (214.0, "panels"),
             });
             if (DevCapture.PanelOnly) plan = new(new[] { (1.5, "panels") });
             capture.Script = seconds =>
             {
                 if (plan.Count == 0 || seconds < plan.Peek().At) return;
+                if (plan.Peek().What.StartsWith("climb") && (Airborne || crouching)) return;     // first he comes down
                 string what = plan.Dequeue().What;
                 if (what == "heads") headDemoAt = Now;
                 else if (what.StartsWith("sleep") && what.Length > 5) ShiftSleep(what[5..].ToLowerInvariant(), Now);
@@ -129,7 +131,7 @@ public partial class Main : Node2D
                 }
                 else if (what == "panels") panelShotStep = 0;
                 else if (what == "carry") carryDemoAt = Now;
-                else if (what is "groom" or "scratch" or "sleep" or "paw" or "knead" or "fly" or "type") React(what);
+                else if (what is "groom" or "scratch" or "sleep" or "paw" or "knead" or "type") React(what);
                 else RunMomentTest(what);
             };
         }
@@ -299,6 +301,7 @@ public partial class Main : Node2D
     /// <summary>Stops whatever Tobi is doing because he is being pressed or dragged.</summary>
     void InterruptPress()
     {
+        GrabFromWall();
         InterruptFlight();
         activity = null;
         StopWalk();
@@ -465,6 +468,7 @@ public partial class Main : Node2D
     {
         if (newSize == catSize) return;
         StopWalk();
+        if (OnWall) InterruptFlight();
         prints.Clear();
         catSize = newSize;
         ApplyWindowSize();

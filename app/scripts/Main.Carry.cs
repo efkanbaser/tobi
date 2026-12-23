@@ -122,6 +122,13 @@ public partial class Main
         actor.Hang.Begin(pressGrip, pressPart);
         gripMouse = Hand;
         gripFrom = new Vector2((float)pressX, pressY) - (Vector2)pressMouse;
+        if (grabbedAt != 0f)
+        {
+            // From the wall: he hangs in the hand as he hung there, and swings upright.
+            actor.Hang.StartAt(grabbedAt);
+            if (pressGrip == RigGrip.Body) gripFrom = RigMath.Rotate(gripFrom, -grabbedAt);
+            grabbedAt = 0f;
+        }
         gripSpeed = gripPush = 0f;
         gripAt = t;
         gripFresh = true;

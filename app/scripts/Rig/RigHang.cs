@@ -24,7 +24,7 @@ public sealed class RigHang
     public float Angle { get; private set; }
 
     float speed, rest;
-    bool settled;
+    bool settled, loose;
 
     public void Begin(RigGrip grip, int part)
     {
@@ -33,7 +33,14 @@ public sealed class RigHang
         Weight = 1f;
         Angle = speed = rest = 0f;
         Slip = Vector2.Zero;
-        settled = false;
+        settled = loose = false;
+    }
+
+    /// <summary>He was not upright when he was picked (on a wall): he swings down from there.</summary>
+    public void StartAt(float angle)
+    {
+        Angle = rest = angle;
+        loose = angle != 0f;
     }
 
     /// <summary>The point of the art he is held by.</summary>
@@ -66,7 +73,8 @@ public sealed class RigHang
             speed += (float)(w * w * Math.Sin(Mathf.Clamp(goal - Angle, -1.5f, 1.5f)) + push * c.Push - 2.0 * damping * w * speed) * h;
             Angle += speed * h;
         }
-        Angle = Mathf.Clamp(Angle, goal - (float)c.MostRad, goal + (float)c.MostRad + (settled ? 0f : 2f));
+        if (loose && Math.Abs(Angle - goal) < 0.8f) loose = false;
+        Angle = Mathf.Clamp(Angle, goal - (float)c.MostRad - (loose ? 2f : 0f), goal + (float)c.MostRad + (settled ? 0f : 2f));
     }
 
     /// <summary>from: the picked point where the picture has it; middle: the middle of his body there.</summary>

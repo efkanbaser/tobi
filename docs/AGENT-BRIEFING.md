@@ -104,16 +104,14 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 The drawings from `docs/Phase11-Front-Art-Brief.md` are on hold: draw nothing.
 
-### Tobi 0.10.2: new head on the front drawings, lying behind the keyboard, turning around
+### Tobi 0.11.2: he climbs up walls
 
-1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass. Export `Tobi-0.10.2` (release); the log of a normal start has no errors or warnings.
-2. One full capture: `tobi.exe --capture "<workspace>\cap-0102"` (about 186 s; nobody uses the mouse or keyboard).
-3. Look closely (full reasoning) at:
-   - 17.0 to 19.5 s, he turns around, and the tail chase from 53.5 s. Turning is five whole drawings with hard cuts, on purpose. Look for an empty picture, two cats at once, a jump sideways, a change of size, paws off the ground, a wrong direction at the end.
-   - 116 to 134 s, typing while he sits facing you.
-   - 134 to 145 s, typing while he lies low behind the keyboard: head low between the shoulders, both arms over the edge of the keyboard, the tail on the side he came from (left if he faced right before, right if he faced left: the drawing is mirrored).
-   - In all of these: is it the same face and the same size of head as from the side? Any remains of an old face, notches or pale smears at the neck and the shoulders?
-4. Report as in section 8, with the paths. Do not patch the repository.
+1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass. Export `Tobi-0.11.2` (release); the log of a normal start has no errors or warnings.
+2. One full capture: `tobi.exe --capture "<workspace>\cap-0112"` (now about 232 s; nobody uses the mouse or keyboard). Before it, ask Efkan to minimize his work windows and to leave one ordinary window open that is not maximized, reaches down nearly to the taskbar and has room on both sides.
+3. Look closely (full reasoning) at two climbs at the edges of the screen (or the sides of the open window). 168 to 186 s, reckless: he gallops from far away, goes straight up, kicks himself off (often before he is at the top) and goes on running. 186 to 214 s, calm: he walks there, crouches, climbs, hangs, slides down. The capture ignores the real keyboard now, but the mouse can still distract him. Look for: paws that slide on the wall or stand away from it, a cut-off tail or head, a picture that jumps for one frame when he leaves the wall, a shadow in mid-air, an upside-down or sideways cat after the landing.
+4. Quickly check that nothing else changed: the turn (17 s), carrying (70 to 90 s), typing (116 to 168 s), and the panel pages Play (button Climb) and Habits (switch Climb up walls) in both languages.
+5. The panel button Climb, taking him off the wall and closing a window under him are checked by Efkan.
+6. Report as in section 8, with the paths. Do not patch the repository.
 
 ## 10. Reasoning level
 

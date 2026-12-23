@@ -132,9 +132,9 @@ public partial class Main
     /// <summary>The part of the screen Tobi can cover.</summary>
     Rect2I CatRect()
     {
-        if (actor.Hang.Grip != RigGrip.None)
+        if (actor.Hang.Grip != RigGrip.None || Airborne || climbPhase != 0 || wallLeave > 0f)
         {
-            // Hanging he needs more room: all the height there is.
+            // Hanging, on a wall and in the air he needs more room: all the height there is.
             return new Rect2I((int)Math.Round(groundX) - catSize * 3 / 2, groundY - (windowSize.Y - bottomMargin), catSize * 3, windowSize.Y);
         }
         int width = catSize * 5 / 2, below = Math.Min(bottomMargin, catSize / 5);

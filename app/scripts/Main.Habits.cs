@@ -4,36 +4,21 @@ using Godot;
 namespace Tobi;
 
 /// <summary>
-/// Habits that only the rig can do: making biscuits, a fly around his head, rubbing his cheek on the cursor, chasing his own tail.
-/// The first three are activities (tobi.json); the tail is a rare moment. Numbers: settings.json "alive".
+/// Habits that only the rig can do: making biscuits, rubbing his cheek on the cursor, chasing his own tail.
+/// The first two are activities (tobi.json); the tail is a rare moment. Numbers: settings.json "alive".
 /// </summary>
 public partial class Main
 {
     int spinPhase, spinLeft;       // 1 he notices his tail, 2 he spins, 3 he is dizzy
     long spinUntil;
-    Fly fly;
-    Vector2 flyAt, flyAnchor;      // where the fly is, and the middle of its dance (pixels around his ground point)
-    double flySeed;
-    long flyFrom, flyGoneAt = -1;
     long habitPurrAt, nuzzleNext, nuzzleSince, nuzzleNeedMs;
     Vector2I nuzzleMouse;
     bool nuzzleArmed;
 
-    bool FlyHere => activity == "fly" && Alive;
-
     /// <summary>These need the rig; without it he grooms instead.</summary>
-    static bool RigHabit(string id) => id is "knead" or "fly" or "nuzzle";
+    static bool RigHabit(string id) => id is "knead" or "nuzzle";
 
-    void BeginHabit(string id, long t)
-    {
-        habitPurrAt = 0;
-        if (id != "fly") return;
-        flySeed = Dice.Range(0, 100);
-        flyFrom = t;
-        flyGoneAt = -1;
-        flyAnchor = actor.HeadTop + new Vector2(0, 0.1f * catSize);
-        flyAt = flyAnchor + new Vector2(sideMirrored ? -2f : 2f, -1.2f) * catSize;
-    }
+    void BeginHabit() => habitPurrAt = 0;
 
     // ---------------------------------------------------------------- every frame
 
@@ -42,7 +27,6 @@ public partial class Main
         StepTurnAround(t);
         StepTailChase(t);
         StepNuzzle(t, sleeping, mouse);
-        StepFly(t);
         if (activity is "knead" or "nuzzle" && t - activityStart > 500 && t >= habitPurrAt)
         {
             // Purring: the looping purr is kept going; a voice of your own is played once.
@@ -103,58 +87,6 @@ public partial class Main
             return Quarter;
         }
         return -1;
-    }
-
-    // ---------------------------------------------------------------- a fly
-
-    void StepFly(long t)
-    {
-        // Interrupted: it flies away.
-        if (!FlyHere && flyGoneAt < 0 && fly is { Visible: true }) flyGoneAt = t;
-        bool leaving = flyGoneAt >= 0 && t - flyGoneAt < 1400;
-        if (!FlyHere && !leaving)
-        {
-            if (fly is { Visible: true }) fly.Visible = false;
-            flyGoneAt = -1;
-            return;
-        }
-        var c = settings.Alive.Fly;
-        double sec = (NowExact - flyFrom) / 1000.0 + flySeed;
-        float forward = sideMirrored ? -1f : 1f;
-        Vector2 jitter = new Vector2(RigLife.Drift(sec * 23.0, 1.0), RigLife.Drift(sec * 27.0, 5.0)) * 0.012f;
-        Vector2 goal;
-        if (flyGoneAt >= 0)
-        {
-            float u = (t - flyGoneAt) / 1400f;
-            goal = new Vector2(forward * (0.4f + 2.4f * u), -0.5f - 2.2f * u * u);
-        }
-        else
-        {
-            goal = new Vector2(forward * (float)(c.AheadSizes + c.RoomX * RigLife.Drift(sec * 2.1, 2.0)), (float)(-c.UpSizes + c.RoomY * RigLife.Drift(sec * 2.9, 8.0)));
-        }
-        // It flies after a point that dances around: quick, but never jumping.
-        flyAt = flyAt.Lerp(flyAnchor + (goal + jitter) * catSize, 1f - (float)Math.Exp(-aliveDt / 0.11));
-        if (!c.Shown || rigView == null) return;
-        if (fly == null)
-        {
-            fly = new Fly();
-            rigView.AddChild(fly);
-        }
-        fly.Set(flyAt, Math.Max(1.6f, (float)(c.DotSizes * catSize)));
-    }
-
-    /// <summary>The fly seen from his eyes, in sizes (x forward, y down).</summary>
-    Vector2 FlyFromHead()
-    {
-        Vector2 to = flyAt - actor.HeadTop - new Vector2(0, 0.1f * catSize);
-        return new Vector2(to.X * (sideMirrored ? -1f : 1f), to.Y) / catSize;
-    }
-
-    /// <summary>The step of the fly activity: 0 it arrives, 1 he follows it, 2 he slaps at it, 3 it is gone.</summary>
-    void NoteFlyStep(int step, long t)
-    {
-        if (step == 2 && !Striking(t) && t - strikeAt > strikeMs) BeginStrike(t, RollHits(), true);
-        if (step == 3 && flyGoneAt < 0) flyGoneAt = t;
     }
 
     // ---------------------------------------------------------------- rubbing his cheek on the cursor

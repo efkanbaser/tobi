@@ -13,6 +13,7 @@ public partial class Main
     int lively = 1;                 // calm, normal, lively
     int walkOften = 1;              // seldom, normal, often
     int jumpOften = 1;              // never onto windows, sometimes, often
+    // climbs (Main.Climb.cs): he climbs up walls
     bool soloTyping = true;         // he also types by himself
     bool cursorGames = true;        // he watches and hunts the cursor
     bool mayBeCarried = true;       // the mouse can pick him up
@@ -34,6 +35,7 @@ public partial class Main
         lively = ClampInt(prefs.Lively ?? 1, 0, 2);
         walkOften = ClampInt(prefs.Walks ?? 1, 0, 2);
         jumpOften = ClampInt(prefs.WindowJumps ?? 1, 0, 2);
+        climbs = prefs.Climbs ?? true;
         soloTyping = prefs.SoloTyping ?? true;
         cursorGames = prefs.CursorGames ?? true;
         mayBeCarried = prefs.Carry ?? true;
@@ -53,6 +55,7 @@ public partial class Main
         prefs.Lively = lively;
         prefs.Walks = walkOften;
         prefs.WindowJumps = jumpOften;
+        prefs.Climbs = climbs;
         prefs.SoloTyping = soloTyping;
         prefs.CursorGames = cursorGames;
         prefs.Carry = mayBeCarried;
@@ -98,8 +101,12 @@ public partial class Main
     IReadOnlyDictionary<string, double> WindowWeights()
     {
         var weights = settings.WindowDecisions.Weights;
-        if (jumpOften != 2 || !weights.TryGetValue("jump", out double jump)) return weights;
-        return new Dictionary<string, double>(weights) { ["jump"] = jump * settings.Options.OftenJump };
+        bool often = jumpOften == 2, wall = CanClimbWindow(decWindow);
+        if (!often && wall) return weights;
+        var now = new Dictionary<string, double>(weights);
+        if (often && now.TryGetValue("jump", out double jump)) now["jump"] = jump * settings.Options.OftenJump;
+        if (!wall) now.Remove("climb");
+        return now;
     }
 
     // ---------------------------------------------------------------- quiet hours
@@ -146,6 +153,14 @@ public partial class Main
             case "typing": if (on != typing) ToggleTyping(); break;
             case "sameKeys": if (on != sameKeys) ToggleSameKeys(); break;
             case "sounds": if (on != sounds.Enabled) ToggleSounds(); break;
+            case "climbs":
+                climbs = on;
+                if (!on && climbPhase != 0)
+                {
+                    climbPhase = 0;
+                    StopWalk();
+                }
+                break;
             case "soloTyping":
                 soloTyping = on;
                 if (!on) soloUntil = 0;
@@ -230,7 +245,7 @@ public partial class Main
     /// <summary>All options as they were at first. His place, his character, your purr sound and your desktop layouts stay.</summary>
     void ResetOptions()
     {
-        foreach (string id in new[] { "roam", "prints", "typing", "sameKeys", "sounds", "soloTyping", "cursor", "carry", "openAtStart", "showWhy", "lively", "walks", "windows" })
+        foreach (string id in new[] { "roam", "prints", "typing", "sameKeys", "sounds", "climbs", "soloTyping", "cursor", "carry", "openAtStart", "showWhy", "lively", "walks", "windows" })
             SetOption(id, 1);
         foreach (string id in new[] { "stay", "petting", "quietHours", "dnd" }) SetOption(id, 0);
         SetOption("quietFrom", settings.Options.QuietFrom);
@@ -256,6 +271,7 @@ public partial class Main
         v["prints"] = N(leavePrints);
         v["typing"] = N(typing);
         v["sameKeys"] = N(sameKeys);
+        v["climbs"] = N(climbs);
         v["soloTyping"] = N(soloTyping);
         v["sounds"] = N(sounds.Enabled);
         v["lively"] = lively;

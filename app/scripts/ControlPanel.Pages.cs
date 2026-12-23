@@ -29,6 +29,7 @@ public partial class ControlPanel
                 Switch(habits, "roam");
                 Choice(habits, "walks", 3, i => i["roam"] == 1);
                 Choice(habits, "windows", 3, i => i["roam"] == 1);
+                Switch(habits, "climbs", i => i["roam"] == 1);
                 Switch(habits, "prints");
                 column.AddChild(Text(Strings.T("habits.you"), 16, "Bold"));
                 var you = Card(column);
@@ -159,10 +160,10 @@ public partial class ControlPanel
 
     void PlayPage(VBoxContainer column)
     {
-        Group("together", ("pet", "mind"), ("paw", "paw"), ("pounce", "pounce"), ("fly", "fly"));
+        Group("together", ("pet", "mind"), ("paw", "paw"), ("pounce", "pounce"), ("type", "type"));
         Group("cat", ("groom", "groom"), ("scratch", "scratch"), ("knead", "knead"), ("shake", "shake"),
             ("stretch", "stretch"), ("roll", "roll"), ("tailChase", "tailChase"), ("rest", "rest"));
-        GridContainer own = Group("around", ("walk", "walk"), ("recall", "here"), ("type", "type"));
+        GridContainer own = Group("around", ("walk", "walk"), ("climb", "climb"), ("recall", "here"));
         SleepTile(own, 82);
 
         GridContainer Group(string title, params (string Id, string Icon)[] items)

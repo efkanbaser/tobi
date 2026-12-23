@@ -21,7 +21,7 @@ public partial class Main
     long windowLookAt;
     bool falling;                      // let go in mid-air: he drops instead of jumping
 
-    bool Airborne => flightTotal > 0;
+    bool Airborne => flightTotal > 0 || OnWall;
     Vector2I Feet => new((int)Math.Round(groundX), groundY);
 
     static bool IsEmpty(Rect2I r) => r.Size.X <= 0 || r.Size.Y <= 0;
@@ -81,6 +81,8 @@ public partial class Main
     void InterruptFlight()
     {
         crouching = false;
+        runAfterLanding = false;
+        StopClimb(!pressed);
         if (!Airborne) return;
         flightTotal = 0;
         falling = false;
@@ -98,6 +100,11 @@ public partial class Main
     /// <summary>Starts a flight to the target. Unless crouch is false, he first crouches for a moment (Main.Liveliness.cs).</summary>
     void Launch(Vector2I target, long window, Rect2I edge, long t, bool crouch = true)
     {
+        if (OnWall)
+        {
+            OffTheWall(true);
+            crouch = false;
+        }
         if (crouch && !crouching && Gap(Feet, target) >= settings.Perch.MinFlightPx)
         {
             BeginCrouch(target, window, edge, t);
@@ -115,6 +122,7 @@ public partial class Main
         watchUntil = 0;
         prints.Clear();
         activity = null;
+        runAfterLanding = false;
         takeoff = Feet;
         landing = target;
         landingWindow = window;
@@ -161,6 +169,7 @@ public partial class Main
         double arc = falling ? 0 : flightArc;
         int room = Math.Max(0, p.Y - WorkAreaAt(p).Position.Y - (int)(catSize * cfg.TopMargin));
         p.Y -= Math.Min(room, (int)Math.Round(4 * u * (1 - u) * arc));
+        if (falling && fromWall) p.X = BesideWall(p.X);
         groundX = p.X;
         groundY = p.Y;
 
@@ -170,8 +179,12 @@ public partial class Main
         MoveWindow();
         if (u >= 1)
         {
+            bool runs = runAfterLanding && Roams;
             Land();
-            BeginSideLanding();
+            runAfterLanding = false;
+            wallLeave = actor.WallTurn = 0f;
+            stoodUp = runs || stoodUp;
+            if (!runs || !RunOn(t)) BeginSideLanding();
         }
     }
 
@@ -219,7 +232,7 @@ public partial class Main
             FlyDown(t);
             return;
         }
-        if (decPhase != DecNone) return;
+        if (decPhase != DecNone || climbPhase != 0) return;     // on his way to a wall he does not change his mind
         if (target != 0 && Roams && jumpOften > 0 && !snooze)
         {
             if (target == consideredWindow && t < consideredUntil) return;
@@ -328,6 +341,7 @@ public partial class Main
         landingWindow = window;
         landingRail = edge;
         falling = true;
+        fromWall = false;
         facing = sideMirrored ? -1 : 1;
         flightLast = t;
         flightElapsed = 0;

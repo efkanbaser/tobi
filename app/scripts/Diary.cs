@@ -49,7 +49,7 @@ public sealed class Diary
     static readonly HashSet<string> AtOnce = new()
     {
         "window.walkUnder", "window.lookStay", "window.ignore", "window.stay", "typing.accompany", "typing.watch", "typing.ignore", "mouse.watch",
-        "idle.groom", "idle.scratch", "idle.stretch", "idle.roll", "idle.knead", "idle.fly",
+        "idle.groom", "idle.scratch", "idle.stretch", "idle.roll", "idle.knead",
     };
 
     /// <summary>He decided something. reasons: the influences that made the choice more likely (name and factor).</summary>

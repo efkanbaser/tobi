@@ -32,7 +32,7 @@ public partial class WhyWindow : Window
     static readonly string[] TestMoments =
     {
         "zoomies", "startle", "jumpOff", "slowBlink", "standUp", "turn", "bigStretch", "sleepStyle", "hunt", "tidy",
-        "angry", "shake", "knead", "fly", "type", "nuzzle", "tailChase",
+        "angry", "shake", "knead", "type", "nuzzle", "tailChase", "climb",
         "walk", "gallop", "fallAsleep", "wakeUp", "sleepyPet",
     };
 
@@ -334,6 +334,8 @@ public partial class WhyWindow : Window
         string kind = id.Contains('.') ? id[..id.IndexOf('.')] : id, what = id[(id.IndexOf('.') + 1)..];
         return kind switch
         {
+            "climb" => "climb",
+            "window" when what == "climb" => "climb",
             "window" or "windowGone" or "windowLeft" => "window",
             "typing" => what == "watch" ? "eye" : "type",
             "mouse" => what == "watch" ? "eye" : "pounce",

@@ -45,6 +45,7 @@ public partial class Main
         RigActor.Probe(data, tuning, cfg, RigPoses.For(cfg, SidePose.Bite, 1f, false), out sideBiteMouth, out _);
         RigActor.Probe(data, tuning, cfg, RigPoses.For(cfg, SidePose.SlapHit, 1f, false), out _, out sidePawPoint);
         actor = new RigActor(data, tuning, cfg);
+        climb = new RigClimb(cfg.Climb);
         LoadPostures();
         rigView = new RigView(actor) { Visible = false };
         AddChild(rigView);
@@ -58,7 +59,7 @@ public partial class Main
     int SideGait()
     {
         if (tidy != null) return 0;
-        if (walkKind == WalkKind.Zoom) return walkRatio >= settings.Walk.GallopMinRatio ? 3 : 2;
+        if (walkKind == WalkKind.Zoom || RunsAtWall) return walkRatio >= settings.Walk.GallopMinRatio ? 3 : 2;
         return gait == Gait.Trot ? 2 : 1;
     }
 
@@ -75,6 +76,11 @@ public partial class Main
         StepAlive(g, t);
         StepHead(g, t);
         target = ComposeFull(g, target, t);
+        if (OnWall)
+        {
+            target = climbPose;
+            for (int i = 0; i < 4; i++) actor.Cat.LegMove[i] = climbPaws[i];
+        }
         if (entering)
         {
             actor.Cat.ResetStance();
@@ -95,10 +101,10 @@ public partial class Main
         {
             sideFlipAt = t;
             sideFlipTo = g.Mirrored;
-            sideFlipMs = spinPhase == 2 ? settings.Alive.TailChase.TurnMs : zoomPhase == 1 || startlePhase != 0 || tidy != null || crouching || Airborne ? cfg.FlipFastMs : cfg.FlipMs;
+            sideFlipMs = spinPhase == 2 ? settings.Alive.TailChase.TurnMs : zoomPhase == 1 || RunsAtWall || startlePhase != 0 || tidy != null || crouching || Airborne ? cfg.FlipFastMs : cfg.FlipMs;
             // Standing and sitting he has drawings for it; tidying up he carries something, so the rig turns.
             string how = tidy != null || Airborne || crouching ? null : posture == Standing ? "stand" : posture is "sit" or "curious" ? "sit" : null;
-            if (actor.TurnDrawn(how)) sideFlipMs = spinPhase == 2 ? Math.Min(sideFlipMs, cfg.FlipDrawnMs) : zoomPhase == 1 || startlePhase != 0 ? cfg.FlipDrawnFastMs : cfg.FlipDrawnMs;
+            if (actor.TurnDrawn(how)) sideFlipMs = spinPhase == 2 ? Math.Min(sideFlipMs, cfg.FlipDrawnMs) : zoomPhase == 1 || RunsAtWall || startlePhase != 0 ? cfg.FlipDrawnFastMs : cfg.FlipDrawnMs;
             actor.BeginTurn(how, sideFlipMs, sideMirrored);
         }
         float turn = 0f;
@@ -117,11 +123,11 @@ public partial class Main
 
         double dx = groundX - sideX, dy = groundY - sideY;
         bool heart = g.HeartFrame >= 0;
-        bool still = !entering && !(PostureMoving || PostureBusy || actor.Head is { Moving: true }) && sideFlipAt < 0 && !AliveBusy(t) && !heart && dx == 0 && dy == 0
+        bool still = !entering && !OnWall && wallLeave <= 0f && !(PostureMoving || PostureBusy || actor.Head is { Moving: true }) && sideFlipAt < 0 && !AliveBusy(t) && !heart && dx == 0 && dy == 0
             && RigPose.Near(actor.Cat.Pose, target) && AllPlanted();
         // Standing and breathing: a modest redraw rate.
         sideStill = still;
-        sideFull = !still && (entering || PostureMoving || PostureBusy || actor.Head is { Swinging: true } || sideFlipAt >= 0 || AliveLively(t) || heart || dx != 0 || dy != 0
+        sideFull = !still && (entering || OnWall || PostureMoving || PostureBusy || actor.Head is { Swinging: true } || sideFlipAt >= 0 || AliveLively(t) || heart || dx != 0 || dy != 0
             || g.Side is not (SidePose.Posture or SidePose.Stand) || !AllPlanted());
         if (Stats && sideFull)
         {
@@ -142,7 +148,7 @@ public partial class Main
         sideAt = now;
         sideX = groundX;
         sideY = groundY;
-        double blend = actor.Typing is { Shown: > 0f } ? cfg.Type.BlendSec : Striking(t) || g.Side == SidePose.SlapRaise || g.Side == SidePose.SlapHit ? cfg.Slap.BlendSec
+        double blend = OnWall ? cfg.Climb.BlendSec : actor.Typing is { Shown: > 0f } ? cfg.Type.BlendSec : Striking(t) || g.Side == SidePose.SlapRaise || g.Side == SidePose.SlapHit ? cfg.Slap.BlendSec
             : g.Side == SidePose.Air || g.Side == SidePose.Land ? cfg.AirBlendSec : cfg.PoseBlendSec;
         // The rig takes small steps only: a calm picture may be several of them.
         int steps = Math.Max(1, (int)Math.Ceiling(dt / 0.045));
@@ -150,6 +156,7 @@ public partial class Main
         actor.EyesShut = t - pettedAt < eyesClosedMs || t < slowBlinkUntil || (postureEyesShut && Peek(t) < 0.55f);
         actor.Cat.Asleep += ((IsSleeping(t) ? 1f : 0f) - actor.Cat.Asleep) * (float)Math.Min(1.0, dt * 1.5);
         StepHang(dt);
+        StepWallLeave(dt);
         actor.Place(catSize, sideMirrored, (float)(groundX - Math.Round(groundX)));
 
         if (walking && tidy == null && g.Side == SidePose.Walk && leavePrints) DropSidePrints(t);
@@ -166,15 +173,18 @@ public partial class Main
         if (Alive) ShowAngerMark(t);
 
         PostureShadow(out float shadowX, out float shadowWidth);
-        rigView.Present(shadowWidth, catSize, shadowX, actor.Cat.Pose.Air < 0.5f && actor.Cat.Pose.TailFree < 0.5f);
+        rigView.Present(shadowWidth, catSize, shadowX, actor.Cat.Pose.Air < 0.5f && actor.Cat.Pose.TailFree < 0.5f && actor.WallTurn < 0.1f && Math.Abs(actor.WallAt.Y) < 2f && !InHand);
 
         sideHull.Begin();
         actor.AddPoints(sideHull);
         float half = (float)((cfg.ShadowWidth / 2.0 + 6) * catSize / 160.0), top = -13f * catSize / 160f;
-        sideHull.Add(new Vector2(shadowX - half, top));
-        sideHull.Add(new Vector2(shadowX + half, top));
-        sideHull.Add(new Vector2(shadowX - half, 0));
-        sideHull.Add(new Vector2(shadowX + half, 0));
+        if (actor.WallTurn < 0.1f)
+        {
+            sideHull.Add(new Vector2(shadowX - half, top));
+            sideHull.Add(new Vector2(shadowX + half, top));
+            sideHull.Add(new Vector2(shadowX - half, 0));
+            sideHull.Add(new Vector2(shadowX + half, 0));
+        }
         if (heart)
         {
             foreach (Vector2 point in Region.HeartBox(catSize)) sideHull.Add(point + heartAt);

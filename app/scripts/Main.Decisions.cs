@@ -115,6 +115,13 @@ public partial class Main
             case "jump":
                 StartWiggle(t);
                 break;
+            case "climb":
+            {
+                long id = decWindow;
+                EndDecision(false);
+                if (!StartClimb(t, "a window came to the front", id)) SetRest(t, 0);
+                break;
+            }
             case "walkUnder":
                 StartWalkUnder(t);
                 break;
@@ -232,7 +239,7 @@ public partial class Main
             brain.Event("swat");
             if (Alive)
             {
-                BeginStrike(t + turnMs, RollHits(), false);
+                BeginStrike(t + turnMs, RollHits());
                 Annoy(settings.Alive.Temper.Teased, "teased with the cursor", t);
             }
             lastInteraction = t;

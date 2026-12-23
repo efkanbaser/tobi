@@ -122,7 +122,7 @@ public partial class Main
         swattedAt = t + turnMs;
         if (Alive)
         {
-            if (CanReachSide(mouse.X)) BeginStrike(t + turnMs, 2 + Dice.Int(2), false);
+            if (CanReachSide(mouse.X)) BeginStrike(t + turnMs, 2 + Dice.Int(2));
             BeginAngry(t, "petted too much", false);
         }
         lastInteraction = t;

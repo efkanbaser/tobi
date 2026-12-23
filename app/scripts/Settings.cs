@@ -22,6 +22,7 @@ public sealed class Settings
     public SoundSettings Sounds { get; set; } = new();
     public TypingSettings Typing { get; set; } = new();
     public PerchSettings Perch { get; set; } = new();
+    public ClimbSettings Climb { get; set; } = new();
     public WindowDecisionSettings WindowDecisions { get; set; } = new();
     public StepAsideSettings StepAside { get; set; } = new();
     public BoredomSettings Boredom { get; set; } = new();
@@ -578,6 +579,56 @@ public sealed class SleepTwitchSettings
     public int DreamStepMs { get; set; } = 50;
 }
 
+/// <summary>Climbing up walls (Main.Climb.cs). Sizes are cat sizes; the movement itself is in rig.climb.</summary>
+public sealed class ClimbSettings
+{
+    /// <summary>How far from the wall he jumps at it.</summary>
+    public double StartSizes { get; set; } = 0.8;
+    /// <summary>How high he climbs at the edge of the screen (middle of his body), and how much room stays above him.</summary>
+    public RangeValue HeightSizes { get; set; } = new(1.7, 3.6);
+    public double TopRoomSizes { get; set; } = 1.1;
+    /// <summary>At a window he hangs this far below its top edge, his front paws over it.</summary>
+    public double ReachSizes { get; set; } = 0.44;
+    /// <summary>A window can be climbed when its side begins lower than this above the ground, and its top edge is higher than that; with room beside it.</summary>
+    public double WindowLowSizes { get; set; } = 0.45;
+    public double WindowLeastSizes { get; set; } = 1.6;
+    public double RoomSizes { get; set; } = 1.65;
+    public double FollowSizes { get; set; } = 0.4;
+    public RangeValue HangMs { get; set; } = new(1200, 6000);
+    public RangeValue MountPauseMs { get; set; } = new(250, 900);
+    public double LookAfterMs { get; set; } = 800;
+    public double HeadUpright { get; set; } = 0.88;
+    public double HangMeowChance { get; set; } = 0.35;
+    /// <summary>His claws slip this long before he falls, and he falls away from the wall this fast (sizes per second).</summary>
+    public int SlipMs { get; set; } = 420;
+    public double FallPush { get; set; } = 2.2;
+    public RangeValue KickSizes { get; set; } = new(1.8, 2.6);
+    public double UprightSec { get; set; } = 0.26;
+    /// <summary>How fast he climbs: around 1.</summary>
+    public RangeValue Pace { get; set; } = new(0.85, 1.15);
+    /// <summary>He changes his mind before he is at the top, at this share of the height.</summary>
+    public double BreakChance { get; set; } = 0.18;
+    public RangeValue BreakShare { get; set; } = new(0.6, 0.95);
+    /// <summary>Reckless: he runs at the wall from far away and goes up without a crouch (times 0.5 to 1.5 with energy and play).</summary>
+    public double WildChance { get; set; } = 0.55;
+    /// <summary>The least run-up.</summary>
+    public double RunUpSizes { get; set; } = 3;
+    public RangeValue WildPace { get; set; } = new(1.25, 1.75);
+    public RangeValue WildHangMs { get; set; } = new(0, 260);
+    public double WildBreakChance { get; set; } = 0.5;
+    public RangeValue WildSlipMs { get; set; } = new(20, 220);
+    public double RunAfterFallChance { get; set; } = 0.4;
+    /// <summary>Up to this many more walls in a row.</summary>
+    public int WildAgain { get; set; } = 2;
+    /// <summary>After a leg of the zoomies he goes up the next wall instead.</summary>
+    public double ZoomChance { get; set; } = 0.25;
+    /// <summary>hang: for once he stays up there for a while.</summary>
+    public Dictionary<string, double> WildEndings { get; set; } = new() { ["bounce"] = 42, ["fall"] = 32, ["slide"] = 12, ["hang"] = 14 };
+    public Dictionary<string, double> WildWindowEndings { get; set; } = new() { ["mount"] = 56, ["bounce"] = 20, ["fall"] = 24 };
+    public Dictionary<string, double> Endings { get; set; } = new() { ["slide"] = 50, ["bounce"] = 28, ["fall"] = 22 };
+    public Dictionary<string, double> WindowEndings { get; set; } = new() { ["mount"] = 74, ["slide"] = 14, ["fall"] = 12 };
+}
+
 public sealed class RareSettings
 {
     /// <summary>Awake, visible, roaming time between two rolls.</summary>
@@ -804,6 +855,7 @@ public sealed class UserPrefs
     public int? Lively { get; set; }
     public int? Walks { get; set; }
     public int? WindowJumps { get; set; }
+    public bool? Climbs { get; set; }
     public bool? SoloTyping { get; set; }
     public bool? CursorGames { get; set; }
     public bool? Carry { get; set; }

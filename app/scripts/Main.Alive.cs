@@ -40,7 +40,6 @@ public partial class Main
     // The slapping paw.
     long strikeAt = -1000000, strikeMs = 1;
     int strikeHits = 1;
-    bool strikeFly;
     Vector2 strikeTo;
 
     long faceFreeUntil;            // until then he may turn around where he sits
@@ -54,11 +53,11 @@ public partial class Main
 
     /// <summary>Quick movements that need every picture (the rest of AliveBusy is slow and small).</summary>
     bool AliveLively(long t) => actor.Hang.Grip != RigGrip.None || Alive && (IsAngry(t) || anger > 0.05f || fright > 0.3f || happy > 0.3f || Shaking(t) || Striking(t)
-        || spinPhase != 0 || peekStart >= 0 || activity is "knead" or "fly" or "nuzzle");
+        || spinPhase != 0 || peekStart >= 0 || activity is "knead" or "nuzzle");
 
     /// <summary>Something of this file is moving right now: every refresh of the screen counts.</summary>
     bool AliveBusy(long t) => actor.Hang.Grip != RigGrip.None || Alive && (IsAngry(t) || anger > 0.02f || fright > 0.02f || happy > 0.02f || puffed > 0.02f || Shaking(t) || Striking(t)
-        || tapStart >= 0 || pawStart >= 0 || sighStart >= 0 || sniffStart >= 0 || dreamRunStart >= 0 || LieBusy || spinPhase != 0 || activity is "knead" or "fly" or "nuzzle");
+        || tapStart >= 0 || pawStart >= 0 || sighStart >= 0 || sniffStart >= 0 || dreamRunStart >= 0 || LieBusy || spinPhase != 0 || activity is "knead" or "nuzzle");
 
     // ---------------------------------------------------------------- moods and clocks
 
@@ -77,7 +76,7 @@ public partial class Main
         anger = To(anger, IsAngry(t) ? 1f : 0f, 0.1);
         bool scared = startlePhase is 1 or 2 || falling;
         fright = To(fright, scared ? 1f : 0f, scared ? 0.05 : c.Tail.PuffSec);
-        bool thrilled = posture == "hunt" || huntPhase != 0 || zoomPhase == 1 || decPhase == DecWiggle || activity == "fly" || spinPhase is 1 or 2 || Striking(t);
+        bool thrilled = posture == "hunt" || huntPhase != 0 || zoomPhase == 1 || decPhase == DecWiggle || RunsAtWall || OnWall || spinPhase is 1 or 2 || Striking(t);
         excited = To(excited, thrilled ? 1f : 0f, thrilled ? 0.2 : 0.9);
         happy = To(happy, !IsAngry(t) && (t - pettedAt < settings.Petting.HeartMs || t < greetUntil || activity == "nuzzle") && !asleep ? 1f : 0f, 0.25);
         calm = To(calm, idle && !(pressed && dragged) ? 1f : 0f, 0.3);
@@ -264,7 +263,7 @@ public partial class Main
     int StrollZone(long t)
     {
         var c = settings.Alive.Body;
-        if (!Alive || tidy != null || pauseUntil > 0 || walkKind == WalkKind.Zoom || gait == Gait.Sniff || seqKind == SeqKind.WalkStart || sideFlipAt >= 0) return Ahead;
+        if (!Alive || tidy != null || pauseUntil > 0 || walkKind == WalkKind.Zoom || RunsAtWall || gait == Gait.Sniff || seqKind == SeqKind.WalkStart || sideFlipAt >= 0) return Ahead;
         if (t >= strollAt)
         {
             strollAt = t + Dice.RollMs(c.StrollLookEveryMs);
@@ -331,17 +330,16 @@ public partial class Main
         return up * Deg * (float)(c.SniffBobDeg * Math.Sin(NowExact / 1000.0 * Math.Tau * c.SniffHz) - c.SniffUpDeg);
     }
 
-    // ---------------------------------------------------------------- slapping at the cursor (or the fly)
+    // ---------------------------------------------------------------- slapping at the cursor
 
     /// <summary>He slaps at something with one to three quick strokes. The first one starts at the time t.</summary>
-    void BeginStrike(long t, int hits, bool atFly)
+    void BeginStrike(long t, int hits)
     {
         var c = settings.Alive.Swat;
         strikeAt = t;
         strikeHits = Math.Max(1, hits);
         strikeMs = RigLife.StrikeMs(c, strikeHits);
         strikeTo = Vector2.Zero;
-        strikeFly = atFly;
     }
 
     int RollHits()
@@ -353,7 +351,7 @@ public partial class Main
     void Strike(ref RigPose pose, long t)
     {
         if (!Striking(t)) return;
-        Vector2 at = strikeFly ? flyAt : (Vector2)DisplayServer.MouseGetPosition() - new Vector2((float)Math.Round(groundX), groundY);
+        Vector2 at = (Vector2)DisplayServer.MouseGetPosition() - new Vector2((float)Math.Round(groundX), groundY);
         RigLife.Strike(ref pose, actor.Cat.Skeleton, settings.Alive.Swat, NowExact - strikeAt, strikeHits, actor.ToCanvas(at), ref strikeTo);
     }
 

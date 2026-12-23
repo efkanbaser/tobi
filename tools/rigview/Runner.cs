@@ -14,6 +14,7 @@ sealed class Runner
         if(a[0]=="time"){Time();return;}
         if(a[0]=="pose"){Poses(a);return;}
         if(a[0]=="posture"){Postures(a);return;}
+        if(a[0]=="climb"){Climb(a);return;}
         string outp=a[1];int W=int.Parse(a[2]),H=int.Parse(a[3]);double fps=double.Parse(a[4]);int size=int.Parse(a[5]);bool bones=a[6]=="1";
         var keys=new List<(double,double)>();foreach(var k in a[7].Split(',')){var q=k.Split(':');keys.Add((double.Parse(q[0]),double.Parse(q[1])));}
         double dur=double.Parse(a[8]);bool follow=a.Length>9&&a[9]=="1";
@@ -97,6 +98,28 @@ sealed class Runner
             if(typed==z[1].Length&&t>0.8+typed*each)actor.Typing.ReleaseAll();
             float x=actor.Typing.LooksAt*(mir?-1:1);actor.Head.GazeGoal=new Vector2(x,0.7f);if(!(lastPlace is "front" or "low"))actor.Head.TurnGoal=1-x*0.1f;}
         actor.Type(ref p,dt,size,mir);
+    }
+
+    // climb out W H fps size height hangSeconds [mirrored]: jumps at a wall, climbs, hangs, slides down and sits
+    void Climb(string[] a){
+        int W=int.Parse(a[2]),H=int.Parse(a[3]);double fps=double.Parse(a[4]);int size=int.Parse(a[5]);float height=float.Parse(a[6]);double hang=double.Parse(a[7]);bool mir=a.Length>8;
+        var opt=new System.Text.Json.JsonSerializerOptions{PropertyNameCaseInsensitive=true};var all=System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,RigPosture>>(PosturesOfSettings(),opt);var sit=all["sit"].ToPose();
+        var actor=new RigActor(data,tun,rig);var climb=new RigClimb(rig.Climb);var ras=new Raster(W,H);ras.Prepare(data,(float)(size*rig.CanvasToSize));
+        using var fs=new BufferedStream(File.Create(a[1]),1<<20);var buf=new byte[W*H*3];float gy=H-size*0.22f,wall=mir?size*0.25f:W-size*0.25f;int dir=mir?-1:1,frames=0;
+        bool begun=false;double t=0,over=-1,dt=1/(fps*4);RigPose pose=default,last=default;float away=0.72f;
+        while(over<0||t<over+1.6){
+            for(int s=0;s<4;s++){t+=dt;Array.Clear(actor.Cat.LegMove);pose=RigPose.Lerp(sit,default,(float)RigMath.Smooth01((t-0.7)/0.5));
+                if(over>=0)pose=RigPose.Lerp(default,sit,(float)RigMath.Smooth01((t-over-0.15)/0.7));
+                if(!begun&&t>1.25){begun=true;climb.Begin(away,height);}
+                if(climb.On){climb.Step(dt,ref pose,actor.Cat.LegMove);away=climb.Away;if(!climb.On)over=t;}
+                bool hung=climb.Stage==RigClimbStage.Hang;double h=climb.HangSec;if(hung&&h>hang)climb.LetSlide();
+                var hd=actor.Head;hd.LidsGoal=0;bool you=hung&&h>1.1&&h<hang-0.7||over>=0&&t>over+0.7;hd.TurnGoal=you?1:climb.Stage==RigClimbStage.Slide?0.5f:0;hd.TiltGoal=climb.Turn*(float)Math.PI/2*Math.Clamp(hd.Turn*2-0.2f,0,1)*0.88f;hd.PupilGoal=climb.On?0.75f:0.3f;hd.EarNearGoal=hd.EarFarGoal=climb.Stage==RigClimbStage.Slide?0.35f:0;
+                actor.Advance(dt,0,0,pose,0.03);}
+            Back(ras,(int)gy);ras.Rect((int)(mir?0:wall),0,mir?(int)wall:W,(int)gy,70,74,84);
+            actor.WallTurn=climb.On?climb.Turn:0;actor.WallAt=new Vector2(0,-climb.Height*size)*(climb.On?1:0);actor.Place(size,mir,0);var at=new Vector2(wall-dir*away*size,gy);
+            foreach(var L in actor.Ordered())ras.Layer(L,at,data.Layers[L.Name].Width,data.Layers[L.Name].Height);
+            for(int i=0;i<buf.Length;i++)buf[i]=(byte)Math.Clamp(ras.Frame[i]+.5f,0,255);fs.Write(buf);frames++;if(frames%6==0)Console.Write($"{frames}:{climb.Stage}:{climb.Height:0.00} ");}
+        Console.WriteLine(frames+" frames");
     }
 
     readonly AliveSettings alive=new();

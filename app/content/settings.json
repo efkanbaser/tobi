@@ -59,7 +59,6 @@
       "stretch": 11,
       "roll": 10,
       "knead": 9,
-      "fly": 7,
       "shake": 4,
       "type": 5
     },
@@ -308,6 +307,42 @@
       "ignore": 6
     }
   },
+  "climb": {
+    "_about": "Climbing up the edges of the screen and the sides of the window in front (Main.Climb.cs; ClimbSettings in Settings.cs explains every number). Sizes are cat sizes. endings / windowEndings are weights: slide down, kick himself off and run (bounce), lose his hold (fall), pull himself up onto the window (mount). The movement itself: rig.climb.",
+    "startSizes": 0.8,
+    "heightSizes": [1.7, 3.6],
+    "topRoomSizes": 1.1,
+    "reachSizes": 0.44,
+    "windowLowSizes": 0.45,
+    "windowLeastSizes": 1.6,
+    "roomSizes": 1.65,
+    "followSizes": 0.4,
+    "hangMs": [1200, 6000],
+    "mountPauseMs": [250, 900],
+    "lookAfterMs": 800,
+    "headUpright": 0.88,
+    "hangMeowChance": 0.35,
+    "slipMs": 420,
+    "fallPush": 2.2,
+    "kickSizes": [1.8, 2.6],
+    "uprightSec": 0.26,
+    "endings": { "slide": 50, "bounce": 28, "fall": 22 },
+    "windowEndings": { "mount": 74, "slide": 14, "fall": 12 },
+    "pace": [0.85, 1.15],
+    "breakChance": 0.18,
+    "breakShare": [0.6, 0.95],
+    "wildChance": 0.55,
+    "runUpSizes": 3,
+    "wildPace": [1.25, 1.75],
+    "wildHangMs": [0, 260],
+    "wildBreakChance": 0.5,
+    "wildSlipMs": [20, 220],
+    "runAfterFallChance": 0.4,
+    "wildAgain": 2,
+    "zoomChance": 0.25,
+    "wildEndings": { "bounce": 42, "fall": 32, "slide": 12, "hang": 14 },
+    "wildWindowEndings": { "mount": 56, "bounce": 20, "fall": 24 }
+  },
   "perch": {
     "fall": { "gravitySizes": 22, "throwShare": 0.6, "throwMost": 5, "leastSizes": 0.12, "highSizes": 4, "highAnnoys": 0.3 },
     "focusDelayMs": [
@@ -359,6 +394,7 @@
     ],
     "weights": {
       "jump": 35,
+      "climb": 24,
       "walkUnder": 25,
       "lookStay": 25,
       "ignore": 15
@@ -491,6 +527,11 @@
       },
       "swat": {
         "play": -0.03
+      },
+      "climb": {
+        "energy": -0.03,
+        "play": -0.08,
+        "curiosity": -0.05
       },
       "tailChase": {
         "energy": -0.03,
@@ -764,7 +805,8 @@
         "startle": 14,
         "jumpOff": 14,
         "tailChase": 12,
-        "none": 48
+        "climb": 20,
+        "none": 38
       },
       "zoomies": {
         "legs": [
@@ -1095,6 +1137,35 @@
       "heights": [0.95, 1.1, 1.3, 1.3, 1.25],
       "reach": [0.13, 0.2, 0.11, 0.13]
     },
+    "climb": {
+      "blendSec": 0.03,
+      "crouchSec": 0.62,
+      "leapSec": 0.34,
+      "runLeapSec": 0.27,
+      "leapTo": 0.95,
+      "bound": 0.36,
+      "boundSec": 0.33,
+      "liftFront": 70,
+      "liftHind": 48,
+      "stretchPx": 26,
+      "archDeg": 9,
+      "archPx": 26,
+      "slideSpeed": 1.5,
+      "slideGrow": 1.6,
+      "jerkHz": 3.1,
+      "scrabbleHz": 4.2,
+      "dropFrom": 0.8,
+      "dropSec": 0.42,
+      "dropAway": 0.7,
+      "pullSec": 0.68,
+      "crouch": { "rumpX": 40, "rumpY": 118, "rumpDeg": 4, "chestX": -30, "chestY": 150, "chestDeg": -14, "hindX": 70, "hindPawDeg": -6, "farHindX": -30, "frontX": 20, "farFrontX": 40, "neckDeg": -22, "headDeg": -22, "tailLeanDeg": -70, "tailCurlDeg": -50, "tailTipDeg": 40 },
+      "leap": { "rumpY": 10, "chestX": 36, "chestY": 10, "hindX": -170, "hindY": -30, "hindPawDeg": 44, "farHindX": -24, "frontX": 260, "frontY": -170, "frontPawDeg": -50, "farFrontX": 30, "farFrontY": 24, "neckDeg": 26, "headDeg": -20, "tailLeanDeg": -40, "tailCurlDeg": 0, "tailFree": true },
+      "wall": { "rumpY": 112, "rumpDeg": 4, "chestY": 118, "chestX": 14, "chestDeg": -6, "hindX": 40, "farHindX": 60, "frontX": 190, "frontPawDeg": -14, "farFrontX": 50, "neckDeg": 44, "headDeg": -40, "tailLeanDeg": -48, "tailCurlDeg": -40, "tailFree": true },
+      "hanging": { "rumpX": -34, "rumpY": 128, "rumpDeg": 10, "chestX": -10, "chestY": 104, "chestDeg": -4, "hindX": 60, "farHindX": 62, "frontX": 215, "frontPawDeg": -14, "farFrontX": 40, "neckDeg": 36, "headDeg": -30, "tailLeanDeg": -52, "tailCurlDeg": -88, "tailTipDeg": 46, "tailFree": true },
+      "sliding": { "rumpX": -34, "rumpY": 124, "rumpDeg": 6, "chestX": -30, "chestY": 116, "hindX": 90, "farHindX": 44, "frontX": 230, "frontPawDeg": -14, "farFrontX": 40, "neckDeg": 34, "headDeg": -20, "tailLeanDeg": -6, "tailCurlDeg": -20, "tailFree": true },
+      "over": { "rumpX": -10, "rumpY": 84, "rumpDeg": 16, "chestX": 20, "chestY": 92, "chestDeg": 4, "hindX": 60, "hindPawDeg": 10, "farHindX": -40, "frontX": 60, "frontY": -10, "farFrontX": 70, "neckDeg": 10, "headDeg": -10, "tailLeanDeg": -30, "tailCurlDeg": -40, "tailFree": true },
+      "land": { "rumpY": 86, "chestY": 30, "chestDeg": -10, "rumpDeg": -8, "hindX": 40, "frontX": 40, "farFrontX": 30, "neckDeg": 4, "tailLeanDeg": -20, "tailCurlDeg": -20 }
+    },
     "flipDrop": 22,
     "frontBody": 0.3,
     "frontLeg": 0.64,
@@ -1258,7 +1329,7 @@
     "asleepSleepUsec": 40000,
     "asleepFps": 12,
     "windowWidthSizes": 2.5,
-    "bottomMarginSizes": 0.6,
+    "bottomMarginSizes": 0.9,
     "topMarginSizes": 1.9,
     "poseBlendSec": 0.05,
     "airBlendSec": 0.025,
@@ -1304,8 +1375,8 @@
       "Signs of life of the full rig, his temper and the habits only the rig can do (Main.Alive.cs, Main.Temper.cs, Main.Habits.cs). What each number means is written next to it in AliveSettings.cs.",
       "Angles are degrees, distances canvas pixels of the art; ...Sizes are cat sizes; [a, b] is a range that is rolled anew every time.",
       "temper: things that annoy him add up and are forgotten over forgetSec; at 1 he is angry for angryMs (anger mark, ears back, narrow eyes, lashing tail).",
-      "ears, pupils, tail, body: small movements that never stop. turn: the cursor stays behind him, he turns around where he sits. swat: the paw that goes to the cursor or the fly.",
-      "shake, fly, knead, nuzzle, tailChase, dream: habits. Their weights are in idle.weights and liveliness.rare.weights."
+      "ears, pupils, tail, body: small movements that never stop. turn: the cursor stays behind him, he turns around where he sits. swat: the paw that goes to the cursor.",
+      "shake, knead, nuzzle, tailChase, dream: habits. Their weights are in idle.weights and liveliness.rare.weights."
     ],
     "enabled": true,
     "temper": {
@@ -1414,14 +1485,6 @@
       "thirdChance": 0.35,
       "reachShare": 0.98,
       "leanPx": 26
-    },
-    "fly": {
-      "shown": true,
-      "aheadSizes": 0.42,
-      "upSizes": 0.2,
-      "roomX": 0.5,
-      "roomY": 0.24,
-      "dotSizes": 0.02
     },
     "knead": {
       "hz": 0.95,

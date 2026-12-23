@@ -17,7 +17,6 @@ public sealed class AliveSettings
     public TurnAroundSettings Turn { get; set; } = new();
     public ShakeSettings Shake { get; set; } = new();
     public PawSwatSettings Swat { get; set; } = new();
-    public FlySettings Fly { get; set; } = new();
     public KneadSettings Knead { get; set; } = new();
     public NuzzleSettings Nuzzle { get; set; } = new();
     public TailChaseSettings TailChase { get; set; } = new();
@@ -163,7 +162,7 @@ public sealed class ShakeSettings
     public double AfterScratchChance { get; set; } = 0.4;
 }
 
-/// <summary>The paw goes to where the cursor (or the fly) is, one to three quick slaps.</summary>
+/// <summary>The paw goes to where the cursor is, one to three quick slaps.</summary>
 public sealed class PawSwatSettings
 {
     public int FirstMs { get; set; } = 430;
@@ -172,17 +171,6 @@ public sealed class PawSwatSettings
     public double ThirdChance { get; set; } = 0.35;
     public double ReachShare { get; set; } = 0.98;
     public double LeanPx { get; set; } = 26;
-}
-
-/// <summary>A fly buzzes around his head: he follows it with his eyes and slaps at it.</summary>
-public sealed class FlySettings
-{
-    public bool Shown { get; set; } = true;
-    public double AheadSizes { get; set; } = 0.42;
-    public double UpSizes { get; set; } = 0.2;
-    public double RoomX { get; set; } = 0.5;
-    public double RoomY { get; set; } = 0.24;
-    public double DotSizes { get; set; } = 0.02;
 }
 
 /// <summary>Making biscuits: the front paws press in turn, he purrs with half-closed eyes.</summary>

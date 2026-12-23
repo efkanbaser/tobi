@@ -330,6 +330,12 @@ public sealed class Brain
                     f.Add("rhythm", alertness);
                     f.Add("mood", MoodFactor("jump"));
                 }
+                else if (option == "climb")                                                        // climb x (0.4+energy) x (0.6+0.8*brave) x (0.5+play)
+                {
+                    f.Add("energy", 0.4 + e);
+                    f.Add("brave", 0.6 + 0.8 * Brave);
+                    f.Add("play", 0.5 + p);
+                }
                 else if (option == "walkUnder") f.Add("curiosity", 0.6 + 0.8 * c);                 // walkUnder x (0.6+0.8*curiosity)
                 else if (option == "lookStay") f.Add("brave", 1.3 - 0.6 * Brave, true);                  // lookStay x (1.3-0.6*brave)
                 else if (option == "ignore")                                                       // ignore x (1.6-curiosity) x (1.5-energy) x mood
@@ -385,7 +391,6 @@ public sealed class Brain
             case "idle":
                 if (option == "stretch") f.Add("energy", 1.4 - e, true);                                 // stretch x (1.4-energy)
                 else if (option == "roll") f.Add("play", 0.5 + p);                                 // roll x (0.5+play)
-                else if (option == "fly") f.Add("curiosity", 0.5 + c);                             // fly x (0.5+curiosity)
                 else if (option == "knead") f.Add("clingy", 0.6 + 0.8 * Clingy);                   // knead x (0.6+0.8*clingy)
                 break;
             case "rare":
@@ -406,6 +411,12 @@ public sealed class Brain
                 {
                     f.Add("play", 0.3 + p);
                     f.Add("energy", 0.4 + e);
+                }
+                else if (option == "climb")                                                        // climb x (0.4+energy) x (0.4+play) x (0.6+0.8*energetic)
+                {
+                    f.Add("energy", 0.4 + e);
+                    f.Add("play", 0.4 + p);
+                    f.Add("energetic", 0.6 + 0.8 * Energetic);
                 }
                 else if (option == "jumpOff") f.Add("curiosity", 0.6 + c);                         // jumpOff x (0.6+curiosity); only offered when he sits on a window
                 break;

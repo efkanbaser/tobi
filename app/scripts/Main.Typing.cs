@@ -17,6 +17,7 @@ public partial class Main
     long soloUntil, soloNext, soloPauseAt;    // typing by himself
     long soloSeen;
     int soloWord;
+    bool keysIgnored;                        // developer capture
     long lookUpAt, lookUpUntil;
     string typePlace = "front";               // how he sits at the keyboard: front, low, side, lie (settings typing.places)
     long placeAt, placeMs;
@@ -82,7 +83,7 @@ public partial class Main
             if (scan >= 0) board?.Release(board.ByScan(scan));
             return;
         }
-        if (soloDemo || !typing || hidden || quiet || snooze || pressed || Airborne || tidy != null || activity == "pounce") return;
+        if (soloDemo || keysIgnored || !typing || hidden || quiet || snooze || pressed || Airborne || tidy != null || activity == "pounce") return;
         if (t - pettedAt <= typeAfterPetMs) return;
         soloUntil = 0;
         NoteKey(t);

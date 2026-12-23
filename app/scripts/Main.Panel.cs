@@ -163,13 +163,15 @@ public partial class Main
         if (Alive && IsAngry(t)) return Strings.T("status.angry");
         if (t < enoughUntil) return Strings.T("status.enough");
         if (t < greetUntil && !snooze) return Strings.T("status.greeted");
+        if (OnWall) return Strings.T("status.climb");
         if (Airborne || crouching) return Strings.T("status.jumping");
         if (zoomPhase != 0) return Strings.T("status.zoomies");
         if (startlePhase != 0) return Strings.T("status.startle");
         if (jumpOffPhase != 0) return Strings.T("status.jumpOff");
         if (huntPhase != 0) return Strings.T("status.hunt");
+        if (climbPhase != 0) return Strings.T(RunsAtWall ? "status.runToWall" : "status.toWall");
         if (spinPhase != 0) return Strings.T(spinPhase == 3 ? "status.dizzy" : "status.tailChase");
-        if (activity is "knead" or "fly" or "nuzzle") return Strings.T("status." + activity);
+        if (activity is "knead" or "nuzzle") return Strings.T("status." + activity);
         if (walking)
         {
             if (pauseUntil > 0) return Strings.T("status.pause");
@@ -219,7 +221,7 @@ public partial class Main
         switch (id)
         {
             case "pet": case "paw": case "stretch": case "groom": case "scratch": case "roll": case "pounce": case "walk": case "sleep": case "rest":
-            case "knead": case "fly": case "shake": case "tailChase": case "type":
+            case "knead": case "shake": case "tailChase": case "climb": case "type":
                 AskedFor(id);
                 React(id);
                 break;
@@ -249,7 +251,7 @@ public partial class Main
     {
         if (quiet || Airborne || tidy != null) return;
         if (what == "sleep" && snooze) what = "wake";
-        string own = what switch { "type" => "idle.type", "shake" => "idle.shake", "tailChase" => "rare.tailChase", "pet" => "pet", "wake" => "wake", _ => null };
+        string own = what switch { "type" => "idle.type", "shake" => "idle.shake", "tailChase" => "rare.tailChase", "climb" => "rare.climb", "pet" => "pet", "wake" => "wake", _ => null };
         brain.Diary.Asked(what, own);
     }
 

@@ -55,6 +55,11 @@ public partial class Main
         head.LidsGoal = 0f;
         head.Mouth = RigMouth.Closed;
         head.TiltGoal = 0f;
+        if (OnWall)
+        {
+            ClimbHead(head, t);
+            return;
+        }
         if (posture == "scratch" && tidy == null)
         {
             // He leans his head into the paw, with closed eyes; in between he just enjoys it.
@@ -96,12 +101,6 @@ public partial class Main
 
         Vector2 toCursor = CursorFromHead();
         NoteCursor(t, toCursor, g);
-        if (FlyHere)
-        {
-            // A fly is more interesting than any cursor.
-            toCursor = FlyFromHead();
-            headWatching = true;
-        }
         watchedAt = toCursor;
         int want;
         float aside = 0f;

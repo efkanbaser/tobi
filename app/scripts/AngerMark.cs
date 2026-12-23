@@ -68,33 +68,3 @@ public partial class AngerMark : Node2D
         return all;
     }
 }
-
-/// <summary>The fly that annoys him: a dark dot with two blurred wings.</summary>
-public partial class Fly : Node2D
-{
-    float size;
-    bool wingsUp;
-
-    public void Set(Vector2 at, float dot)
-    {
-        Visible = true;
-        Position = at;
-        size = dot;
-        wingsUp = !wingsUp;
-        QueueRedraw();
-    }
-
-    public override void _Draw()
-    {
-        if (size <= 0f) return;
-        float lift = wingsUp ? 0.9f : 0.35f;
-        var wing = new Color(0.82f, 0.86f, 0.92f, 0.5f);
-        DrawSetTransform(new Vector2(-size * 0.75f, -size * lift), 0.6f, new Vector2(1f, 0.5f));
-        DrawCircle(Vector2.Zero, size * 0.85f, wing);
-        DrawSetTransform(new Vector2(size * 0.75f, -size * lift), -0.6f, new Vector2(1f, 0.5f));
-        DrawCircle(Vector2.Zero, size * 0.85f, wing);
-        DrawSetTransform(Vector2.Zero);
-        DrawCircle(Vector2.Zero, size * 0.72f, new Color(0.08f, 0.08f, 0.1f));
-        DrawArc(Vector2.Zero, size * 0.72f, 0f, Mathf.Tau, 14, new Color(0.08f, 0.08f, 0.1f), 0.8f, true);
-    }
-}

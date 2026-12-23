@@ -16,7 +16,7 @@ public partial class DevCapture : Node
 {
     const string Flag = "--capture";
     const int EveryMs = 100;
-    static int Seconds => PanelOnly ? 40 : 186;
+    static int Seconds => PanelOnly ? 40 : 232;
     /// <summary>--panel-only: just the pictures of the control panel.</summary>
     public static bool PanelOnly => Array.IndexOf(OS.GetCmdlineArgs(), "--panel-only") >= 0 || Array.IndexOf(OS.GetCmdlineUserArgs(), "--panel-only") >= 0;
     // During these seconds every frame of the desktop is kept.

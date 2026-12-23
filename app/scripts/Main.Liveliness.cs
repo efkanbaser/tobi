@@ -46,7 +46,7 @@ public partial class Main
     int jumpOffPhase, jumpOffDir;             // jumpOffPhase: 1 walking to the edge, 2 looking down
     long jumpOffUntil;
 
-    bool MomentActive => zoomPhase != 0 || startlePhase != 0 || jumpOffPhase != 0 || huntPhase != 0 || spinPhase != 0;
+    bool MomentActive => zoomPhase != 0 || startlePhase != 0 || jumpOffPhase != 0 || huntPhase != 0 || spinPhase != 0 || climbPhase != 0;
 
     void StartLiveliness(long t)
     {
@@ -63,6 +63,7 @@ public partial class Main
         startlePhase = 0;
         jumpOffPhase = 0;
         spinPhase = 0;
+        climbPhase = 0;
         CancelPoses();
     }
 
@@ -331,6 +332,7 @@ public partial class Main
         StepZoomies(t);
         StepStartle(t);
         StepJumpOff(t);
+        StepToWall(t);
         StepRare(t, sleeping);
         StepHabits(t, sleeping, mouse);
         StepSlowBlink(t, sleeping, mouse);
@@ -360,7 +362,7 @@ public partial class Main
             return true;
         }
         if (LeapLook(t, ref g)) return true;
-        if (spinPhase != 0)
+        if (spinPhase != 0 || climbPhase == 2)
         {
             g.Side = SidePose.Stand;
             g.Mirrored = facing < 0;
@@ -407,10 +409,12 @@ public partial class Main
         var weights = new Dictionary<string, double>(settings.Liveliness.Rare.Weights);
         if (perchId == 0 || IsEmpty(rail)) weights.Remove("jumpOff");
         if (!Alive) weights.Remove("tailChase");
+        if (!climbs || Walls(true, true).Count == 0) weights.Remove("climb");
         string pick = brain.Decide("rare", weights, rareBoredom, t);
         if (pick == "zoomies") StartZoomies(t, "rolled by the rare-moment clock");
         else if (pick == "startle") StartStartle(t, "rolled by the rare-moment clock");
         else if (pick == "jumpOff") StartJumpOff(t, "rolled by the rare-moment clock");
+        else if (pick == "climb") StartClimb(t, "rolled by the rare-moment clock");
         else if (pick == "tailChase") StartTailChase(t, "rolled by the rare-moment clock");
     }
 
@@ -450,6 +454,12 @@ public partial class Main
     /// <summary>One leg is done: the next one goes back the other way, or the zoomies end with a sit and a groom.</summary>
     void ZoomLegDone(long t)
     {
+        // Why stop at the wall?
+        if (climbs && Dice.Chance(settings.Climb.ZoomChance) && StartClimb(t, "in the middle of the zoomies", wild: true))
+        {
+            zoomPhase = 0;
+            return;
+        }
         zoomLegsLeft--;
         if (zoomLegsLeft > 0)
         {
@@ -603,7 +613,7 @@ public partial class Main
 
     // ---------------------------------------------------------------- test buttons (Why window)
 
-    /// <summary>Starts a moment right now (zoomies, startle, jumpOff, slowBlink, standUp, turn, bigStretch, sleepStyle, hunt, angry, shake, knead, fly, nuzzle, tailChase). If it cannot start, the reason goes to the Why log.</summary>
+    /// <summary>Starts a moment right now (zoomies, startle, jumpOff, slowBlink, standUp, turn, bigStretch, sleepStyle, hunt, angry, shake, knead, nuzzle, tailChase). If it cannot start, the reason goes to the Why log.</summary>
     void RunMomentTest(string id)
     {
         long t = Now;
@@ -675,9 +685,12 @@ public partial class Main
         else if (id == "hunt") ok = TestHunt(t);
         else if (id == "tidy") StartTidy();
         else if (id == "tailChase") ok = StartTailChase(t, "test button");
+        else if (id == "climbCalm") ok = StartClimb(t, "test", end: "slide", wild: false);
+        else if (id == "climbWild") ok = StartClimb(t, "test", end: "bounce", wild: true, again: 0);
+        else if (id == "climb") ok = StartClimb(t, "test button");
         else if (id == "shake") BeginShake(t);
         else if (id == "angry") BeginAngry(t, "test button", true);
-        else if (id is "knead" or "fly" or "nuzzle" or "type") StartActivity(id, t);
+        else if (id is "knead" or "nuzzle" or "type") StartActivity(id, t);
         if (!ok) brain.LogEvent(title, "not possible: there is no room or he could not start");
         lastKey = "";
     }
