@@ -475,6 +475,7 @@ public partial class Main : Node2D
     void ToggleHidden()
     {
         userHidden = !userHidden;
+        brain.Diary.Tell(userHidden ? "hidden" : "shown");
         ApplyHidden();
     }
 
@@ -525,16 +526,16 @@ public partial class Main : Node2D
         {
             case Tray.OpenPanel: OpenPanel(); break;
             case Tray.Why: OpenWhy(); break;
-            case Tray.Pet: React("pet"); break;
-            case Tray.Paw: React("paw"); break;
-            case Tray.Stretch: React("stretch"); break;
-            case Tray.Groom: React("groom"); break;
-            case Tray.Scratch: React("scratch"); break;
-            case Tray.Roll: React("roll"); break;
-            case Tray.Pounce: React("pounce"); break;
-            case Tray.Walk: React("walk"); break;
-            case Tray.ChangeRest: React("rest"); break;
-            case Tray.SleepWake: React("sleep"); break;
+            case Tray.Pet: AskedFor("pet"); React("pet"); break;
+            case Tray.Paw: AskedFor("paw"); React("paw"); break;
+            case Tray.Stretch: AskedFor("stretch"); React("stretch"); break;
+            case Tray.Groom: AskedFor("groom"); React("groom"); break;
+            case Tray.Scratch: AskedFor("scratch"); React("scratch"); break;
+            case Tray.Roll: AskedFor("roll"); React("roll"); break;
+            case Tray.Pounce: AskedFor("pounce"); React("pounce"); break;
+            case Tray.Walk: AskedFor("walk"); React("walk"); break;
+            case Tray.ChangeRest: AskedFor("rest"); React("rest"); break;
+            case Tray.SleepWake: AskedFor("sleep"); React("sleep"); break;
 
             case Tray.Roam: ToggleRoam(); break;
             case Tray.PawPrints: TogglePrints(); break;

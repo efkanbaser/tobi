@@ -557,6 +557,7 @@ public partial class Main
         huntPhase = 1;
         stoodUp = true;
         brain.LogEvent("Hunt", reason);
+        brain.Diary.Tell("mouse.hunt");
         return true;
     }
 
@@ -567,6 +568,7 @@ public partial class Main
             if (huntFake || t >= huntAbortUntil) return;
             if (Gap(mouse, huntMouse) <= settings.Poses.Hunt.DriftSize * catSize) return;
             brain.LogEvent("Gave up hunting", "the cursor moved away");
+            brain.Diary.Tell("huntOver");
             if (t < huntRiseEnd)
             {
                 StopSeq();

@@ -162,6 +162,7 @@ public partial class Main
                 BeginSeq(SeqKind.ActivityRise, null);
             }
             brain.LogEvent(Strings.T("tidy.why.start"), pending.Count + " icons to move");
+            brain.Diary.Tell("tidy.start");
             ShowMessage(Strings.T("tidy.starting"));
         }
         catch (Exception error)
@@ -218,6 +219,7 @@ public partial class Main
         tray.SetTip(Strings.T("tray.tooltip"));
         ShowMessage(result);
         brain.LogEvent(Strings.T("tidy.why.stopped"), result);
+        brain.Diary.Tell("tidy.stopped");
         UpdateTray();
     }
 
@@ -288,6 +290,7 @@ public partial class Main
         }
         ShowMessage(r.Result);
         brain.LogEvent(Strings.T("tidy.why.done"), r.Result);
+        brain.Diary.Tell("tidy.done");
         ReturnHome(t, r);
         UpdateTray();
     }

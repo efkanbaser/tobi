@@ -102,17 +102,16 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 ## 9. Your current task
 
-### Tobi 0.9.0: the new control panel (low reasoning is enough, except for steps 4 and 5)
+### Tobi 0.10.0: his diary (low reasoning is enough, except for step 4)
 
-New: a panel with a menu on the left and nine pages. Features.txt section 13 says what every option does.
+New: the window "Why did he do that?" is a diary in plain sentences. Features.txt 16.14 says how it works.
 
 1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass.
-2. Export `Tobi-0.9.0` (release). The log of a normal start has no errors or warnings.
-3. Pictures of the panel: `tobi.exe --capture "<workspace>\cap-090" --panel-only` (about 40 s). It writes 18 pictures, panel_en_1_tobi.png to panel_tr_9_general.png (English at 125%, Turkish at 100%).
-4. Look at all 18: no text cut off or on top of something else, no missing icon or letter (also ğ ş ı İ), nothing outside the window. The page Habits scrolls on purpose. The page General shows "Start with my computer", and "Screen" when there is more than one.
-5. Start with the computer: read the code in Platform/WindowsPlatform.cs (StartsWithSystem, SetStartsWithSystem). It may only touch the value "Tobi" in HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run. Do not switch it on yourself; Efkan tries it.
-6. Efkan clicks through the options himself.
-7. Report as in section 8, with the paths. Do not patch the repository.
+2. Export `Tobi-0.10.0` (release). The log of a normal start has no errors or warnings.
+3. One full capture: `tobi.exe --capture "<workspace>\cap-0100"` (about 186 s; nobody uses the mouse or keyboard). It ends with 18 pictures of the panel and `diary.png`.
+4. Look at diary.png: no text cut off or on top of something else, no missing icon or letter, no raw names like "diary.window.jump". Compare it with the desktop pictures: do the entries match what he did (for example sleeping, zoomies, being carried)?
+5. Efkan reads the diary himself after an hour of normal use.
+6. Report as in section 8, with the paths. Do not patch the repository.
 
 ## 10. Reasoning level
 

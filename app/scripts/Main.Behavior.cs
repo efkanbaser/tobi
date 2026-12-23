@@ -695,6 +695,8 @@ public partial class Main
         walkRatio = 0;
         strideDone = false;
         walking = true;
+        if (kind == WalkKind.Free && forcedGait == null) brain.Diary.Tell("gait." + lastGait);
+        else if (kind == WalkKind.Aside) brain.Diary.Tell("aside");
         prints.BeginWalk(WorkArea, groundY, catSize);
         BeginWalkTransition(previousFacing);
     }

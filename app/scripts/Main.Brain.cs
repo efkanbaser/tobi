@@ -37,7 +37,7 @@ public partial class Main
 
     void CreateWhy()
     {
-        whyWindow = new WhyWindow { Source = brain, RefreshMs = settings.Brain.WhyRefreshMs };
+        whyWindow = new WhyWindow { Source = brain, Provider = BuildPanelInfo, RefreshMs = settings.Brain.WhyRefreshMs };
         whyWindow.TestRequested += RunMomentTest;
         AddChild(whyWindow);
     }
@@ -83,10 +83,12 @@ public partial class Main
         if (sleeping)
         {
             ChooseSleepStyle(t);
+            brain.Diary.Tell("sleepStyle." + sleepStyle, snooze ? "youAsked" : null);
             BeginFallAsleep(t);
         }
         else
         {
+            brain.Diary.Tell("wake");
             NoteWake(t);
         }
         if (sleeping && !snooze)
@@ -104,6 +106,7 @@ public partial class Main
         double limit = petLimitBase * (cfg.ClingyBase + cfg.ClingySpan * brain.Clingy)
             * (cfg.AttentionBase + cfg.AttentionSpan * brain.Need("attention"));
         if (petTimes.Count <= limit) return false;
+        brain.Diary.Tell("enough");
         brain.LogEvent("Enough petting!", $"{petTimes.Count} pets in {petWindowMs / 1000} s; limit {limit:0.0} (rolled {petLimitBase:0.0} x clingy {brain.Clingy:0.00} x attention {brain.Need("attention"):0.00})");
         return true;
     }
@@ -130,6 +133,7 @@ public partial class Main
         if (Roams && brain.Chance("enoughWalkAway", cfg.WalkAwayChance))
         {
             enoughWalkAt = t + cfg.WalkAwayDelayMs;
+            brain.Diary.Tell("walkedOff");
             enoughMouseX = mouse.X;
         }
         lastKey = "";
@@ -209,6 +213,7 @@ public partial class Main
         sounds.Say("greeting", force: true);
         greetUntil = t + cfg.StatusMs;
         brain.Event("greet");
+        brain.Diary.Tell("greeted");
         brain.LogEvent("Greeted you", greetReason + (wasAsleep ? "; woke up first" : ""));
         lastKey = "";
     }

@@ -172,6 +172,7 @@ public partial class Main
         shakePlan = 0;
         shakeVoiceAt = Dice.Chance(settings.Alive.Shake.SoundChance) ? t + settings.Alive.Shake.SoundAfterMs : 0;
         brain.LogEvent("Shakes himself", "");
+        brain.Diary.Tell("idle.shake");
     }
 
     // How strongly he shakes right now, and for how long already.
@@ -390,6 +391,7 @@ public partial class Main
         behindSince = -1;
         FaceTo(sideMirrored ? 1 : -1, t);
         brain.LogEvent("Turned around", "the cursor stayed behind him");
+        brain.Diary.Tell("turned");
     }
 
     /// <summary>He is turning around and does not walk yet.</summary>

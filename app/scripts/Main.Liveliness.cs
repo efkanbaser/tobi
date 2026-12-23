@@ -284,6 +284,7 @@ public partial class Main
         slowBlinkUntil = t + Dice.RollMs(c.DurationMs);
         nextSlowBlinkAt = t + Dice.RollMs(c.IntervalMs);
         brain.LogEvent("Slow blink", reason);
+        brain.Diary.Tell("chance.slowBlink");
     }
 
     void TrySlowBlink(long t, string reason)
@@ -434,6 +435,7 @@ public partial class Main
         }
         lastInteraction = t;
         brain.Event("zoomies");
+        brain.Diary.Tell("rare.zoomies");
         brain.LogEvent("Zoomies", reason + $"; {legs} legs");
         return true;
     }
@@ -500,6 +502,7 @@ public partial class Main
         startlePhase = 1;
         lastInteraction = t;
         brain.Event("startle");
+        brain.Diary.Tell("rare.startle");
         brain.LogEvent("Startled at nothing", reason);
         lastKey = "";
         return true;
@@ -562,6 +565,7 @@ public partial class Main
                 return false;
             }
         }
+        brain.Diary.Tell("rare.jumpOff");
         brain.LogEvent("Jump off", reason);
         return true;
     }

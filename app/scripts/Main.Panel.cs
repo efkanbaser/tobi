@@ -101,8 +101,18 @@ public partial class Main
             shotLanguage ??= Strings.Language;
             if (panelShotStep >= PanelShots)
             {
-                panelShotStep = -1;
+                // At the end the diary, in the language of the computer.
                 Strings.Use(shotLanguage);
+                if (panelShotStep == PanelShots)
+                {
+                    OpenWhy();
+                    panelShotFrames = 0;
+                    panelShotStep++;
+                }
+                if (++panelShotFrames < 60) return;
+                whyWindow.GetTexture().GetImage()?.SavePng(System.IO.Path.Combine(DevCapture.RequestedFolder(), "diary.png"));
+                whyWindow.Hide();
+                panelShotStep = -1;
                 return;
             }
             panel?.Hide();
@@ -210,6 +220,7 @@ public partial class Main
         {
             case "pet": case "paw": case "stretch": case "groom": case "scratch": case "roll": case "pounce": case "walk": case "sleep": case "rest":
             case "knead": case "fly": case "shake": case "tailChase": case "type":
+                AskedFor(id);
                 React(id);
                 break;
             case "hide": ToggleHidden(); break;
@@ -233,9 +244,19 @@ public partial class Main
         UpdateTray();
     }
 
+    /// <summary>For the diary: you pressed one of his buttons.</summary>
+    void AskedFor(string what)
+    {
+        if (quiet || Airborne || tidy != null) return;
+        if (what == "sleep" && snooze) what = "wake";
+        string own = what switch { "type" => "idle.type", "shake" => "idle.shake", "tailChase" => "rare.tailChase", "pet" => "pet", "wake" => "wake", _ => null };
+        brain.Diary.Asked(what, own);
+    }
+
     void RecallHere()
     {
         if (quiet) return;
+        brain.Diary.Asked("recall", null);
         int screen = panel != null ? panel.ScreenIndex() : DisplayServer.GetPrimaryScreen();
         if (userHidden) ToggleHidden();
         Wake();
@@ -284,6 +305,7 @@ public partial class Main
         if (should == quiet) return;
         quiet = should;
         sounds.Quiet = should;
+        brain.Diary.Tell(should ? "quiet" : "back");
         if (should) sounds.Silence();
         ApplyHidden();
     }

@@ -137,6 +137,7 @@ public partial class Main
         typedAt = t;
         activity = null;
         brain.LogEvent("Types something by himself", "");
+        brain.Diary.Tell("idle.type");
     }
 
     /// <summary>Once per frame.</summary>

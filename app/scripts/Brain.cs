@@ -12,6 +12,8 @@ public sealed class DecisionOption
     public double Base, Factor = 1, BoredomFactor = 1, Final;
     /// <summary>The main factors, e.g. "energy x1.20, brave x0.90".</summary>
     public string Why = "";
+    /// <summary>The same factors for the diary: "energy.high" (it counts because there is much of it), "brave.low", "mood.curious".</summary>
+    public List<(string Name, double Factor)> Reasons = new();
 }
 
 /// <summary>One line of the "Why did he do that?" log: a decision with its options, or a notable event.</summary>
@@ -65,6 +67,9 @@ public sealed class Brain
     string moodDate = "";
     string nextNote = "";
 
+    /// <summary>What he did and why, in words (the Why window).</summary>
+    public Diary Diary { get; } = new();
+
     /// <summary>Grows with every log entry; the Why window redraws when it changes.</summary>
     public int Version { get; private set; }
     public string Mood => mood;
@@ -112,10 +117,13 @@ public sealed class Brain
     {
         public double Value = 1;
         readonly StringBuilder text = new();
+        public readonly List<(string Name, double Factor)> Reasons = new();
 
-        public void Add(string name, double f)
+        /// <summary>low: this counts when there is little of it (the formula falls).</summary>
+        public void Add(string name, double f, bool low = false)
         {
             Value *= f;
+            Reasons.Add((name + (low ? ".low" : ".high"), f));
             if (Math.Abs(f - 1) <= 0.02) return;
             if (text.Length > 0) text.Append(", ");
             text.Append(name).Append(" x").Append(Num(f));
@@ -147,8 +155,9 @@ public sealed class Brain
         foreach (string name in NeedNames) needs[name] = Clamp01(Lookup(cfg.Start, name, 0.5));
         prefs.Energetic = prefs.Brave = prefs.Clingy = null;
         mood = "";
-        EnsureMood(false);
         LogEvent("Fresh start", "");
+        Diary.Tell("fresh");
+        EnsureMood(false);
         Save();
     }
 
@@ -260,6 +269,7 @@ public sealed class Brain
             }
         }
         LogEvent("Mood of the day: " + mood, note.ToString());
+        Diary.Tell("mood", null, mood);
     }
 
     string RollMood()
@@ -303,7 +313,7 @@ public sealed class Brain
     // ---------------------------------------------------------------- the multipliers
 
     /// <summary>The brain's multiplier for one option of a decision (already limited). why lists the main factors.</summary>
-    double OptionFactor(string decision, string option, out string why)
+    double OptionFactor(string decision, string option, out string why, out List<(string Name, double Factor)> reasons)
     {
         var f = new FactorList();
         double e = Need("energy"), c = Need("curiosity"), p = Need("play"), a = Need("attention");
@@ -321,11 +331,11 @@ public sealed class Brain
                     f.Add("mood", MoodFactor("jump"));
                 }
                 else if (option == "walkUnder") f.Add("curiosity", 0.6 + 0.8 * c);                 // walkUnder x (0.6+0.8*curiosity)
-                else if (option == "lookStay") f.Add("brave", 1.3 - 0.6 * Brave);                  // lookStay x (1.3-0.6*brave)
+                else if (option == "lookStay") f.Add("brave", 1.3 - 0.6 * Brave, true);                  // lookStay x (1.3-0.6*brave)
                 else if (option == "ignore")                                                       // ignore x (1.6-curiosity) x (1.5-energy) x mood
                 {
-                    f.Add("curiosity", 1.6 - c);
-                    f.Add("energy", 1.5 - e);
+                    f.Add("curiosity", 1.6 - c, true);
+                    f.Add("energy", 1.5 - e, true);
                     f.Add("mood", MoodFactor("ignore"));
                 }
                 break;
@@ -347,12 +357,12 @@ public sealed class Brain
                 }
                 else if (option == "ignore")                                                       // ignore x (1.5-play) x mood
                 {
-                    f.Add("play", 1.5 - p);
+                    f.Add("play", 1.5 - p, true);
                     f.Add("mood", MoodFactor("ignore"));
                 }
                 break;
             case "sleepStyle":
-                if (option == "curl") f.Add("energy", 1.3 - 0.6 * e);                              // curl x (1.3-0.6*energy)
+                if (option == "curl") f.Add("energy", 1.3 - 0.6 * e, true);                              // curl x (1.3-0.6*energy)
                 else if (option == "belly")                                                        // belly x (0.5+attention) x mood
                 {
                     f.Add("attention", 0.5 + a);
@@ -368,12 +378,12 @@ public sealed class Brain
                 }
                 else if (option == "ignore")                                                       // ignore x (1.5-clingy) x mood
                 {
-                    f.Add("clingy", 1.5 - Clingy);
+                    f.Add("clingy", 1.5 - Clingy, true);
                     f.Add("mood", MoodFactor("ignore"));
                 }
                 break;
             case "idle":
-                if (option == "stretch") f.Add("energy", 1.4 - e);                                 // stretch x (1.4-energy)
+                if (option == "stretch") f.Add("energy", 1.4 - e, true);                                 // stretch x (1.4-energy)
                 else if (option == "roll") f.Add("play", 0.5 + p);                                 // roll x (0.5+play)
                 else if (option == "fly") f.Add("curiosity", 0.5 + c);                             // fly x (0.5+curiosity)
                 else if (option == "knead") f.Add("clingy", 0.6 + 0.8 * Clingy);                   // knead x (0.6+0.8*clingy)
@@ -390,7 +400,7 @@ public sealed class Brain
                 else if (option == "startle")                                                      // startle x (0.5+curiosity) x (1.3-0.6*brave)
                 {
                     f.Add("curiosity", 0.5 + c);
-                    f.Add("brave", 1.3 - 0.6 * Brave);
+                    f.Add("brave", 1.3 - 0.6 * Brave, true);
                 }
                 else if (option == "tailChase")                                                    // tailChase x (0.3+play) x (0.4+energy)
                 {
@@ -409,20 +419,22 @@ public sealed class Brain
                 }
                 break;
         }
+        reasons = f.Reasons;
         return Finish(f, out why);
     }
 
     /// <summary>The brain's multiplier for the chance of an event.</summary>
-    double ChanceFactor(string decision, out string why)
+    double ChanceFactor(string decision, out string why, out List<(string Name, double Factor)> reasons)
     {
         var f = new FactorList();
-        if (decision == "backOut") f.Add("brave", 1.6 - 1.2 * Brave);               // back-out chance x (1.6-1.2*brave)
-        else if (decision == "walkPause") f.Add("energy", 1.5 - Need("energy"));    // pause chance x (1.5-energy)
+        if (decision == "backOut") f.Add("brave", 1.6 - 1.2 * Brave, true);               // back-out chance x (1.6-1.2*brave)
+        else if (decision == "walkPause") f.Add("energy", 1.5 - Need("energy"), true);    // pause chance x (1.5-energy)
         else if (decision == "slowBlink")                                           // slow blink chance x (0.6+0.8*attention) x (0.6+0.8*clingy)
         {
             f.Add("attention", 0.6 + 0.8 * Need("attention"));
             f.Add("clingy", 0.6 + 0.8 * Clingy);
         }
+        reasons = f.Reasons;
         return Finish(f, out why);
     }
 
@@ -430,7 +442,7 @@ public sealed class Brain
     public double Weight(string decision, string option, double baseWeight)
     {
         if (baseWeight <= 0) return 0;
-        return baseWeight * OptionFactor(decision, option, out _);
+        return baseWeight * OptionFactor(decision, option, out _, out _);
     }
 
     /// <summary>
@@ -442,8 +454,8 @@ public sealed class Brain
         switch (key)
         {
             case "walkInterval": return WalkIntervalFactor(out _);
-            case "pauseChance": return ChanceFactor("walkPause", out _);
-            case "backOut": return ChanceFactor("backOut", out _);
+            case "pauseChance": return ChanceFactor("walkPause", out _, out _);
+            case "backOut": return ChanceFactor("backOut", out _, out _);
             default: return 1;
         }
     }
@@ -496,7 +508,7 @@ public sealed class Brain
             var option = new DecisionOption { Name = pair.Key, Base = pair.Value };
             if (pair.Value > 0)
             {
-                option.Factor = OptionFactor(decision, pair.Key, out string why);
+                option.Factor = OptionFactor(decision, pair.Key, out string why, out option.Reasons);
                 option.Why = why;
                 option.BoredomFactor = boredom.Factor(pair.Key, now);
             }
@@ -515,20 +527,52 @@ public sealed class Brain
         string picked = boredom.Pick(now, weights, avoid);
         entry.Picked = picked ?? "";
         AddLog(entry);
+        TellDiary(entry);
         return picked;
     }
 
     /// <summary>Rolls a chance (base chance x brain factor, at most 1) and logs it. Decisions: backOut, walkPause, slowBlink, or any name without a factor.</summary>
     public bool Chance(string decision, double baseChance)
     {
-        double k = ChanceFactor(decision, out string why);
+        double k = ChanceFactor(decision, out string why, out var reasons);
         double p = Math.Max(0.0, Math.Min(1.0, baseChance * k));
         bool yes = Dice.Chance(p);
         var entry = new LogEntry { Time = DateTime.Now, Title = decision, Picked = yes ? "yes" : "no" };
         entry.Options.Add(new DecisionOption { Name = "yes", Base = baseChance, Factor = k, Final = p, Why = why });
         entry.Options.Add(new DecisionOption { Name = "no", Base = 1 - baseChance, Final = 1 - p });
         AddLog(entry);
+        if (yes) Diary.Decided("chance", decision, Named(reasons), new List<(string, double)>(), false);
         return yes;
+    }
+
+    // The mood by its name: "mood.curious" says more than "mood".
+    List<(string, double)> Named(List<(string Name, double Factor)> reasons)
+    {
+        var named = new List<(string, double)>();
+        foreach (var (name, factor) in reasons) named.Add((name.StartsWith("mood") ? "mood." + mood : name, factor));
+        return named;
+    }
+
+    void TellDiary(LogEntry entry)
+    {
+        DecisionOption picked = null;
+        double total = 0, usual = 0;
+        foreach (DecisionOption o in entry.Options)
+        {
+            total += o.Final;
+            usual += o.Base;
+            if (o.Name == entry.Picked) picked = o;
+        }
+        if (picked == null) return;
+        var options = new List<(string, double)>();
+        foreach (DecisionOption o in entry.Options)
+        {
+            if (o.Final > 0) options.Add((o.Name, o.Final / Math.Max(1e-9, total)));
+        }
+        options.Sort((a, b) => b.Item2.CompareTo(a.Item2));
+        Diary.Decided(entry.Title, entry.Picked, Named(picked.Reasons), options, 
+            // Much more likely than usual, only because he had just done the other things.
+            picked.BoredomFactor > 0.95 && usual > 0 && picked.Final / Math.Max(1e-9, total) > 1.4 * picked.Base / usual);
     }
 
     string TakeNote()

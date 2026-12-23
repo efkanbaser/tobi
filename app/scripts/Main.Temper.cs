@@ -52,7 +52,10 @@ public partial class Main
             sounds.EndPurr(settings.PetLimit.PurrCutMs / 1000.0);
             sounds.Say("complaint", force: true);
         }
-        if (!already) brain.LogEvent("Angry", why);
+        if (already) return;
+        brain.LogEvent("Angry", why);
+        brain.Diary.Tell("angry", "angry." + (why.StartsWith("petted") ? "petted" : why.StartsWith("picked up while") ? "woken" : why.StartsWith("shaken") ? "shaken"
+            : why.StartsWith("carried") ? "carried" : why.StartsWith("grabbed") ? "grabbed" : why.StartsWith("dropped") ? "dropped" : why.StartsWith("teased") ? "teased" : "bad"));
     }
 
     void StepTemper(long t)

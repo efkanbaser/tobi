@@ -150,6 +150,7 @@ public partial class Main
         EndDecision(false);
         if (backOut || !stillThere)
         {
+            if (stillThere) brain.Diary.Tell("chance.backOut");
             // Changed his mind at the last moment: sits down instead (from standing side-on: the sit-down frames).
             firstRest = false;
             if (OnFeet) BeginSitDown(() => SetRest(Now, 0));
@@ -158,6 +159,7 @@ public partial class Main
             return;
         }
         brain.Event("jump");
+        brain.Diary.Tell("window.jump");
         Launch(OnRail(edge, Feet.X), id, edge, t);
     }
 

@@ -215,6 +215,7 @@ public partial class Main
         if (perchId != 0 && IsEmpty(support))
         {
             EndDecision(true);
+            brain.Diary.Tell("windowGone");
             FlyDown(t);
             return;
         }
@@ -226,6 +227,7 @@ public partial class Main
         }
         else if (perchId != 0 && target != perchId)
         {
+            brain.Diary.Tell("windowLeft");
             FlyDown(t);
         }
     }

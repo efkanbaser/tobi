@@ -135,6 +135,7 @@ public partial class Main
             Annoy(annoys, "grabbed by the " + pressGrip switch { RigGrip.Tail => "tail", RigGrip.Head => "head", _ => "paw" }, t);
             if (!IsAngry(t)) sounds.Say("complaint");
         }
+        brain.Diary.Tell("pickedUp." + pressGrip switch { RigGrip.Scruff => "scruff", RigGrip.Tail => "tail", RigGrip.Head => "head", RigGrip.Body => "body", _ => "paw" });
         if (pressGrip != RigGrip.Body) brain.LogEvent("Picked up", "by the " + pressGrip switch { RigGrip.Scruff => "scruff: he goes limp", RigGrip.Tail => "tail", RigGrip.Head => "head", _ => "paw" });
     }
 

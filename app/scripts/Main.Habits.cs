@@ -184,6 +184,7 @@ public partial class Main
         nuzzleNext = t + Dice.RollMs(c.AgainMs);
         if (!Dice.Chance(c.Chance)) return;
         lastInteraction = t;
+        brain.Diary.Tell("nuzzle");
         brain.LogEvent("Nuzzles the cursor", $"it rested at his cheek for {(t - nuzzleSince) / 1000.0:0.0} s");
         StartActivity("nuzzle", t);
     }
@@ -201,6 +202,7 @@ public partial class Main
         stoodUp = true;
         lastInteraction = t;
         brain.Event("tailChase");
+        brain.Diary.Tell("rare.tailChase");
         brain.LogEvent("Chases his tail", $"{reason}; {spinLeft} half turns");
         lastKey = "";
         return true;

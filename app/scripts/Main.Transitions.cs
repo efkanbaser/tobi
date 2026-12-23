@@ -78,6 +78,7 @@ public partial class Main
     void PetNow(long t)
     {
         brain.Event("pet");
+        brain.Diary.Tell("pet");
         pettedAt = t;
         SchedulePetBlink(t);
         eyesClosedMs = Dice.RollMs(settings.Petting.EyesClosedMs);
@@ -89,6 +90,7 @@ public partial class Main
     {
         brain.Event("pet");
         brain.LogEvent("Sleepy pet", "he stayed asleep");
+        brain.Diary.Tell("sleepyPet");
         pettedAt = t;
         sounds.Purr(force: true, quietDb: settings.Sounds.SleepyPurrDb);
         nextTwitchAt = t;   // the sleeping twitch (the style's ear or paw frame) happens now
