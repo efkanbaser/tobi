@@ -394,8 +394,19 @@
     ]
   },
   "quiet": {
-    "checkMs": 1000,
-    "doNotDisturbMs": 3600000
+    "checkMs": 1000
+  },
+  "options": {
+    "_about": "What the choices in the control panel do (Main.Options.cs). livelyPause: calm, normal, lively; walkPause: seldom, normal, often (pauses times this). Quiet hours are minutes of the day.",
+    "livelyPause": [2.0, 1.0, 0.55],
+    "walkPause": [2.5, 1.0, 0.5],
+    "oftenJump": 2.5,
+    "dndMinutes": [30, 60, 180],
+    "quietFrom": 1320,
+    "quietTo": 480,
+    "holdMs": 320,
+    "holdAgainMs": 900,
+    "volumeNormal": 70
   },
   "panel": {
     "refreshMs": 120,

@@ -219,7 +219,7 @@ public partial class Main
             return;
         }
         if (decPhase != DecNone) return;
-        if (target != 0 && roam && !snooze)
+        if (target != 0 && Roams && jumpOften > 0 && !snooze)
         {
             if (target == consideredWindow && t < consideredUntil) return;
             BeginDecision(t, target, edge);

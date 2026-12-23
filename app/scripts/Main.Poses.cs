@@ -506,7 +506,7 @@ public partial class Main
         }
         if (!huntStillArmed || t - huntStillSince < huntNeedMs) return;
         huntStillArmed = false;    // one decision per rest of the cursor
-        if (t < nextHuntDecideAt || !roam || !RareIdle(t, sleeping) || OverOwnWindow(mouse)) return;
+        if (t < nextHuntDecideAt || !Roams || !cursorGames || !RareIdle(t, sleeping) || OverOwnWindow(mouse)) return;
         nextHuntDecideAt = t + Dice.RollMs(c.DecideGapMs);
         var weights = new Dictionary<string, double>();
         foreach (var pair in settings.MouseSwat.Weights)

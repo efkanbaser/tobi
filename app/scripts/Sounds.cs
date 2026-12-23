@@ -55,6 +55,10 @@ public partial class Sounds : Node
         }
     }
 
+    /// <summary>Louder or quieter by the user's choice (dB): what he says, and his purr.</summary>
+    public float VoiceGainDb { get; set; }
+    public float PurrGainDb { get; set; }
+
     /// <summary>Path of the user's own purr recording; null when Tobi's own voice is used.</summary>
     public string CustomPurrPath { get; private set; }
 
@@ -137,7 +141,7 @@ public partial class Sounds : Node
         float target = purrActive ? purrTargetDb : SilentDb;
         if (purrCurrentDb < target) purrCurrentDb = Math.Min(target, purrCurrentDb + purrRiseDbPerSec * delta);
         else if (purrCurrentDb > target) purrCurrentDb = Math.Max(target, purrCurrentDb - (purrActive ? purrRiseDbPerSec : purrFallDbPerSec) * delta);
-        purrPlayer.VolumeDb = purrCurrentDb;
+        purrPlayer.VolumeDb = purrCurrentDb + PurrGainDb;
         if (!purrActive && purrCurrentDb <= SilentDb) purrPlayer.Stop();
     }
 
@@ -220,7 +224,7 @@ public partial class Sounds : Node
         mouthClosed = def.Kind == "shake";
         customStopAt = 0;
         voice.Stream = stream;
-        voice.VolumeDb = (float)Dice.Roll(Config.VolumeDb);
+        voice.VolumeDb = (float)Dice.Roll(Config.VolumeDb) + VoiceGainDb;
         voice.PitchScale = (float)Math.Max(0.1, Dice.Roll(Config.Pitch));
         voice.Play();
         return true;
@@ -241,7 +245,7 @@ public partial class Sounds : Node
             purrReadyAt = t + Dice.RollMs(Config.PurrCooldownMs);
             voice.Stream = customStream;
             voice.PitchScale = 1f;
-            voice.VolumeDb = Mathf.LinearToDb((float)Config.CustomVolume) + (float)quietDb;
+            voice.VolumeDb = Mathf.LinearToDb((float)Config.CustomVolume) + (float)quietDb + PurrGainDb;
             voice.Play();
             customStopAt = Now + Config.CustomMaxMs;
             return;
@@ -268,7 +272,7 @@ public partial class Sounds : Node
                 purrCurrentDb = SilentDb;
                 purrPlayer.Stream = purrStream;
                 purrPlayer.PitchScale = (float)Math.Max(0.1, Dice.Roll(Config.PurrPitch));
-                purrPlayer.VolumeDb = purrCurrentDb;
+                purrPlayer.VolumeDb = purrCurrentDb + PurrGainDb;
                 purrPlayer.Play();
             }
         }

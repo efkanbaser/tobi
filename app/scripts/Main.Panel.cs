@@ -82,11 +82,13 @@ public partial class Main
         panel.Acted += OnPanelAction;
         panel.PurrPicked += OnPurrPicked;
         panel.PersonalityChanged += OnPersonalityChanged;
+        panel.OptionChanged += SetOption;
         AddChild(panel);
     }
 
-    // Developer capture: pictures of the panel in both languages at three scales (panel_en_125.png ...).
-    static readonly (string Language, float Scale)[] PanelShots = { ("en", 1f), ("en", 1.25f), ("en", 1.5f), ("tr", 1f), ("tr", 1.25f), ("tr", 1.5f) };
+    // Developer capture: pictures of every page of the panel in both languages (panel_en_1_tobi.png ...).
+    static readonly (string Language, float Scale)[] PanelLooks = { ("en", 1.25f), ("tr", 1f) };
+    static int PanelShots => PanelLooks.Length * ControlPanel.PageNames.Length;
     int panelShotStep = -1, panelShotFrames;
     ControlPanel shotPanel;
     string shotLanguage;
@@ -97,29 +99,31 @@ public partial class Main
         if (shotPanel == null)
         {
             shotLanguage ??= Strings.Language;
-            if (panelShotStep >= PanelShots.Length)
+            if (panelShotStep >= PanelShots)
             {
                 panelShotStep = -1;
                 Strings.Use(shotLanguage);
                 return;
             }
             panel?.Hide();
-            Strings.Use(PanelShots[panelShotStep].Language);
+            Strings.Use(PanelLooks[panelShotStep / ControlPanel.PageNames.Length].Language);
             shotPanel = new ControlPanel
             {
                 Provider = BuildPanelInfo,
                 RefreshMs = settings.Panel.RefreshMs,
-                TestScale = PanelShots[panelShotStep].Scale,
+                TestScale = PanelLooks[panelShotStep / ControlPanel.PageNames.Length].Scale,
             };
             AddChild(shotPanel);
             shotPanel.Open(DisplayServer.MouseGetPosition());
+            shotPanel.ShowPage(ControlPanel.PageNames[panelShotStep % ControlPanel.PageNames.Length]);
             panelShotFrames = 0;
             return;
         }
         if (++panelShotFrames < 30) return;
-        var (language, scale) = PanelShots[panelShotStep];
+        var (language, scale) = PanelLooks[panelShotStep / ControlPanel.PageNames.Length];
+        string page = ControlPanel.PageNames[panelShotStep % ControlPanel.PageNames.Length];
         Image picture = shotPanel.GetTexture().GetImage();
-        string name = $"panel_{language}_{(int)Math.Round(scale * 100)}.png";
+        string name = $"panel_{language}_{panelShotStep % ControlPanel.PageNames.Length + 1}_{page}.png";
         picture?.SavePng(System.IO.Path.Combine(DevCapture.RequestedFolder(), name));
         Vector2 needs = shotPanel.GetContentsMinimumSize();
         GD.Print($"Capture: {name}, window {shotPanel.Size.X} x {shotPanel.Size.Y}, content needs {needs.X:0} x {needs.Y:0} at scale {shotPanel.ContentScaleFactor:0.00}");
@@ -141,8 +145,10 @@ public partial class Main
         if (quiet)
         {
             if (dndUntil > t) return Strings.T("status.dnd", Math.Max(1, (int)Math.Ceiling((dndUntil - t) / 60000.0)));
+            if (InQuietHours()) return Strings.T("status.quietHours", Clock(quietTo));
             return Strings.T("status.quiet");
         }
+        if (userHidden) return Strings.T("status.hidden");
         if (tidy != null) return TidyStatus();
         if (Alive && IsAngry(t)) return Strings.T("status.angry");
         if (t < enoughUntil) return Strings.T("status.enough");
@@ -165,42 +171,36 @@ public partial class Main
         if (soloUntil > 0) return Strings.T("status.typeSolo");
         if (!snooze && TypingPose(t)) return Strings.T("status.type");
         if (!snooze && typeMode == "watch" && t - typedAt < typingHoldMs) return Strings.T("status.typeWatch");
-        bool hasMessage = message != null && t < messageUntil;
         if (restStart > 0 && t - restStart < settings.Panel.RestNameMs && !hidden && !snooze && activity == null)
             return Strings.T("status.rest." + restPose);
-        if (hasMessage) return message;
         if (snooze) return Strings.T("status.sleeping");
         return Strings.T("status.hint");
     }
 
     PanelInfo BuildPanelInfo()
     {
+        LookAtAutostart(Now);
         var i = panelInfo;
         i.Status = StatusText(Now);
+        i.Mood = Strings.T("panel.today", Strings.T("mood." + brain.Mood));
+        i.Message = message != null && Now < messageUntil ? message : "";
         i.Airborne = Airborne;
         i.Quiet = quiet;
         i.Snooze = snooze;
-        i.Roam = roam;
-        i.Prints = leavePrints;
-        i.Typing = typing;
         i.Hidden = userHidden;
-        i.SoundsOn = sounds.Enabled;
-        i.CustomVoice = sounds.CustomPurrPath != null;
         i.VoiceName = sounds.CustomPurrPath == null ? "" : System.IO.Path.GetFileName(sounds.CustomPurrPath);
-        i.DoNotDisturb = dndUntil > 0;
-        i.Size = catSize;
-        i.MoodText = Strings.T("panel.mood", Strings.T("mood." + brain.Mood));
+        for (int n = 0; n < i.Needs.Length; n++) i.Needs[n] = brain.Need(Brain.NeedNames[n]);
         i.Energetic = brain.Energetic;
         i.Brave = brain.Brave;
         i.Clingy = brain.Clingy;
-        int index = Array.IndexOf(settings.SizeOptions, catSize);
-        i.CanSmaller = index > 0;
-        i.CanBigger = index >= 0 && index < settings.SizeOptions.Length - 1;
+        i.CanStartWithSystem = canStartWithSystem;
+        i.Screens = DisplayServer.GetScreenCount();
         i.TidySupported = TidySupported;
         i.TidyRunning = tidy != null;
         i.HasLast = HasLayout("last");
         i.HasFirst = HasLayout("first");
         i.HasRemembered = HasLayout("remembered");
+        FillOptions(i);
         return i;
     }
 
@@ -209,20 +209,18 @@ public partial class Main
         switch (id)
         {
             case "pet": case "paw": case "stretch": case "groom": case "scratch": case "roll": case "pounce": case "walk": case "sleep": case "rest":
-            case "knead": case "fly": case "shake": case "tailChase":
+            case "knead": case "fly": case "shake": case "tailChase": case "type":
                 React(id);
                 break;
-            case "roam": ToggleRoam(); break;
-            case "prints": TogglePrints(); break;
-            case "typing": ToggleTyping(); break;
             case "hide": ToggleHidden(); break;
             case "recall": RecallHere(); break;
-            case "smaller": StepSize(-1); break;
-            case "bigger": StepSize(1); break;
-            case "sounds": ToggleSounds(); break;
-            case "meow": MeowOrOwnVoice(); break;
-            case "dnd": ToggleDoNotDisturb(); break;
             case "why": OpenWhy(); break;
+            case "tryMeow": sounds.Meow(force: true); break;
+            case "tryPurr": sounds.Purr(force: true); break;
+            case "ownVoice": MeowOrOwnVoice(); break;
+            case "resetMind": ResetMind(); break;
+            case "resetOptions": ResetOptions(); break;
+            case "home": GoHome(); break;
             case "tidy": ToggleTidy(); break;
             case "tidySkip": SkipTidy(); break;
             case "designLayout": OpenDesigner(null); break;
@@ -233,13 +231,6 @@ public partial class Main
             case "quit": QuitApp(); break;
         }
         UpdateTray();
-    }
-
-    void StepSize(int delta)
-    {
-        int index = Array.IndexOf(settings.SizeOptions, catSize);
-        if (index < 0) return;
-        ChangeSize(settings.SizeOptions[ClampInt(index + delta, 0, settings.SizeOptions.Length - 1)]);
     }
 
     void RecallHere()
@@ -284,18 +275,12 @@ public partial class Main
 
     // ---------------------------------------------------------------- quiet time and Do not disturb
 
-    void ToggleDoNotDisturb()
-    {
-        dndUntil = dndUntil > 0 ? 0 : Now + settings.Quiet.DoNotDisturbMs;
-        CheckQuiet(Now, true);
-    }
-
     void CheckQuiet(long t, bool force = false)
     {
         if (!force && t < nextQuietCheck) return;
         nextQuietCheck = t + settings.Quiet.CheckMs;
         if (dndUntil > 0 && t >= dndUntil) dndUntil = 0;
-        bool should = dndUntil > 0 || platform.IsQuietTime();
+        bool should = dndUntil > 0 || InQuietHours() || platform.IsQuietTime();
         if (should == quiet) return;
         quiet = should;
         sounds.Quiet = should;

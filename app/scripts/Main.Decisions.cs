@@ -74,7 +74,7 @@ public partial class Main
     void StepDecision(long t)
     {
         if (decPhase == DecNone) return;
-        if (hidden || snooze || pressed || !roam)
+        if (hidden || snooze || pressed || !Roams)
         {
             EndDecision(true);
             return;
@@ -109,7 +109,7 @@ public partial class Main
     void ChooseWindowAction(long t)
     {
         var cfg = settings.WindowDecisions;
-        string pick = brain.Decide("window", cfg.Weights, windowBoredom, t);
+        string pick = brain.Decide("window", WindowWeights(), windowBoredom, t);
         switch (pick)
         {
             case "jump":
@@ -211,6 +211,7 @@ public partial class Main
             mouseInside = false;
             return;
         }
+        if (!cursorGames) return;
         if (pressed || walking || snooze || activity != null || Deciding(t) || t - pettedAt <= swatAfterPetMs
             || t - typedAt <= 950 || TypingPose(t) || mouse == lastMouse) return;
 
@@ -308,6 +309,7 @@ public partial class Main
         asideClicks.RemoveAll(c => t - c > cfg.WindowMs);
         if (asideClicks.Count < cfg.Clicks) return;
         asideClicks.Clear();
+        if (stays) return;
         StepAside(m.X, t);
     }
 

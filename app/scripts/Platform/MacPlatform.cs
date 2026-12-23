@@ -91,6 +91,10 @@ public sealed class MacPlatform : IPlatform
         }
     }
 
+    public bool? StartsWithSystem => null; // Phase 12
+
+    public bool SetStartsWithSystem(bool on) => false;
+
     public IDesktopIcons OpenDesktopIcons(out string error)
     {
         error = "Tidying up is not available on macOS yet.";

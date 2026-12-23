@@ -51,7 +51,7 @@ public partial class Main
     void StartLiveliness(long t)
     {
         nextSlowBlinkAt = t;
-        rareLeftMs = Dice.RollMs(settings.Liveliness.Rare.IntervalMs);
+        rareLeftMs = Paced(Dice.RollMs(settings.Liveliness.Rare.IntervalMs));
         rareAt = t;
     }
 
@@ -394,10 +394,10 @@ public partial class Main
         var c = settings.Liveliness.Rare;
         long dt = Math.Min(250, Math.Max(0, t - rareAt));
         rareAt = t;
-        if (sleeping || quiet || hidden || !roam) return;
+        if (sleeping || quiet || hidden || !Roams) return;
         rareLeftMs -= dt;
         if (rareLeftMs > 0 || !RareIdle(t, sleeping)) return;
-        rareLeftMs = Dice.RollMs(c.IntervalMs);
+        rareLeftMs = Paced(Dice.RollMs(c.IntervalMs));
         RollRareMoment(t);
     }
 

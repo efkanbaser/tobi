@@ -102,16 +102,17 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 ## 9. Your current task
 
-### Tobi 0.8.0: he types with you (low reasoning is enough, except for step 4)
+### Tobi 0.9.0: the new control panel (low reasoning is enough, except for steps 4 and 5)
 
-New: a black and yellow AULA F75 lies in front of him (content/keyboard) and he presses the same keys as the user. He has four ways to sit there; two of them face the user and use new pictures (content/rig/front). If you already started on an earlier 0.8.0, start again with a fresh copy.
+New: a panel with a menu on the left and nine pages. Features.txt section 13 says what every option does.
 
 1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass.
-2. Export `Tobi-0.8.0` (release). The log of a normal start has no line "The keyboard is incomplete" or "The front view is incomplete" and no errors or warnings.
-3. Privacy check: search app/scripts for every use of the scan code and of KeyActivity. No key may reach a file, the log (GD.Print, brain.LogEvent, Stats) or the Why window. Report what you find.
-4. One capture with the release build: `tobi.exe --capture "<workspace>\cap-080c"` (about 176 s; nobody uses the mouse or keyboard; no errors or warnings in the log). He types by himself in all four ways: at 116 s he is woken, may yawn or stretch first, and then types facing you for about 8 s (he must really press keys: they light up and his paws move, with his head down); 134 s crouched low, 145 s side-on with one paw, 156 s lying with one paw (his back is flat and his elbow rests on the keyboard), each for about 8 s. Look closely: the turn toward you and back (three whole drawings one after the other, hard cuts on purpose; never two bodies at once, never an empty picture), the head going down to the keys and up again (also a cut), the arms (never crossed, no gap at the shoulder), the paws on the keys that light up, and nothing cut off at the edges of his window.
-5. Efkan checks the real key presses himself.
-6. Report as in section 8, with the paths.
+2. Export `Tobi-0.9.0` (release). The log of a normal start has no errors or warnings.
+3. Pictures of the panel: `tobi.exe --capture "<workspace>\cap-090" --panel-only` (about 40 s). It writes 18 pictures, panel_en_1_tobi.png to panel_tr_9_general.png (English at 125%, Turkish at 100%).
+4. Look at all 18: no text cut off or on top of something else, no missing icon or letter (also ğ ş ı İ), nothing outside the window. The page Habits scrolls on purpose. The page General shows "Start with my computer", and "Screen" when there is more than one.
+5. Start with the computer: read the code in Platform/WindowsPlatform.cs (StartsWithSystem, SetStartsWithSystem). It may only touch the value "Tobi" in HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run. Do not switch it on yourself; Efkan tries it.
+6. Efkan clicks through the options himself.
+7. Report as in section 8, with the paths. Do not patch the repository.
 
 ## 10. Reasoning level
 

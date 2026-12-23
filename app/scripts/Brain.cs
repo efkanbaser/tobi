@@ -141,6 +141,17 @@ public sealed class Brain
         if (needs.ContainsKey(name)) needs[name] = Clamp01(value);
     }
 
+    /// <summary>A fresh start: needs as on the very first day, a new mood, and a character in the middle.</summary>
+    public void Reset()
+    {
+        foreach (string name in NeedNames) needs[name] = Clamp01(Lookup(cfg.Start, name, 0.5));
+        prefs.Energetic = prefs.Brave = prefs.Clingy = null;
+        mood = "";
+        EnsureMood(false);
+        LogEvent("Fresh start", "");
+        Save();
+    }
+
     /// <summary>Applies the need changes of an event (settings brain.events). Unknown events do nothing.</summary>
     public void Event(string name)
     {

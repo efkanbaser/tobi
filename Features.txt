@@ -17,7 +17,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 1. STARTUP AND GENERAL
 1.1  When Tobi opens, he sits on the bottom-left of the main screen, just above the taskbar: his feet are 103 px in from the left edge (28 px + half his size) and 3 px above the bottom of the usable area. [start.fromLeftPx, start.fromBottomPx]
 1.2  If a position was saved earlier, he starts there instead (saved as a ratio of the screen, so it still fits if the resolution changes). If that screen is gone, he starts at the bottom-left of the main screen.
-1.3  At startup the panel opens by itself in the middle of the screen where the mouse is. A Tobi icon appears in the system tray (Windows) or the menu bar (macOS).
+1.3  At startup the panel opens by itself (unless that is switched off, or he was started together with the computer) in the middle of the screen where the mouse is. A Tobi icon appears in the system tray (Windows) or the menu bar (macOS).
 1.4  Clicking the tray icon opens the panel; right click opens the tray menu (section 14). On macOS, clicking the menu bar icon shows the menu.
 1.5  If Tobi is opened again while he is running, a second Tobi is not started; the panel of the running Tobi comes to the front.
 1.6  Right-clicking Tobi opens the panel. Clicking fast, even double-clicking, is only petting: every click is a pet.
@@ -30,7 +30,7 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 
 2. SIZE
 2.1  Size options: 100, 125, 150, 190, 235 px. Default 150 px. [sizeOptions, size]
-2.2  The - and + buttons in the panel (or the size list in the tray menu) switch to the next smaller or larger size. The chosen size is saved. At the smallest or largest size the matching button is disabled.
+2.2  The buttons S to XXL in the panel (General) or the size list in the tray menu change his size. It is saved.
 2.3  Changing the size stops a walk and clears the paw prints.
 
 3. RANDOM BEHAVIOR WHILE IDLE
@@ -203,24 +203,25 @@ Tobi uses low processor mode: the program sleeps 15 ms between frames (at most a
 12. HIDE, SHOW, QUIET TIME, QUIT
 12.1  Hide Tobi: Tobi disappears from the screen, the program keeps running. "Show Tobi" brings him back. Hiding is not remembered; he is visible at the next start.
 12.2  Pressing an activity button, Pet, Go for a walk or Change pose while he is hidden makes him visible.
-12.3  Hide panel: only closes the panel; it can be reopened from the tray icon.
+12.3  The X of the panel only closes the panel; it can be reopened from the tray icon.
 12.4  Quiet time (Windows only for now): while a full-screen app, game or presentation is in front, or the screen is locked, Tobi hides by himself and is quiet; he comes back when it is over. It is checked every second. Status: "Tobi is out of sight while a full-screen app is in front or the screen is locked." [quiet.checkMs]
-12.5  Do not disturb for 1 hour: same as quiet time for 1 hour (or until "Resume" is pressed). Status shows the minutes left. [quiet.doNotDisturbMs]
-12.6  During quiet time most panel buttons (actions, Hide, Call to this screen) are disabled.
+12.5  Do not disturb: the same as quiet time for 30 minutes, 1 hour or 3 hours, or until it is switched off. Status shows the minutes left. [options.dndMinutes]
+12.6  Quiet every day: between the two times on the page Quiet time he is hidden and silent; status "It is quiet time. Tobi is back at 08:00." During any quiet time the buttons that ask something of him are off, the options work.
 12.7  Reset position (tray menu): Tobi goes back to the bottom-left corner of the main screen.
 12.8  Quit Tobi: closes the program and saves preferences and position.
 
 13. PANEL LAYOUT
-13.1  A normal window titled "tobi" (not resizable). Design size 660x690, scaled up with the screen's scale (100%-300%). Cream and sage green colors.
-13.2  Top: the title "tobi", "Your desktop buddy", and a picture of Tobi holding up a paw on the right.
-13.3  Status line (updates every 0.12 s). It shows, in this order of importance: quiet time or Do not disturb, jumping, the walk state, window decisions, "watching you type", the pose name (4.2 s), a message (8 s), "asleep", and otherwise a hint about Roam freely. [panel.refreshMs, panel.messageMs]
-13.4  Spend time with Tobi: [Pet] [Give paw] [Stretch] [Groom] [Scratch] / [Roll over] [Pounce] [Go for a walk] [Sleep] (the Sleep button becomes "Wake up")
-13.5  Preferences: [Roam freely] [Leave paw prints] [Type with me] / [Hide Tobi] [Call to this screen] Size [-] 150 px [+] / [Sounds on] [Choose purr sound] [Meow]
-13.6  Bottom row: [Hide panel] [Change pose] [Do not disturb for 1 hour] [Why?] [Quit Tobi]
-13.7  Desktop group (Phase 6): [Design my layout] [Let Tobi tidy up] [Skip animation] [Undo last tidy] [First layout] [Remember layout] [Restore layout]. Tidy-up is off on macOS for now (the buttons are not shown). Section 19.
-13.6a Personality: three sliders (0-1, steps of 0.05): "Lazy - Energetic", "Shy - Brave", "Independent - Clingy", and on the right of the heading the mood of the day ("Today: playful"). They are saved as you move them (see 16.4). [brain.personality, brain.personalitySaveMs]
-13.7  Roam freely, Leave paw prints, Type with me, Sounds and Do not disturb are switches; they show if they are on.
-13.8  Tooltips on some buttons: Roam freely, Call to this screen, Change pose, Go for a walk, Choose purr sound, Meow (file name).
+13.1  A normal window titled "tobi" (not resizable). Design size 880x660, scaled up with the screen's scale (100%-300%) and made smaller if it does not fit. Cream and sage green, letters Open Sans (content/fonts). A menu on the left with nine pages; "Hide Tobi" and "Quit" below it. Desktop is not shown on macOS for now. A long page scrolls.
+13.2  Tobi: what he is doing right now (updates every 0.12 s; in this order: quiet time or Do not disturb, hidden, tidying up, angry, enough petting, jumping, his moments, walking, window decisions, typing, the pose name for 4.2 s, asleep, otherwise "Tobi is taking it easy."), the mood of the day, his four needs as bars with words (below 0.34, below 0.67, above), [Pet] [Go for a walk] [Come here] [Sleep / Wake up], and "Why did he do that?". [panel.refreshMs, panel.restNameMs]
+13.3  Play: Together [Pet] [Give paw] [Pounce] [Chase a fly]; Cat things [Groom] [Scratch] [Knead] [Shake off] [Stretch] [Roll over] [Chase tail] [Sit differently]; Out and about [Go for a walk] [Come here] [Write something] [Sleep / Wake up]. Off during quiet time and while he jumps.
+13.4  Personality: three sliders (0-1, steps of 0.05) with a sentence that says what the setting means (below 0.35, middle, above 0.65). Saved as you move them (see 16.4). "Start over" (asks "Sure?" first): needs and mood of the first day, sliders to the middle.
+13.5  Habits. How lively he is (calm, normal, lively): the pauses between the things he does by himself, between walks and between his rare moments x2 / x1 / x0.55 [options.livelyPause]. Walk around (roam freely). Walks (seldom, normal, often): pauses x2.5 / x1 / x0.5 [options.walkPause]. Jump onto windows (never, sometimes, often): never = he does not decide about windows and comes down from the one he sits on; often = the weight of the jump x2.5 [options.oftenJump]. Leave paw prints. Type with me. Press the same keys as me (8.17). Type by himself (8.18). Play with the cursor: off = he does not watch or hunt it (his head may still follow it).
+13.6  Touch. Petting with a click, or by holding: then a click does nothing, and he is petted after 0.32 s and again every 0.9 s while the button is down [options.holdMs, holdAgainMs]. Let me carry him: off = the mouse can pet him but not pick him up. Stay where he is: no walks, no jumps, no stepping aside, no carrying; buttons like "Go for a walk" still work.
+13.7  Sounds: on/off, the volume of his meows and of his purr (0-100; 70 is as recorded, 0 is silent; you hear an example when you let go) [options.volumeNormal], your own purr recording and back to his.
+13.8  Quiet time: Do not disturb (off, 30 minutes, 1 hour, 3 hours) [options.dndMinutes]; quiet every day between two times (steps of 30 minutes, may go over midnight, 22:00 to 08:00 at first): he hides and is silent.
+13.9  Desktop: [Let him tidy / Stop], skip the show (only while he tidies), my own layout, remember, back to the remembered one, before the last tidy, before the very first tidy. Section 19.
+13.10 General: size (S 100, M 125, L 150, XL 190, XXL 235 px), screen (only with more than one: he jumps over), start with my computer (Windows: an entry in the user's own Run list; he then comes without the panel), show this window at start, show the "Why did he do that?" button, bring him back (bottom left of the main screen), start fresh (asks first; everything on these pages as at first; character, purr recording and desktop layouts stay).
+13.11 Messages ("That recording could not be used", "All options are back ...") appear for 8 s as a dark note at the bottom of any page. [panel.messageMs]
 
 14. TRAY MENU
 14.1  Open panel

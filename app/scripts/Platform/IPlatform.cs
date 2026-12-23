@@ -60,6 +60,12 @@ public interface IPlatform
     /// <summary>True while a full-screen app, game or presentation is in front, or the session is locked.</summary>
     bool IsQuietTime();
 
+    /// <summary>Does Tobi start together with the computer? Null: not possible on this system.</summary>
+    bool? StartsWithSystem { get; }
+
+    /// <summary>Lets Tobi start together with the computer, or no longer. False if that did not work.</summary>
+    bool SetStartsWithSystem(bool on);
+
     /// <summary>Opens the desktop icons for tidying up (Phase 6). Returns null, with the reason in error, when unsupported or failed.</summary>
     IDesktopIcons OpenDesktopIcons(out string error);
 }
@@ -92,6 +98,8 @@ public sealed class NullPlatform : IPlatform
     public bool WatchKeyboard(bool on) => false;
     public bool IsQuietTime() => false;
     public double? SystemIdleSeconds() => null;
+    public bool? StartsWithSystem => null;
+    public bool SetStartsWithSystem(bool on) => false;
     public IDesktopIcons OpenDesktopIcons(out string error)
     {
         error = "Tidying up is not available on this system yet.";

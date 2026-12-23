@@ -122,7 +122,7 @@ public partial class Main
         blinkLength = Dice.RollMs(settings.Blink.DurationMs);
     }
 
-    void PlanWalk() => nextWalk = Now + brain.WalkIntervalMs(Dice.RollMs(settings.Walk.IntervalMs));
+    void PlanWalk() => nextWalk = Now + PacedWalk(brain.WalkIntervalMs(Dice.RollMs(settings.Walk.IntervalMs)));
 
     void Wake()
     {
@@ -199,7 +199,7 @@ public partial class Main
         lastMouse = mouse;
 
         // If free roaming is on, goes for a walk now and then (if there was interaction recently).
-        if (!walking && !pressed && roam && !snooze && activity == null && !Deciding(t) && t > nextWalk
+        if (!walking && !pressed && Roams && !snooze && activity == null && !Deciding(t) && t > nextWalk
             && t - lastInteraction < SleepAfter)
             StartWalk();
         if (walking) WalkStep(t);
@@ -214,9 +214,9 @@ public partial class Main
         if (!sleeping && !pressed && !walking && activity == null && !Deciding(t) && t > nextIdle
             && t - typedAt > afterTypingMs && t - swattedAt > afterSwatMs && t - pettedAt > afterPetMs)
         {
-            string choice = brain.Decide("idle", r.Weights, idleBoredom, t);
+            string choice = brain.Decide("idle", IdleWeights(), idleBoredom, t);
             RollGuards();
-            nextIdle = t + Dice.RollMs(r.IntervalMs);
+            nextIdle = t + Paced(Dice.RollMs(r.IntervalMs));
             if (choice == null || choice == "changePose") NewRestPose(t);
             else StartActivity(choice, t);
             facing = TowardCenter(area);
@@ -412,7 +412,7 @@ public partial class Main
                 if (a.Meow) sounds.Meow(force: true);
                 break;
         }
-        nextIdle = t + Dice.RollMs(settings.Idle.RestChangeIntervalMs);
+        nextIdle = t + Paced(Dice.RollMs(settings.Idle.RestChangeIntervalMs));
         lastKey = "";
         UpdateKeyboardWatch();
     }
@@ -587,7 +587,7 @@ public partial class Main
         restMirrored = restPose > 1 && groundX >= area.Position.X + area.Size.X * .5;
         RollRestTiming();
         ScheduleBlink(t, settings.Rest.FirstBlinkMs);
-        nextIdle = t + Dice.RollMs(settings.Idle.RestChangeIntervalMs);
+        nextIdle = t + Paced(Dice.RollMs(settings.Idle.RestChangeIntervalMs));
     }
 
     /// <summary>The curious look (rest pose 3), facing the way he currently faces.</summary>

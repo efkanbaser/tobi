@@ -37,6 +37,9 @@ public partial class Main : Node2D
     Vector2I pressMouse;
     double pressX;
     int pressY;
+    long pressedAt;            // when the button went down on him
+
+    static readonly bool StartedBySystem = Array.IndexOf(OS.GetCmdlineArgs(), "--autostart") >= 0 || Array.IndexOf(OS.GetCmdlineUserArgs(), "--autostart") >= 0;
 
     internal static long Now => (long)NowExact;
 
@@ -65,6 +68,7 @@ public partial class Main : Node2D
         leavePrints = prefs.PawPrints ?? true;
         typing = prefs.Typing ?? true;
         sameKeys = prefs.SameKeys ?? true;
+        LoadOptions();
 
         view = new TobiView();
         AddChild(view);
@@ -72,6 +76,7 @@ public partial class Main : Node2D
 
         sounds = new Sounds { Config = settings.Sounds, Enabled = prefs.Sounds ?? true };
         AddChild(sounds);
+        ApplyVolumes();
         RestorePurr();
 
         prints = PawPrints.Create(this, settings.PawPrints);
@@ -94,7 +99,8 @@ public partial class Main : Node2D
         CreatePanel();
         CreateWhy();
         CreateDesigner();
-        if (!Stats) OpenPanel();
+        // Started together with the computer he comes alone, without the panel.
+        if (!Stats && openAtStart && !StartedBySystem) OpenPanel();
 
         GD.Print($"Tobi started. Platform: {platform.Name}, size: {catSize} px, screens: {DisplayServer.GetScreenCount()}, position: {z}");
         // Developer capture (--capture folder): save frames and run a test walk and zoomies.
@@ -107,6 +113,7 @@ public partial class Main : Node2D
             {
                 (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "fly"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "type:front"), (134.0, "type:low"), (145.0, "type:side"), (156.0, "type:lie"), (168.0, "panels"),
             });
+            if (DevCapture.PanelOnly) plan = new(new[] { (1.5, "panels") });
             capture.Script = seconds =>
             {
                 if (plan.Count == 0 || seconds < plan.Peek().At) return;
@@ -264,6 +271,7 @@ public partial class Main : Node2D
 
     void OnPressed()
     {
+        pressedAt = Now;
         if (tidy != null)
         {
             // While he tidies up, a press does nothing: only a real drag stops him (DragUpdate).
@@ -303,6 +311,9 @@ public partial class Main : Node2D
     void DragUpdate()
     {
         Vector2I delta = Hand - pressMouse;
+        PetWhileHeld();
+        // Not to be carried: the button can only pet him.
+        if (!dragged && demoHand == null && (!mayBeCarried || stays)) return;
         if (!dragged && Math.Abs(delta.X) + Math.Abs(delta.Y) > 4)
         {
             dragged = true;
@@ -339,6 +350,8 @@ public partial class Main : Node2D
         pressedWhileAsleep = false;
         if (!dragged)
         {
+            // With "hold to pet" a click is nothing; the petting happened while the button was down (PetWhileHeld).
+            if (petByHolding && demoHand == null) return;
             // His paw was touched: he gives it.
             if (pressGrip == RigGrip.FrontPaw && Alive && !IsAngry(Now) && Now >= enoughUntil && posture is "sit" or "curious" && !wasAsleep)
             {
@@ -442,6 +455,7 @@ public partial class Main : Node2D
         prefs.Typing = typing;
         prefs.SameKeys = sameKeys;
         prefs.PurrPath = sounds.CustomPurrPath;
+        StoreOptions();
         prefs.Save();
     }
 
@@ -530,16 +544,7 @@ public partial class Main : Node2D
             case Tray.ToggleHide:
                 ToggleHidden();
                 break;
-            case Tray.ResetPosition:
-                InterruptFlight();
-                StopWalk();
-                Detach();
-                var home = HomePosition(DisplayServer.GetPrimaryScreen());
-                groundX = home.X;
-                groundY = home.Y;
-                MoveWindow();
-                SavePosition();
-                break;
+            case Tray.ResetPosition: GoHome(); break;
             case Tray.Quit:
                 QuitApp();
                 break;
@@ -557,6 +562,18 @@ public partial class Main : Node2D
                 break;
         }
         UpdateTray();
+    }
+
+    void GoHome()
+    {
+        InterruptFlight();
+        StopWalk();
+        Detach();
+        var home = HomePosition(DisplayServer.GetPrimaryScreen());
+        groundX = home.X;
+        groundY = home.Y;
+        MoveWindow();
+        SavePosition();
     }
 
     void ToggleRoam()

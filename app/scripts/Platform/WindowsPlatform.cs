@@ -440,6 +440,62 @@ public sealed class WindowsPlatform : IPlatform
         }
     }
 
+    // ---------------------------------------------------------------- start with Windows
+
+    static readonly IntPtr CurrentUser = new(unchecked((int)0x80000001));
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "Tobi";
+    const uint TextValue = 1, AnyText = 0x2;
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RegGetValueW(IntPtr root, string key, string name, uint flags, IntPtr type, StringBuilder data, ref uint bytes);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RegSetKeyValueW(IntPtr root, string key, string name, uint type, string data, uint bytes);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RegDeleteKeyValueW(IntPtr root, string key, string name);
+
+    static string RunCommand => "\"" + OS.GetExecutablePath().Replace('/', '\\') + "\" --autostart";
+
+    /// <summary>The entry of this very tobi.exe among the programs Windows starts for this user (an older copy does not count).</summary>
+    public bool? StartsWithSystem
+    {
+        get
+        {
+            if (OS.HasFeature("editor")) return null;
+            try
+            {
+                var text = new StringBuilder(2048);
+                uint bytes = (uint)text.Capacity * 2;
+                return RegGetValueW(CurrentUser, RunKey, RunName, AnyText, IntPtr.Zero, text, ref bytes) == 0
+                    && string.Equals(text.ToString(), RunCommand, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+
+    public bool SetStartsWithSystem(bool on)
+    {
+        try
+        {
+            if (!on)
+            {
+                int gone = RegDeleteKeyValueW(CurrentUser, RunKey, RunName);
+                return gone is 0 or 2;   // 2: there was none
+            }
+            string command = RunCommand;
+            return RegSetKeyValueW(CurrentUser, RunKey, RunName, TextValue, command, (uint)(command.Length + 1) * 2) == 0;
+        }
+        catch (Exception error)
+        {
+            WarnOnce("Could not change the start with Windows: " + error.Message);
+            return false;
+        }
+    }
+
     public bool IsQuietTime()
     {
         try

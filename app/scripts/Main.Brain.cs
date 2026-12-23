@@ -57,7 +57,7 @@ public partial class Main
         if (enoughWalkAt > 0 && t >= enoughWalkAt)
         {
             enoughWalkAt = 0;
-            if (roam && !hidden && !quiet && !pressed && !Airborne && !snooze && !walking) StepAside(enoughMouseX, t);
+            if (Roams && !hidden && !quiet && !pressed && !Airborne && !snooze && !walking) StepAside(enoughMouseX, t);
         }
     }
 
@@ -127,7 +127,7 @@ public partial class Main
         sounds.EndPurr(cfg.PurrCutMs / 1000.0);
         sounds.Say("complaint", force: true);
         brain.SetNeed("attention", 0);
-        if (roam && brain.Chance("enoughWalkAway", cfg.WalkAwayChance))
+        if (Roams && brain.Chance("enoughWalkAway", cfg.WalkAwayChance))
         {
             enoughWalkAt = t + cfg.WalkAwayDelayMs;
             enoughMouseX = mouse.X;

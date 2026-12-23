@@ -29,6 +29,7 @@ public sealed class Settings
     public RangeValue FrameJitter { get; set; } = new(0.85, 1.15);
     public QuietSettings Quiet { get; set; } = new();
     public PanelSettings Panel { get; set; } = new();
+    public OptionSettings Options { get; set; } = new();
     public BrainSettings Brain { get; set; } = new();
     public PetLimitSettings PetLimit { get; set; } = new();
     public GreetingSettings Greeting { get; set; } = new();
@@ -343,7 +344,27 @@ public sealed class StepAsideSettings
 public sealed class QuietSettings
 {
     public int CheckMs { get; set; } = 1000;
-    public int DoNotDisturbMs { get; set; } = 3600000;
+}
+
+/// <summary>What the choices in the control panel do (Main.Options.cs).</summary>
+public sealed class OptionSettings
+{
+    /// <summary>Calm, normal, lively: the pauses between the things he does by himself, times this.</summary>
+    public double[] LivelyPause { get; set; } = { 2.0, 1.0, 0.55 };
+    /// <summary>Seldom, normal, often: the pauses between walks, times this.</summary>
+    public double[] WalkPause { get; set; } = { 2.5, 1.0, 0.5 };
+    /// <summary>Jumping onto windows "often": the weight of the jump, times this.</summary>
+    public double OftenJump { get; set; } = 2.5;
+    /// <summary>The choices of Do not disturb, in minutes.</summary>
+    public int[] DndMinutes { get; set; } = { 30, 60, 180 };
+    /// <summary>Quiet hours at first (minutes of the day).</summary>
+    public int QuietFrom { get; set; } = 1320;
+    public int QuietTo { get; set; } = 480;
+    /// <summary>Hold to pet: how long until the first pet, and the time between two.</summary>
+    public int HoldMs { get; set; } = 320;
+    public int HoldAgainMs { get; set; } = 900;
+    /// <summary>The volume (0-100) at which his sounds are as recorded.</summary>
+    public int VolumeNormal { get; set; } = 70;
 }
 
 public sealed class PanelSettings
@@ -779,6 +800,22 @@ public sealed class UserPrefs
     /// <summary>Mood of the day and the local date (yyyy-MM-dd) it was rolled on.</summary>
     public string Mood { get; set; }
     public string MoodDate { get; set; }
+    // The options of the control panel (Main.Options.cs says what they do). Null = never changed.
+    public int? Lively { get; set; }
+    public int? Walks { get; set; }
+    public int? WindowJumps { get; set; }
+    public bool? SoloTyping { get; set; }
+    public bool? CursorGames { get; set; }
+    public bool? Carry { get; set; }
+    public bool? Stay { get; set; }
+    public bool? PetByHolding { get; set; }
+    public bool? QuietHours { get; set; }
+    public int? QuietFrom { get; set; }
+    public int? QuietTo { get; set; }
+    public bool? OpenAtStart { get; set; }
+    public bool? ShowWhy { get; set; }
+    public int? MeowVolume { get; set; }
+    public int? PurrVolume { get; set; }
     /// <summary>Order of the tidy-up: "kind" (default) or "name".</summary>
     public string TidySort { get; set; }
 

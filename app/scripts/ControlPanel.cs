@@ -1,46 +1,50 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using static Tobi.PanelParts;
 
 namespace Tobi;
 
 /// <summary>What the control panel shows. Main fills it in every refresh.</summary>
 public sealed class PanelInfo
 {
-    public string Status = "";
-    public bool Airborne, Quiet, Snooze, Roam, Prints, Typing, Hidden, SoundsOn, CustomVoice, DoNotDisturb, CanSmaller, CanBigger;
-    public int Size;
-    public string VoiceName = "";
-    /// <summary>"Today: playful" (already translated) and the three personality sliders (0-1).</summary>
-    public string MoodText = "";
+    /// <summary>What he is doing, and the mood of the day (both translated).</summary>
+    public string Status = "", Mood = "", VoiceName = "";
+    /// <summary>Something to tell for a few seconds, on whatever page; empty most of the time.</summary>
+    public string Message = "";
+    public bool Airborne, Quiet, Snooze, Hidden, CanStartWithSystem;
+    public int Screens = 1;
+    /// <summary>In the order of Brain.NeedNames, 0-1.</summary>
+    public readonly double[] Needs = new double[4];
     public double Energetic = 0.5, Brave = 0.5, Clingy = 0.5;
     public bool TidySupported, TidyRunning, HasLast, HasFirst, HasRemembered;
+    /// <summary>The options by id (Main.Options.cs).</summary>
+    public readonly Dictionary<string, int> Values = new();
+
+    public int this[string id] => Values.TryGetValue(id, out int value) ? value : 0;
 }
 
 /// <summary>
-/// The control panel: a normal decorated native window titled "tobi". Closing or minimizing it only hides it.
-/// The UI is built in code (legacy palette from StudioPanel.cs) the first time it opens.
+/// The control panel: a normal decorated native window titled "tobi" with a menu on the left and one page at a time. Closing or minimizing
+/// it only hides it. The UI is built in code the first time it opens; the pages are in ControlPanel.Pages.cs, the look in PanelParts.cs.
 /// </summary>
 public partial class ControlPanel : Window
 {
     // Logical size; the real window size is this times the screen scale.
-    const int DesignWidth = 660, DesignHeight = 834;
+    const int DesignWidth = 880, DesignHeight = 660;
+    const int MenuWidth = 212;
+    /// <summary>A button that asks "Sure?" waits this long for the second press.</summary>
+    const long SureMs = 4000;
 
-    static readonly Color Ivory = new(249 / 255f, 247 / 255f, 240 / 255f);
-    static readonly Color Paper = new(255 / 255f, 253 / 255f, 248 / 255f);
-    static readonly Color Ink = new(37 / 255f, 51 / 255f, 44 / 255f);
-    static readonly Color Muted = new(79 / 255f, 94 / 255f, 83 / 255f);
-    static readonly Color Sage = new(223 / 255f, 232 / 255f, 216 / 255f);
-    static readonly Color Green = new(35 / 255f, 83 / 255f, 62 / 255f);
-    static readonly Color Line = new(214 / 255f, 220 / 255f, 207 / 255f);
-    static readonly Color DisabledInk = new(118 / 255f, 126 / 255f, 117 / 255f);
-    static readonly Color HeroTint = new(233 / 255f, 240 / 255f, 222 / 255f);
+    public static readonly string[] PageNames = { "tobi", "play", "mind", "habits", "touch", "sounds", "quiet", "desktop", "general" };
 
     public Func<PanelInfo> Provider;
     public int RefreshMs = 120;
 
-    /// <summary>A button was pressed: its id ("pet", "roam", "quit", ...).</summary>
+    /// <summary>A button was pressed: its id ("pet", "why", "quit", ...).</summary>
     public event Action<string> Acted;
+    /// <summary>An option was changed: its id and the new value (Main.Options.cs).</summary>
+    public event Action<string, int> OptionChanged;
     /// <summary>The user picked a purr recording file.</summary>
     public event Action<string> PurrPicked;
     /// <summary>A personality slider moved: its id (energetic, brave, clingy) and the new value (0-1).</summary>
@@ -52,15 +56,17 @@ public partial class ControlPanel : Window
     bool built, placed;
     float scale = 1f;
     long nextRefresh;
+    string page = "tobi";
     FileDialog dialog;
+    Button hideButton;
+    readonly Dictionary<string, Button> menu = new();
+    readonly Dictionary<string, Control> pages = new();
+    /// <summary>What has to be brought up to date in every refresh; first = the panel was just built.</summary>
+    readonly List<Action<PanelInfo, bool>> updates = new();
+    bool first = true;
+    readonly List<(Button Button, string Text, long Until)> asking = new();
 
-    readonly List<Button> reactionButtons = new();
-    Label statusLabel, sizeLabel;
-    Button sleepButton, roamButton, printsButton, typingButton, hideButton, recallButton;
-    Button smallerButton, biggerButton, soundsButton, meowButton, dndButton, restButton;
-    Label moodLabel;
-    HSlider energeticSlider, braveSlider, clingySlider;
-    bool draggingSlider;
+    static long Ticks => (long)Time.GetTicksMsec();
 
     public ControlPanel()
     {
@@ -97,7 +103,7 @@ public partial class ControlPanel : Window
         GrabFocus();
     }
 
-    /// <summary>The screen the panel is on (used for "Call to this screen").</summary>
+    /// <summary>The screen the panel is on (used for "Come here").</summary>
     public int ScreenIndex()
     {
         var center = new Vector2I(Position.X + Size.X / 2, Position.Y + Size.Y / 2);
@@ -120,7 +126,7 @@ public partial class ControlPanel : Window
     void ApplyScale(int screen)
     {
         Rect2I usable = DisplayServer.ScreenGetUsableRect(screen);
-        // If the design does not fit the screen at this scale (e.g. 150% on 1080p), shrink it until it fits instead of clipping.
+        // If the design does not fit the screen at this scale, shrink it until it fits instead of clipping.
         scale = Math.Min(scale, Math.Min(usable.Size.X / (float)DesignWidth, usable.Size.Y / (float)DesignHeight));
         scale = Math.Max(scale, 0.5f);
         ContentScaleFactor = scale;
@@ -141,317 +147,136 @@ public partial class ControlPanel : Window
             Hide();
             return;
         }
-        long t = (long)Time.GetTicksMsec();
+        long t = Ticks;
+        for (int i = asking.Count - 1; i >= 0; i--)
+        {
+            if (t < asking[i].Until) continue;
+            asking[i].Button.Text = asking[i].Text;
+            asking.RemoveAt(i);
+        }
         if (t < nextRefresh) return;
         nextRefresh = t + RefreshMs;
         PanelInfo info = Provider?.Invoke();
-        if (info != null) Apply(info);
+        if (info == null) return;
+        foreach (var update in updates) update(info, first);
+        first = false;
     }
 
-    static void Put(Button button, string text)
-    {
-        if (button.Text != text) button.Text = text;
-    }
-
-    void Apply(PanelInfo i)
-    {
-        if (statusLabel.Text != i.Status) statusLabel.Text = i.Status;
-        ApplyDesktop(i);
-        foreach (var button in reactionButtons) button.Disabled = i.Airborne || i.Quiet;
-        Put(sleepButton, Strings.T(i.Snooze ? "panel.wake" : "panel.sleep"));
-        roamButton.SetPressedNoSignal(i.Roam);
-        printsButton.SetPressedNoSignal(i.Prints);
-        typingButton.SetPressedNoSignal(i.Typing);
-        soundsButton.SetPressedNoSignal(i.SoundsOn);
-        Put(soundsButton, Strings.T(i.SoundsOn ? "panel.soundsOn" : "panel.soundsOff"));
-        Put(hideButton, Strings.T(i.Hidden ? "panel.show" : "panel.hide"));
-        hideButton.Disabled = i.Quiet;
-        recallButton.Disabled = i.Quiet;
-        Put(meowButton, Strings.T(i.CustomVoice ? "panel.ownVoice" : "panel.meow"));
-        meowButton.Disabled = !i.SoundsOn && !i.CustomVoice;
-        string voiceTip = i.CustomVoice ? Strings.T("tip.voiceFile", i.VoiceName) : "";
-        if (meowButton.TooltipText != voiceTip) meowButton.TooltipText = voiceTip;
-        string size = Strings.T("panel.sizeValue", i.Size);
-        if (sizeLabel.Text != size) sizeLabel.Text = size;
-        smallerButton.Disabled = !i.CanSmaller;
-        biggerButton.Disabled = !i.CanBigger;
-        Put(dndButton, Strings.T(i.DoNotDisturb ? "panel.dndResume" : "panel.dnd"));
-        dndButton.SetPressedNoSignal(i.DoNotDisturb);
-        dndButton.TooltipText = dndButton.Text;   // the tooltip follows the label (Resume / Do not disturb)
-        if (moodLabel.Text != i.MoodText) moodLabel.Text = i.MoodText;
-        if (!draggingSlider)
-        {
-            SetSlider(energeticSlider, i.Energetic);
-            SetSlider(braveSlider, i.Brave);
-            SetSlider(clingySlider, i.Clingy);
-        }
-    }
-
-    static void SetSlider(HSlider slider, double value)
-    {
-        if (Math.Abs(slider.Value - value) > 0.0005) slider.SetValueNoSignal(value);
-    }
-
-    // ---------------------------------------------------------------- building the UI
+    // ---------------------------------------------------------------- the frame: menu and pages
 
     void Build()
     {
         built = true;
-
         var root = new PanelContainer { Theme = MakeTheme() };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.AddThemeStyleboxOverride("panel", Flat(Ivory, Ivory, 0, 0));
+        root.AddThemeStyleboxOverride("panel", Flat(Cream, Cream, 0, 0, 0, 0));
         AddChild(root);
+        var halves = Row(0);
+        root.AddChild(halves);
+        halves.AddChild(BuildMenu());
 
-        var margin = new MarginContainer();
-        margin.AddThemeConstantOverride("margin_left", 22);
-        margin.AddThemeConstantOverride("margin_right", 22);
-        margin.AddThemeConstantOverride("margin_top", 16);
-        margin.AddThemeConstantOverride("margin_bottom", 16);
-        root.AddChild(margin);
-
-        var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 0);
-        margin.AddChild(column);
-
-        column.AddChild(BuildHero());
-        column.AddChild(Spacer(8));
-
-        statusLabel = new Label
+        var stack = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        halves.AddChild(stack);
+        foreach (string name in PageNames)
         {
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            VerticalAlignment = VerticalAlignment.Center,
-            CustomMinimumSize = new Vector2(0, 40),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-        };
-        statusLabel.AddThemeColorOverride("font_color", Muted);
-        column.AddChild(statusLabel);
-        column.AddChild(Spacer(6));
-
-        column.AddChild(Heading(Strings.T("panel.section.time")));
-        column.AddChild(Spacer(6));
-        var reactions = Grid(4);
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.pet"), "pet"));
-        // Give paw is out until it has drawings that look right (Phase 7 review); the activity stays in tobi.json.
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.stretch"), "stretch"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.groom"), "groom"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.scratch"), "scratch"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.roll"), "roll"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.pounce"), "pounce"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.walk"), "walk", false, Strings.T("tip.walk")));
-        sleepButton = AddTo(reactions, Strings.T("panel.sleep"), "sleep");
-        reactionButtons.Add(sleepButton);
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.knead"), "knead"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.fly"), "fly"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.tailChase"), "tailChase"));
-        reactionButtons.Add(AddTo(reactions, Strings.T("panel.shake"), "shake"));
-        column.AddChild(reactions);
-        column.AddChild(Spacer(12));
-
-        column.AddChild(Heading(Strings.T("panel.section.prefs")));
-        column.AddChild(Spacer(6));
-        var prefs = Grid(3);
-        roamButton = AddTo(prefs, Strings.T("panel.roam"), "roam", true, Strings.T("tip.roam"));
-        printsButton = AddTo(prefs, Strings.T("panel.prints"), "prints", true);
-        typingButton = AddTo(prefs, Strings.T("panel.typing"), "typing", true);
-        hideButton = AddTo(prefs, Strings.T("panel.hide"), "hide");
-        recallButton = AddTo(prefs, Strings.T("panel.recall"), "recall", false, Strings.T("tip.recall"));
-        prefs.AddChild(BuildSizeCell());
-        soundsButton = AddTo(prefs, Strings.T("panel.soundsOn"), "sounds", true);
-        var pick = Make(Strings.T("panel.pickPurr"), false, Strings.T("tip.pickPurr"));
-        pick.Pressed += ChoosePurr;
-        prefs.AddChild(pick);
-        meowButton = AddTo(prefs, Strings.T("panel.meow"), "meow");
-        column.AddChild(prefs);
-        column.AddChild(Spacer(12));
-        column.AddChild(BuildDesktop());
-        column.AddChild(Spacer(12));
-        column.AddChild(BuildPersonality());
-
-        column.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
-        column.AddChild(BuildBottomRow());
+            var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, Visible = false };
+            var inset = Inset(32, 28, 32, 28);
+            inset.AddChild(BuildPage(name));
+            scroll.AddChild(inset);
+            stack.AddChild(scroll);
+            pages[name] = scroll;
+        }
+        stack.AddChild(BuildNote());
+        ShowPage(page);
     }
 
-    Control BuildHero()
+    /// <summary>A note at the bottom of the page: what just happened.</summary>
+    Control BuildNote()
     {
-        var hero = new PanelContainer { CustomMinimumSize = new Vector2(0, 100) };
-        var style = Flat(HeroTint, HeroTint, 0, 18);
-        style.ContentMarginLeft = 20;
-        style.ContentMarginRight = 10;
-        style.ContentMarginTop = 6;
-        style.ContentMarginBottom = 6;
-        hero.AddThemeStyleboxOverride("panel", style);
-
-        var row = new HBoxContainer();
-        hero.AddChild(row);
-
-        var texts = new VBoxContainer
+        var place = Column(0);
+        place.Alignment = BoxContainer.AlignmentMode.End;
+        place.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var inset = Inset(32, 0, 32, 22);
+        inset.MouseFilter = Control.MouseFilterEnum.Ignore;
+        var note = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
+        note.AddThemeStyleboxOverride("panel", Flat(Ink, Ink, 0, 12, 18, 10));
+        Label words = Text("", 14, "SemiBold", Paper);
+        note.AddChild(words);
+        inset.AddChild(note);
+        place.AddChild(inset);
+        updates.Add((i, _) =>
         {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            Alignment = BoxContainer.AlignmentMode.Center,
-        };
-        texts.AddThemeConstantOverride("separation", 0);
-        var title = new Label { Text = Strings.T("panel.title") };
-        title.AddThemeFontSizeOverride("font_size", 38);
-        title.AddThemeColorOverride("font_color", Green);
-        var subtitle = new Label { Text = Strings.T("panel.subtitle") };
-        subtitle.AddThemeColorOverride("font_color", Muted);
-        texts.AddChild(title);
-        texts.AddChild(subtitle);
-        row.AddChild(texts);
-
-        row.AddChild(new TextureRect
-        {
-            Texture = GD.Load<Texture2D>("res://content/rig/portrait.png"),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(190, 100),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            place.Visible = i.Message.Length > 0;
+            if (words.Text == i.Message || i.Message.Length == 0) return;
+            // Long ones in two lines.
+            bool wide = i.Message.Length > 70;
+            words.AutowrapMode = wide ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            words.CustomMinimumSize = new Vector2(wide ? 520 : 0, 0);
+            words.Text = i.Message;
         });
-        return hero;
+        return place;
     }
 
-    Control BuildSizeCell()
+    Control BuildMenu()
     {
-        var cell = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        cell.AddThemeConstantOverride("separation", 4);
-        var caption = new Label { Text = Strings.T("panel.size"), CustomMinimumSize = new Vector2(40, 0), VerticalAlignment = VerticalAlignment.Center };
-        caption.AddThemeColorOverride("font_color", Muted);
-        cell.AddChild(caption);
-
-        smallerButton = Make("-", false, Strings.T("panel.smaller"));
-        smallerButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        smallerButton.CustomMinimumSize = new Vector2(35, 36);
-        smallerButton.Pressed += () => Acted?.Invoke("smaller");
-        cell.AddChild(smallerButton);
-
-        sizeLabel = new Label
+        var side = new PanelContainer { CustomMinimumSize = new Vector2(MenuWidth, 0) };
+        side.AddThemeStyleboxOverride("panel", Flat(Mint, Mint, 0, 0, 14, 18));
+        var column = Column(3);
+        side.AddChild(column);
+        var name = Inset(10, 0, 0, 10);
+        name.AddChild(Text(Strings.T("panel.title"), 30, "Bold", Green));
+        column.AddChild(name);
+        foreach (string id in PageNames)
         {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-        };
-        cell.AddChild(sizeLabel);
-
-        biggerButton = Make("+", false, Strings.T("panel.bigger"));
-        biggerButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        biggerButton.CustomMinimumSize = new Vector2(35, 36);
-        biggerButton.Pressed += () => Acted?.Invoke("bigger");
-        cell.AddChild(biggerButton);
-        return cell;
-    }
-
-    Control BuildPersonality()
-    {
-        var box = new VBoxContainer();
-        box.AddThemeConstantOverride("separation", 4);
-
-        var head = new HBoxContainer();
-        var heading = Heading(Strings.T("panel.section.personality"));
-        heading.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        head.AddChild(heading);
-        moodLabel = new Label { VerticalAlignment = VerticalAlignment.Center };
-        moodLabel.AddThemeColorOverride("font_color", Muted);
-        head.AddChild(moodLabel);
-        box.AddChild(head);
-
-        energeticSlider = AddSliderRow(box, "panel.personality.energetic", "energetic");
-        braveSlider = AddSliderRow(box, "panel.personality.brave", "brave");
-        clingySlider = AddSliderRow(box, "panel.personality.clingy", "clingy");
-        return box;
-    }
-
-    HSlider AddSliderRow(VBoxContainer box, string textKey, string id)
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 12);
-        var caption = new Label
+            var button = MenuButton(Strings.T("page." + id), id);
+            button.Pressed += () => ShowPage(id);
+            menu[id] = button;
+            column.AddChild(button);
+            if (id == "desktop") updates.Add((i, _) => button.Visible = i.TidySupported);
+        }
+        column.AddChild(new Control { SizeFlagsVertical = Control.SizeFlags.ExpandFill });
+        hideButton = MenuButton(Strings.T("panel.hide"), null);
+        hideButton.Pressed += () => Acted?.Invoke("hide");
+        updates.Add((i, _) =>
         {
-            Text = Strings.T(textKey),
-            CustomMinimumSize = new Vector2(190, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        caption.AddThemeColorOverride("font_color", Muted);
-        row.AddChild(caption);
-
-        var slider = new HSlider
-        {
-            MinValue = 0,
-            MaxValue = 1,
-            Step = 0.05,
-            Value = 0.5,
-            Scrollable = false,
-            TooltipText = Strings.T("tip.personality"),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            CustomMinimumSize = new Vector2(0, 24),
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-        };
-        slider.ValueChanged += value => PersonalityChanged?.Invoke(id, value);
-        slider.DragStarted += () => draggingSlider = true;
-        slider.DragEnded += changed => draggingSlider = false;
-        row.AddChild(slider);
-        box.AddChild(row);
-        return slider;
-    }
-
-    Control BuildBottomRow()
-    {
-        var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 8);
-
-        var hidePanel = Make(Strings.T("panel.hidePanel"), false);
-        MakeQuiet(hidePanel);
-        hidePanel.Pressed += () => Hide();
-        row.AddChild(hidePanel);
-
-        restButton = Make(Strings.T("panel.rest"), false, Strings.T("tip.rest"));
-        restButton.Pressed += () => Acted?.Invoke("rest");
-        reactionButtons.Add(restButton);
-        row.AddChild(restButton);
-
-        dndButton = Make(Strings.T("panel.dnd"), true);
-        dndButton.Pressed += () => Acted?.Invoke("dnd");
-        row.AddChild(dndButton);
-
-        var whyButton = Make(Strings.T("panel.why"), false, Strings.T("tip.why"));
-        MakeQuiet(whyButton);
-        whyButton.Pressed += () => Acted?.Invoke("why");
-        row.AddChild(whyButton);
-
-        var quit = Make(Strings.T("panel.quit"), false);
-        MakeQuiet(quit);
+            Put(hideButton, Strings.T(i.Hidden ? "panel.show" : "panel.hide"));
+            hideButton.Disabled = i.Quiet;
+        });
+        column.AddChild(hideButton);
+        var quit = MenuButton(Strings.T("panel.quit"), null);
         quit.Pressed += () => Acted?.Invoke("quit");
-        row.AddChild(quit);
-        foreach (Node child in row.GetChildren())
-        {
-            if (child is not Button button) continue;
-            // The tooltip always starts with the full label, then the explanation if there is one.
-            button.TooltipText = string.IsNullOrEmpty(button.TooltipText) ? button.Text : button.Text + "\n" + button.TooltipText;
-        }
-        // Sizes need the real font, which is known once the row is in the tree.
-        row.Ready += () => FitToText(row);
-        return row;
+        column.AddChild(quit);
+        return side;
     }
 
-    /// <summary>Gives each button at least the rendered width of its label plus its padding, and shares the rest in proportion to it,
-    /// so no language clips a label (e.g. Turkish "Neden?" at any scaling).</summary>
-    static void FitToText(HBoxContainer row)
+    static Button MenuButton(string text, string icon)
     {
-        foreach (Node child in row.GetChildren())
+        var button = new Button
         {
-            if (child is not Button button) continue;
-            Font font = button.GetThemeFont("font");
-            int fontSize = button.GetThemeFontSize("font_size");
-            float textWidth = font != null ? font.GetStringSize(button.Text, HorizontalAlignment.Left, -1, fontSize).X : button.Text.Length * 8f;
-            float padding = 0;
-            StyleBox normal = button.GetThemeStylebox("normal");
-            if (normal != null) padding = normal.GetMinimumSize().X;
-            float width = Mathf.Ceil(textWidth + padding + 6);
-            button.CustomMinimumSize = new Vector2(width, button.CustomMinimumSize.Y);
-            button.SizeFlagsStretchRatio = Math.Max(1f, width);
+            Text = text,
+            Icon = icon == null ? null : Icon(icon),
+            Alignment = HorizontalAlignment.Left,
+            CustomMinimumSize = new Vector2(0, icon == null ? 36 : 43),
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+        };
+        button.AddThemeConstantOverride("icon_max_width", 20);
+        button.AddThemeConstantOverride("h_separation", 12);
+        Dress(button, new Color(Mint, 0f), new Color(0, 0, 0, 0), MintDark, Green, 10);
+        return button;
+    }
+
+    /// <summary>Turns to a page (one of PageNames).</summary>
+    public void ShowPage(string name)
+    {
+        page = pages.ContainsKey(name) ? name : "tobi";
+        foreach (var pair in pages) pair.Value.Visible = pair.Key == page;
+        foreach (var pair in menu)
+        {
+            bool here = pair.Key == page;
+            Dress(pair.Value, here ? Green : new Color(Mint, 0f), new Color(0, 0, 0, 0), here ? GreenDark : MintDark, here ? Paper : Green, 10);
         }
+        nextRefresh = 0;
     }
 
     // ---------------------------------------------------------------- purr file
@@ -476,97 +301,48 @@ public partial class ControlPanel : Window
 
     // ---------------------------------------------------------------- small helpers
 
-    static Control Spacer(int height) => new Control { CustomMinimumSize = new Vector2(0, height) };
-
-    static Label Heading(string text)
+    static void Put(Button button, string text)
     {
-        var label = new Label { Text = text, CustomMinimumSize = new Vector2(0, 28), VerticalAlignment = VerticalAlignment.Center };
-        label.AddThemeFontSizeOverride("font_size", 19);
-        label.AddThemeColorOverride("font_color", Ink);
-        return label;
+        if (button.Text != text) button.Text = text;
     }
 
-    static GridContainer Grid(int columns)
+    static void Put(Label label, string text)
     {
-        var grid = new GridContainer { Columns = columns, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        grid.AddThemeConstantOverride("h_separation", 10);
-        grid.AddThemeConstantOverride("v_separation", 8);
-        return grid;
+        if (label.Text != text) label.Text = text;
     }
 
-    static Button Make(string text, bool toggle, string tip = null)
-    {
-        var button = new Button
-        {
-            Text = text,
-            ToggleMode = toggle,
-            ClipText = true,
-            CustomMinimumSize = new Vector2(0, 36),
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-        };
-        if (!string.IsNullOrEmpty(tip)) button.TooltipText = tip;
-        return button;
-    }
-
-    Button AddTo(GridContainer grid, string text, string id, bool toggle = false, string tip = null)
-    {
-        Button button = Make(text, toggle, tip);
-        button.Pressed += () => Acted?.Invoke(id);
-        grid.AddChild(button);
-        return button;
-    }
-
-    static void MakeQuiet(Button button)
-    {
-        button.AddThemeStyleboxOverride("normal", Flat(Ivory, Ivory, 0));
-        button.AddThemeStyleboxOverride("disabled", Flat(Ivory, Ivory, 0));
-    }
-
-    static StyleBoxFlat Flat(Color fill, Color border, int borderWidth, int radius = 10)
-    {
-        var style = new StyleBoxFlat { BgColor = fill, BorderColor = border };
-        style.SetBorderWidthAll(borderWidth);
-        style.SetCornerRadiusAll(radius);
-        style.ContentMarginLeft = 10;
-        style.ContentMarginRight = 10;
-        style.ContentMarginTop = 5;
-        style.ContentMarginBottom = 5;
-        return style;
-    }
-
+    /// <summary>The look of all of Tobi's windows (also the Why window and the layout designer).</summary>
     internal static Theme MakeTheme()
     {
-        var theme = new Theme { DefaultFontSize = 14 };
+        var theme = new Theme { DefaultFont = Letters("SemiBold"), DefaultFontSize = 14 };
         theme.SetColor("font_color", "Label", Ink);
 
         theme.SetStylebox("normal", "Button", Flat(Paper, Line, 1));
-        theme.SetStylebox("hover", "Button", Flat(Sage, Line, 1));
-        theme.SetStylebox("pressed", "Button", Flat(Sage, Green, 1));
-        theme.SetStylebox("hover_pressed", "Button", Flat(Sage, Green, 1));
-        theme.SetStylebox("disabled", "Button", Flat(Ivory, Line, 1));
+        theme.SetStylebox("hover", "Button", Flat(MintDark, Line, 1));
+        theme.SetStylebox("pressed", "Button", Flat(MintDark, Green, 1));
+        theme.SetStylebox("hover_pressed", "Button", Flat(MintDark, Green, 1));
+        theme.SetStylebox("disabled", "Button", Flat(Cream, Line, 1));
         var focus = Flat(new Color(0, 0, 0, 0), Green, 2);
         focus.DrawCenter = false;
         theme.SetStylebox("focus", "Button", focus);
+        foreach (string state in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color" })
+            theme.SetColor(state, "Button", Green);
+        theme.SetColor("font_disabled_color", "Button", Faint);
+        theme.SetFontSize("font_size", "Button", 14);
 
-        theme.SetColor("font_color", "Button", Green);
-        theme.SetColor("font_hover_color", "Button", Green);
-        theme.SetColor("font_pressed_color", "Button", Green);
-        theme.SetColor("font_hover_pressed_color", "Button", Green);
-        theme.SetColor("font_focus_color", "Button", Green);
-        theme.SetColor("font_disabled_color", "Button", DisabledInk);
-        theme.SetFontSize("font_size", "Button", 13);
+        // Sliders: a thin track, filled in green up to the round handle.
+        theme.SetStylebox("slider", "HSlider", Flat(Bar, Bar, 0, 3, 0, 3));
+        theme.SetStylebox("grabber_area", "HSlider", Flat(Green, Green, 0, 3, 0, 3));
+        theme.SetStylebox("grabber_area_highlight", "HSlider", Flat(Green, Green, 0, 3, 0, 3));
+        theme.SetIcon("grabber", "HSlider", Knob(Green));
+        theme.SetIcon("grabber_highlight", "HSlider", Knob(GreenDark));
+        theme.SetIcon("grabber_disabled", "HSlider", Knob(Faint));
 
-        // Sliders: a thin track, filled in green up to the grabber.
-        var track = Flat(Line, Line, 0, 3);
-        track.ContentMarginTop = 2;
-        track.ContentMarginBottom = 2;
-        var filled = Flat(Green, Green, 0, 3);
-        filled.ContentMarginTop = 2;
-        filled.ContentMarginBottom = 2;
-        theme.SetStylebox("slider", "HSlider", track);
-        theme.SetStylebox("grabber_area", "HSlider", filled);
-        theme.SetStylebox("grabber_area_highlight", "HSlider", filled);
+        // The scroll bar: only a soft handle.
+        theme.SetStylebox("scroll", "VScrollBar", Flat(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), 0, 4, 4, 0));
+        theme.SetStylebox("grabber", "VScrollBar", Flat(Line, Line, 0, 4, 4, 0));
+        theme.SetStylebox("grabber_highlight", "VScrollBar", Flat(Off, Off, 0, 4, 4, 0));
+        theme.SetStylebox("grabber_pressed", "VScrollBar", Flat(Off, Off, 0, 4, 4, 0));
         return theme;
     }
 }
