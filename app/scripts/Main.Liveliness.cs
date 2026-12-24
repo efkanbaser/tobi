@@ -46,7 +46,7 @@ public partial class Main
     int jumpOffPhase, jumpOffDir;             // jumpOffPhase: 1 walking to the edge, 2 looking down
     long jumpOffUntil;
 
-    bool MomentActive => zoomPhase != 0 || startlePhase != 0 || jumpOffPhase != 0 || huntPhase != 0 || spinPhase != 0 || climbPhase != 0;
+    bool MomentActive => zoomPhase != 0 || startlePhase != 0 || jumpOffPhase != 0 || huntPhase != 0 || spinPhase != 0 || climbPhase != 0 || scenePhase != 0;
 
     void StartLiveliness(long t)
     {
@@ -64,6 +64,7 @@ public partial class Main
         jumpOffPhase = 0;
         spinPhase = 0;
         climbPhase = 0;
+        if (scenePhase != 0) EndScene();
         CancelPoses();
     }
 
@@ -333,6 +334,7 @@ public partial class Main
         StepStartle(t);
         StepJumpOff(t);
         StepToWall(t);
+        StepScene(t);
         StepRare(t, sleeping);
         StepHabits(t, sleeping, mouse);
         StepSlowBlink(t, sleeping, mouse);
@@ -362,7 +364,7 @@ public partial class Main
             return true;
         }
         if (LeapLook(t, ref g)) return true;
-        if (spinPhase != 0 || climbPhase == 2)
+        if (spinPhase != 0 || climbPhase == 2 || scenePhase != 0)
         {
             g.Side = SidePose.Stand;
             g.Mirrored = facing < 0;
@@ -687,6 +689,13 @@ public partial class Main
         else if (id == "tailChase") ok = StartTailChase(t, "test button");
         else if (id == "climbCalm") ok = StartClimb(t, "test", end: "slide", wild: false);
         else if (id == "climbWild") ok = StartClimb(t, "test", end: "bounce", wild: true, again: 0);
+        else if (id == "suit") ok = StartScene(t, "suit", "test");
+        else if (id == "suitShow")
+        {
+            // Developer capture: every part of the flight once.
+            flightScript = "cross,shots,corkscrew,missiles,dive,orbit,beam,jump,claws,finale";
+            ok = StartScene(t, "suit", "test");
+        }
         else if (id == "climb") ok = StartClimb(t, "test button");
         else if (id == "shake") BeginShake(t);
         else if (id == "angry") BeginAngry(t, "test button", true);

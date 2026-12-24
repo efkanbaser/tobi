@@ -83,7 +83,7 @@ public partial class Main
             if (scan >= 0) board?.Release(board.ByScan(scan));
             return;
         }
-        if (soloDemo || keysIgnored || !typing || hidden || quiet || snooze || pressed || Airborne || tidy != null || activity == "pounce") return;
+        if (soloDemo || keysIgnored || scenePhase != 0 || !typing || hidden || quiet || snooze || pressed || Airborne || tidy != null || activity == "pounce") return;
         if (t - pettedAt <= typeAfterPetMs) return;
         soloUntil = 0;
         NoteKey(t);

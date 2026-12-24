@@ -11,8 +11,7 @@
     "knead": {"pose": "knead", "steps": [0, 500, 1, 7600, 0, 700]},
     "nuzzle": {"pose": "nuzzle", "steps": [0, 200, 1, 2900, 0, 500]},
     "roll": {"pose": "roll", "steps": [0, 400, 1, 175, 2, 540, 1, 200, 2, 330, 3, 540, 0, 350]},
-    "pounce": {"pose": "pounce", "steps": [0, 450, 1, 210, 0, 105, 1, 145, 2, 310, 3, 140, 0, 440], "meow": true, "hop": {"startMs": 910, "durationMs": 310, "height": 0.48}},
-    "paw": {"pose": "givePaw", "steps": [0, 250, 1, 2300, 0, 600], "meow": true}
+    "pounce": {"pose": "pounce", "steps": [0, 450, 1, 210, 0, 105, 1, 145, 2, 310, 3, 140, 0, 440], "meow": true, "hop": {"startMs": 910, "durationMs": 310, "height": 0.48}}
   },
   "transitions": [
     {"from": "sleepCurl", "to": "sit", "pose": "wakeCurl", "frames": [0, 1, 2, 3]},

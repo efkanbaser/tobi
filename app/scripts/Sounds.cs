@@ -86,6 +86,8 @@ public partial class Sounds : Node
         AddChild(voice);
         purrPlayer = new AudioStreamPlayer();
         AddChild(purrPlayer);
+        for (int i = 0; i < effectPlayers.Length; i++) AddChild(effectPlayers[i] = new AudioStreamPlayer());
+        AddChild(humPlayer = new AudioStreamPlayer());
         LoadLibrary();
     }
 
@@ -127,6 +129,89 @@ public partial class Sounds : Node
             voice?.Stop();
         }
         ProcessPurr((float)delta);
+        ProcessEffects((float)delta);
+    }
+
+    // ---------------------------------------------------------------- effects of a scene (his suit)
+
+    // His voice is not touched by them. Several, so that a shot does not cut off the one before.
+    readonly AudioStreamPlayer[] effectPlayers = new AudioStreamPlayer[8];
+    AudioStreamPlayer humPlayer;
+    int nextEffect;
+    bool effectsEnding;
+    float humPower, humGoal, humDb;
+
+    /// <summary>One sound of a scene, as loud as his voice is set.</summary>
+    public void PlayEffect(AudioStream stream, double volumeDb, double pitchSpread)
+    {
+        if (!Enabled || Quiet || stream == null) return;
+        if (effectsEnding) StopEffects();
+        AudioStreamPlayer player = effectPlayers[nextEffect];
+        nextEffect = (nextEffect + 1) % effectPlayers.Length;
+        player.Stream = stream;
+        player.VolumeDb = (float)volumeDb + VoiceGainDb;
+        player.PitchScale = (float)Math.Max(0.1, 1.0 + Dice.Range(-pitchSpread, pitchSpread));
+        player.Play();
+    }
+
+    /// <summary>His jets: goes round, louder and higher with their power (0 = off). Every frame.</summary>
+    public void Hum(AudioStream stream, double volumeDb, float power)
+    {
+        humGoal = Enabled && !Quiet ? power : 0f;
+        humDb = (float)volumeDb + VoiceGainDb;
+        if (humGoal <= 0f || humPlayer.Playing) return;
+        if (stream is AudioStreamWav wav && wav.LoopMode == AudioStreamWav.LoopModeEnum.Disabled)
+        {
+            wav.LoopBegin = 0;
+            wav.LoopEnd = (int)Math.Round(wav.GetLength() * wav.MixRate);
+            wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        }
+        else if (stream is AudioStreamMP3 mp3) mp3.Loop = true;
+        else if (stream is AudioStreamOggVorbis ogg) ogg.Loop = true;
+        humPower = 0f;
+        humPlayer.Stream = stream;
+        humPlayer.VolumeDb = SilentDb;
+        humPlayer.Play();
+    }
+
+    /// <summary>The scene is over or was interrupted: they fade away quickly.</summary>
+    public void EndEffects()
+    {
+        effectsEnding = true;
+        humGoal = 0f;
+    }
+
+    void StopEffects()
+    {
+        effectsEnding = false;
+        foreach (AudioStreamPlayer player in effectPlayers) player?.Stop();
+        humPlayer?.Stop();
+        humGoal = humPower = 0f;
+    }
+
+    void ProcessEffects(float delta)
+    {
+        if (effectsEnding)
+        {
+            bool any = false;
+            foreach (AudioStreamPlayer player in effectPlayers)
+            {
+                if (!player.Playing) continue;
+                player.VolumeDb -= 160f * delta;
+                if (player.VolumeDb > SilentDb) any = true;
+                else player.Stop();
+            }
+            if (!any) effectsEnding = false;
+        }
+        if (!humPlayer.Playing) return;
+        humPower = Mathf.MoveToward(humPower, humGoal, delta * 3f);
+        if (humPower <= 0f && humGoal <= 0f)
+        {
+            humPlayer.Stop();
+            return;
+        }
+        humPlayer.VolumeDb = humDb + Mathf.LinearToDb(Math.Max(0.001f, humPower));
+        humPlayer.PitchScale = 0.85f + 0.2f * humPower;
     }
 
     void ProcessPurr(float delta)
@@ -327,6 +412,7 @@ public partial class Sounds : Node
         customStopAt = 0;
         voice?.Stop();
         StopPurr();
+        StopEffects();
     }
 
     /// <summary>Loads the user's own purr recording (wav, mp3 or ogg). Returns false if it cannot be used.</summary>

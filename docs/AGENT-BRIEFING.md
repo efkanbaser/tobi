@@ -79,7 +79,7 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
   - all sheets colour-graded to one look;
   - clean clicking (a press waits for a real drag);
   - smoother transitions: falling asleep with a yawn, waking up gently, sleepy pets, cross-fades;
-  - long grooming and a quick slap; the mouse swat removed; Give paw hidden.
+  - long grooming and a quick slap; the mouse swat removed; Give paw hidden (removed in 0.14.1).
 - **The big change: the rig.**
   - Frame-by-frame drawings looked stiff and popped between states, so Tobi is moving to rigs: one layered drawing per view, with a skeleton, mesh skinning and leg IK, animated in code.
   - **Step 1 is written: the real Tobi now uses the side rig** for walking, trotting, galloping, turning, window jumps and the tidy-up (walking, biting, carrying at the mouth, slapping). The first version looked wrong, so the art, the walk and the window were rebuilt on 22 December; that rebuild is what you test now.
@@ -104,14 +104,15 @@ The owner is **Efkan**, a Turkish developer. **Claude** writes the code and brie
 
 The drawings from `docs/Phase11-Front-Art-Brief.md` are on hold: draw nothing.
 
-### Tobi 0.11.2: he climbs up walls
+### Tobi 0.14.1: every flight is different
 
-1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass. Export `Tobi-0.11.2` (release); the log of a normal start has no errors or warnings.
-2. One full capture: `tobi.exe --capture "<workspace>\cap-0112"` (now about 232 s; nobody uses the mouse or keyboard). Before it, ask Efkan to minimize his work windows and to leave one ordinary window open that is not maximized, reaches down nearly to the taskbar and has room on both sides.
-3. Look closely (full reasoning) at two climbs at the edges of the screen (or the sides of the open window). 168 to 186 s, reckless: he gallops from far away, goes straight up, kicks himself off (often before he is at the top) and goes on running. 186 to 214 s, calm: he walks there, crouches, climbs, hangs, slides down. The capture ignores the real keyboard now, but the mouse can still distract him. Look for: paws that slide on the wall or stand away from it, a cut-off tail or head, a picture that jumps for one frame when he leaves the wall, a shadow in mid-air, an upside-down or sideways cat after the landing.
-4. Quickly check that nothing else changed: the turn (17 s), carrying (70 to 90 s), typing (116 to 168 s), and the panel pages Play (button Climb) and Habits (switch Climb up walls) in both languages.
-5. The panel button Climb, taking him off the wall and closing a window under him are checked by Efkan.
-6. Report as in section 8, with the paths. Do not patch the repository.
+1. Fresh, unchanged copy of the repository without its .godot folder. Build: 0 errors, 0 warnings. Tests: 65 pass. Export `Tobi-0.14.1` (release); the log of a normal start has no errors or warnings, and `suit_up.wav` is imported without an error.
+2. One full capture: `tobi.exe --capture "<workspace>\cap-0141"` (now about 294 s; nobody uses the mouse or keyboard). If it ends at once, use the workspace user-data folder as for 0.13.0. Before it, ask Efkan to minimize his work windows and to put the mouse in the middle of the screen Tobi is on.
+3. Look closely (full reasoning) at 214 to 276 s. The capture shows every part once, in this order: cross, shots, corkscrew, missiles, dive, orbit, beam, screen jump, claws, finale, slam landing. A normal flight has only 3 to 5 of them. The pictures follow Tobi, so what happens further away is not in them. Look for: a cut-off tail, paw or head (above all pointing straight down in the dive, and upside down); burn marks or claw marks drawn over him; the light of the beam not starting at his shoulders; a jump in place or size between hovering, flying and landing; him standing above or below the floor after the slam.
+4. Say which screen he landed on after the jump, and whether the pictures after it (panels) are still right.
+5. Give paw was removed: it must be gone from the panel page Play (both languages), from the tray menu, and from the capture (it used to be at 91 s; he now does nothing special there).
+6. The rest is checked by Efkan: dodging, clicks on both screens, stutter, grabbing him in mid-flight.
+7. Report as in section 8, with the paths. Do not patch the repository.
 
 ## 10. Reasoning level
 

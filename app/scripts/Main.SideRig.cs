@@ -123,11 +123,11 @@ public partial class Main
 
         double dx = groundX - sideX, dy = groundY - sideY;
         bool heart = g.HeartFrame >= 0;
-        bool still = !entering && !OnWall && wallLeave <= 0f && !(PostureMoving || PostureBusy || actor.Head is { Moving: true }) && sideFlipAt < 0 && !AliveBusy(t) && !heart && dx == 0 && dy == 0
+        bool still = !entering && !ScenePlaying && !OnWall && wallLeave <= 0f && !(PostureMoving || PostureBusy || actor.Head is { Moving: true }) && sideFlipAt < 0 && !AliveBusy(t) && !heart && dx == 0 && dy == 0
             && RigPose.Near(actor.Cat.Pose, target) && AllPlanted();
         // Standing and breathing: a modest redraw rate.
         sideStill = still;
-        sideFull = !still && (entering || OnWall || PostureMoving || PostureBusy || actor.Head is { Swinging: true } || sideFlipAt >= 0 || AliveLively(t) || heart || dx != 0 || dy != 0
+        sideFull = !still && (entering || OnWall || ScenePlaying || PostureMoving || PostureBusy || actor.Head is { Swinging: true } || sideFlipAt >= 0 || AliveLively(t) || heart || dx != 0 || dy != 0
             || g.Side is not (SidePose.Posture or SidePose.Stand) || !AllPlanted());
         if (Stats && sideFull)
         {
@@ -173,12 +173,17 @@ public partial class Main
         if (Alive) ShowAngerMark(t);
 
         PostureShadow(out float shadowX, out float shadowWidth);
-        rigView.Present(shadowWidth, catSize, shadowX, actor.Cat.Pose.Air < 0.5f && actor.Cat.Pose.TailFree < 0.5f && actor.WallTurn < 0.1f && Math.Abs(actor.WallAt.Y) < 2f && !InHand);
+        bool played = PresentScene();
+        rigView.Present(shadowWidth, catSize, shadowX, actor.Cat.Pose.Air < 0.5f && actor.Cat.Pose.TailFree < 0.5f && actor.WallTurn < 0.1f && Math.Abs(actor.WallAt.Y) < 2f && !InHand && !(Flying && groundY < flyFloor - 2));
 
         sideHull.Begin();
-        actor.AddPoints(sideHull);
+        if (played)
+        {
+            foreach (Vector2 corner in sceneView.Corners()) sideHull.Add(corner);
+        }
+        else actor.AddPoints(sideHull);
         float half = (float)((cfg.ShadowWidth / 2.0 + 6) * catSize / 160.0), top = -13f * catSize / 160f;
-        if (actor.WallTurn < 0.1f)
+        if (actor.WallTurn < 0.1f && !Flying)
         {
             sideHull.Add(new Vector2(shadowX - half, top));
             sideHull.Add(new Vector2(shadowX + half, top));

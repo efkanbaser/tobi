@@ -112,7 +112,7 @@ public partial class Main : Node2D
             capture.ReadScreen = platform.CaptureScreen;
             var plan = new System.Collections.Generic.Queue<(double At, string What)>(new[]
             {
-                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "scratch"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (91.5, "paw"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "type:front"), (134.0, "type:low"), (145.0, "type:side"), (156.0, "type:lie"), (168.0, "climbWild"), (186.0, "climbCalm"), (214.0, "panels"),
+                (1.5, "walk"), (10.5, "gallop"), (17.0, "turn"), (22.0, "angry"), (30.0, "scratch"), (41.0, "shake"), (43.5, "knead"), (53.5, "tailChase"), (62.0, "heads"), (70.0, "carry"), (96.0, "sleep"), (102.0, "sleepMove"), (106.0, "sleepSwap"), (111.0, "sleepPeek"), (116.0, "type:front"), (134.0, "type:low"), (145.0, "type:side"), (156.0, "type:lie"), (168.0, "climbWild"), (186.0, "climbCalm"), (214.0, "suitShow"), (276.0, "panels"),
             });
             if (DevCapture.PanelOnly) plan = new(new[] { (1.5, "panels") });
             capture.Script = seconds =>
@@ -131,7 +131,7 @@ public partial class Main : Node2D
                 }
                 else if (what == "panels") panelShotStep = 0;
                 else if (what == "carry") carryDemoAt = Now;
-                else if (what is "groom" or "scratch" or "sleep" or "paw" or "knead" or "type") React(what);
+                else if (what is "groom" or "scratch" or "sleep" or "knead" or "type") React(what);
                 else RunMomentTest(what);
             };
         }
@@ -355,12 +355,6 @@ public partial class Main : Node2D
         {
             // With "hold to pet" a click is nothing; the petting happened while the button was down (PetWhileHeld).
             if (petByHolding && demoHand == null) return;
-            // His paw was touched: he gives it.
-            if (pressGrip == RigGrip.FrontPaw && Alive && !IsAngry(Now) && Now >= enoughUntil && posture is "sit" or "curious" && !wasAsleep)
-            {
-                React("paw");
-                return;
-            }
             React("pet");   // on a sleeper this is a sleepy pet, or a gentle wake-up and then the pet (Main.Transitions.cs)
             return;
         }
@@ -531,7 +525,6 @@ public partial class Main : Node2D
             case Tray.OpenPanel: OpenPanel(); break;
             case Tray.Why: OpenWhy(); break;
             case Tray.Pet: AskedFor("pet"); React("pet"); break;
-            case Tray.Paw: AskedFor("paw"); React("paw"); break;
             case Tray.Stretch: AskedFor("stretch"); React("stretch"); break;
             case Tray.Groom: AskedFor("groom"); React("groom"); break;
             case Tray.Scratch: AskedFor("scratch"); React("scratch"); break;

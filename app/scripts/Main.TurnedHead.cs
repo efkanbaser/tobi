@@ -55,6 +55,11 @@ public partial class Main
         head.LidsGoal = 0f;
         head.Mouth = RigMouth.Closed;
         head.TiltGoal = 0f;
+        if (scenePhase != 0)
+        {
+            SceneHead(head);
+            return;
+        }
         if (OnWall)
         {
             ClimbHead(head, t);

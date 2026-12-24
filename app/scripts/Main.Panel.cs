@@ -164,6 +164,7 @@ public partial class Main
         if (t < enoughUntil) return Strings.T("status.enough");
         if (t < greetUntil && !snooze) return Strings.T("status.greeted");
         if (OnWall) return Strings.T("status.climb");
+        if (scenePhase != 0) return Strings.T("status.suit");
         if (Airborne || crouching) return Strings.T("status.jumping");
         if (zoomPhase != 0) return Strings.T("status.zoomies");
         if (startlePhase != 0) return Strings.T("status.startle");
@@ -220,8 +221,8 @@ public partial class Main
     {
         switch (id)
         {
-            case "pet": case "paw": case "stretch": case "groom": case "scratch": case "roll": case "pounce": case "walk": case "sleep": case "rest":
-            case "knead": case "shake": case "tailChase": case "climb": case "type":
+            case "pet": case "stretch": case "groom": case "scratch": case "roll": case "pounce": case "walk": case "sleep": case "rest":
+            case "knead": case "shake": case "tailChase": case "climb": case "suit": case "type":
                 AskedFor(id);
                 React(id);
                 break;
@@ -251,7 +252,7 @@ public partial class Main
     {
         if (quiet || Airborne || tidy != null) return;
         if (what == "sleep" && snooze) what = "wake";
-        string own = what switch { "type" => "idle.type", "shake" => "idle.shake", "tailChase" => "rare.tailChase", "climb" => "rare.climb", "pet" => "pet", "wake" => "wake", _ => null };
+        string own = what switch { "type" => "idle.type", "shake" => "idle.shake", "tailChase" => "rare.tailChase", "climb" => "rare.climb", "suit" => "rare.suit", "pet" => "pet", "wake" => "wake", _ => null };
         brain.Diary.Asked(what, own);
     }
 

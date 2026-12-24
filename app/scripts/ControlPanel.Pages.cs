@@ -160,10 +160,10 @@ public partial class ControlPanel
 
     void PlayPage(VBoxContainer column)
     {
-        Group("together", ("pet", "mind"), ("paw", "paw"), ("pounce", "pounce"), ("type", "type"));
+        Group("together", ("pet", "mind"), ("recall", "here"), ("pounce", "pounce"), ("type", "type"));
         Group("cat", ("groom", "groom"), ("scratch", "scratch"), ("knead", "knead"), ("shake", "shake"),
             ("stretch", "stretch"), ("roll", "roll"), ("tailChase", "tailChase"), ("rest", "rest"));
-        GridContainer own = Group("around", ("walk", "walk"), ("climb", "climb"), ("recall", "here"));
+        GridContainer own = Group("around", ("walk", "walk"), ("climb", "climb"), ("suit", "suit"));
         SleepTile(own, 82);
 
         GridContainer Group(string title, params (string Id, string Icon)[] items)

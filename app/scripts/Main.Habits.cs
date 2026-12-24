@@ -79,7 +79,6 @@ public partial class Main
             head.LidsGoal = Math.Sin(sec * 0.7) > 0.55 ? 1f : 0.5f;
             return Math.Sin(sec * 0.31) > 0 ? Viewer : Quarter;
         }
-        if (posture == "givePaw") return Viewer;
         if (posture == "nuzzle")
         {
             head.LidsGoal = 1f;

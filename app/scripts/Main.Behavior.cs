@@ -171,6 +171,16 @@ public partial class Main
             StepClimb(t);
             if (OnWall) return;     // otherwise he is off it since this moment, and is drawn there at once
         }
+        if (Flying)
+        {
+            StepScene(t);
+            if (Flying)
+            {
+                Render(new Appearance { Pose = "rig", Side = SidePose.Stand, Mirrored = sideMirrored, HeartFrame = t - pettedAt < settings.Petting.HeartMs ? (int)((t - pettedAt) / 16.667) : -1 });
+                MoveWindow();
+                return;
+            }
+        }
         CheckWindow(t);
         if (Airborne)
         {
@@ -323,9 +333,9 @@ public partial class Main
 
     void React(string what)
     {
-        if (OnWall && what == "pet" && !quiet && !IsAngry(Now))
+        if ((OnWall || ScenePlaying) && what == "pet" && !quiet && !IsAngry(Now))
         {
-            // Up on the wall he can be petted, too: he just holds on.
+            // In his suit and up on the wall he can be petted, too: he just holds on.
             if (Now - pettedAt > settings.Petting.HeartMs / 2) PetNow(Now);
             return;
         }
@@ -409,6 +419,9 @@ public partial class Main
                 break;
             case "tailChase":
                 StartTailChase(t, "you asked for it");
+                break;
+            case "suit":
+                if (!StartScene(t, "suit", "you asked for it")) NewRestPose(t);
                 break;
             case "climb":
                 if (!StartClimb(t, "you asked for it")) NewRestPose(t);

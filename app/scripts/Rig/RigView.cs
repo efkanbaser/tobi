@@ -13,6 +13,8 @@ public partial class RigView : Node2D
     float shadowWidth, shadowX;
     int shadowSize;
     bool shadowShown;
+    /// <summary>Only his shadow is drawn: a scene shows him instead.</summary>
+    public bool CatHidden;
 
     public RigView(RigActor rigActor)
     {
@@ -44,6 +46,6 @@ public partial class RigView : Node2D
             foreach (Vector2[] shadow in shadows) DrawColoredPolygon(shadow, ShadowColor);
             DrawSetTransform(Vector2.Zero);
         }
-        actor.Draw(GetCanvasItem());
+        if (!CatHidden) actor.Draw(GetCanvasItem());
     }
 }

@@ -8,7 +8,7 @@ namespace Tobi;
 public partial class Tray : Node
 {
     public const int ToggleHide = 1, ResetPosition = 2, Quit = 3, OpenPanel = 4, SleepWake = 5, Why = 6;
-    public const int Pet = 10, Paw = 11, Stretch = 12, Groom = 13, Roll = 14, Pounce = 15, Walk = 16, ChangeRest = 17, Scratch = 18;
+    public const int Pet = 10, Stretch = 12, Groom = 13, Roll = 14, Pounce = 15, Walk = 16, ChangeRest = 17, Scratch = 18;
     public const int Roam = 20, PawPrints = 21, Sounds = 22, SameKeys = 23;
     public const int Tidy = 40, DesignLayout = 46, TidyUndo = 42, TidyFirst = 43, TidyRemember = 44, TidyRestore = 45;
     public const int FirstSize = 30;
@@ -27,8 +27,6 @@ public partial class Tray : Node
         menu.AddItem(Strings.T("menu.openPanel"), OpenPanel);
         menu.AddSeparator();
         menu.AddItem(Strings.T("menu.pet"), Pet);
-        // Give paw is out for now (Phase 7 review).
-        menu.AddItem(Strings.T("menu.paw"), Paw);
         menu.AddItem(Strings.T("menu.stretch"), Stretch);
         menu.AddItem(Strings.T("menu.groom"), Groom);
         menu.AddItem(Strings.T("menu.scratch"), Scratch);

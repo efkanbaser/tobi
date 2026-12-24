@@ -21,7 +21,7 @@ public partial class Main
     long windowLookAt;
     bool falling;                      // let go in mid-air: he drops instead of jumping
 
-    bool Airborne => flightTotal > 0 || OnWall;
+    bool Airborne => flightTotal > 0 || OnWall || Flying;
     Vector2I Feet => new((int)Math.Round(groundX), groundY);
 
     static bool IsEmpty(Rect2I r) => r.Size.X <= 0 || r.Size.Y <= 0;
@@ -81,6 +81,7 @@ public partial class Main
     void InterruptFlight()
     {
         crouching = false;
+        if (scenePhase != 0) EndScene();
         runAfterLanding = false;
         StopClimb(!pressed);
         if (!Airborne) return;
@@ -232,7 +233,7 @@ public partial class Main
             FlyDown(t);
             return;
         }
-        if (decPhase != DecNone || climbPhase != 0) return;     // on his way to a wall he does not change his mind
+        if (decPhase != DecNone || climbPhase != 0 || scenePhase != 0) return;     // on his way to a wall he does not change his mind
         if (target != 0 && Roams && jumpOften > 0 && !snooze)
         {
             if (target == consideredWindow && t < consideredUntil) return;

@@ -400,14 +400,13 @@ public sealed class BrainSettings
         ["play"] = new RangeValue(0.001, 0.002),
         ["attention"] = new RangeValue(0.002, 0.003),
     };
-    /// <summary>Event name -> change per need. Events: walk, sniff, trot, pounce, paw, roll, swat, jump, notice, pet, typing, greet, zoomies, startle, hunt.</summary>
+    /// <summary>Event name -> change per need. Events: walk, sniff, trot, pounce, roll, swat, jump, notice, pet, typing, greet, zoomies, startle, hunt.</summary>
     public Dictionary<string, Dictionary<string, double>> Events { get; set; } = new()
     {
         ["walk"] = new() { ["energy"] = -0.004 },
         ["sniff"] = new() { ["curiosity"] = -0.02, ["energy"] = -0.002 },
         ["trot"] = new() { ["energy"] = -0.010 },
         ["pounce"] = new() { ["energy"] = -0.010, ["play"] = -0.12 },
-        ["paw"] = new() { ["energy"] = -0.005, ["play"] = -0.05 },
         ["roll"] = new() { ["energy"] = -0.006, ["play"] = -0.08 },
         ["swat"] = new() { ["play"] = -0.03 },
         ["jump"] = new() { ["curiosity"] = -0.10, ["energy"] = -0.03 },

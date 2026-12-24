@@ -71,7 +71,6 @@ public partial class Main
             case "stretch": want = step == 3 ? Standing : "bow"; break;
             case "bigStretch": want = step <= 4 ? "bow" : step <= 8 ? "reach" : Standing; shut = step is >= 2 and <= 4; break;
             case "groom": want = step < 2 ? "lick" : "wipe"; shut = step >= 2; break;
-            case "givePaw": want = step == 1 ? "givePaw" : "sit"; break;
             case "scratch": want = step == 3 ? "sit" : "scratch"; scratchOn = step == 1; break;
             case "roll": want = "rub"; shut = step is 1 or 2; break;
             case "knead": want = step == 1 ? "knead" : "sit"; break;
@@ -176,9 +175,6 @@ public partial class Main
                 pose.ChestX += amount * (float)(Math.Sin(a - 0.9) * s.BodyPx);
                 break;
             }
-            case "givePaw":
-                pose.SlapY += 9f * inside * (float)Math.Sin(sec * Math.Tau * 0.7);
-                break;
             case "rub":
                 pose.Neck += 0.22f * inside * (float)Math.Sin(sec * Math.Tau * 0.8);
                 pose.ChestX += 26f * inside * (float)Math.Sin(sec * Math.Tau * 0.8 + 0.9);
